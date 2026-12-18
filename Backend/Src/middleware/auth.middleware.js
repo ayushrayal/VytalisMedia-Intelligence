@@ -54,11 +54,15 @@ const protect = async (req, res, next) => {
 
     req.user = user;
 
-    // Throttled lastActiveAt update (updates once every 5 minutes during active API usage)
+    // Throttled lastActiveAt update (updates once every 5 minutes during active API usage).
+    // Uses an atomic single-field update instead of user.save(): the user document is shared through the
+    // in-memory user cache, and a concurrent save() of the same document (e.g. an account switch in the
+    // same request) fails with Mongoose ParallelSaveError (Phase 1 - P0.6).
     const FIVE_MINUTES_MS = 5 * 60 * 1000;
     if (!user.lastActiveAt || Date.now() - new Date(user.lastActiveAt).getTime() > FIVE_MINUTES_MS) {
-      user.lastActiveAt = new Date();
-      user.save().catch((err) => {
+      const now = new Date();
+      user.lastActiveAt = now;
+      User.updateOne({ _id: user._id }, { $set: { lastActiveAt: now } }).catch((err) => {
         logger.warn(`Failed to update lastActiveAt for user ${user._id}: ${err.message}`);
       });
     }

@@ -68,8 +68,11 @@ const refresh = async (req, res, next) => {
       user: result.user,
     });
   } catch (error) {
-    // Clear cookies if refresh failed
-    clearAuthCookies(res);
+    // Clear cookies only when the session is actually invalid. A temporary session-store outage (503)
+    // must not log the user out; the client retries once the store is back.
+    if (error.statusCode !== 503) {
+      clearAuthCookies(res);
+    }
     next(error);
   }
 };

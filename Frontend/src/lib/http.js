@@ -8,8 +8,10 @@
  * - Parses RateLimit headers (RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After).
  */
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
-const CREDENTIALS_MODE = import.meta.env.VITE_API_CREDENTIALS || "same-origin";
+// `import.meta.env` is injected by Vite; it is undefined when this module runs under Node (unit tests).
+const ENV = import.meta.env || {};
+const BASE_URL = ENV.VITE_API_BASE_URL || "/api";
+const CREDENTIALS_MODE = ENV.VITE_API_CREDENTIALS || "same-origin";
 
 // Module-level single-flight refresh lock promise
 let refreshPromise = null;
@@ -48,7 +50,13 @@ const parseRateLimitHeaders = (headers) => {
 /**
  * Performs a single token refresh request with in-flight deduplication.
  *
- * @returns {Promise<boolean>} True if token refresh succeeded
+ * Outcomes:
+ * - { ok: true }                     session refreshed, cookies rotated
+ * - { ok: false, transient: false }  refresh rejected (expired / revoked session) -> user must sign in again
+ * - { ok: false, transient: true }   refresh could not be completed right now (network error, 5xx such as
+ *                                    503 while the session store is unavailable) -> keep the user signed in
+ *
+ * @returns {Promise<{ ok: boolean, transient: boolean, status: number|null }>}
  */
 const executeTokenRefresh = async () => {
   if (!refreshPromise) {
@@ -64,13 +72,13 @@ const executeTokenRefresh = async () => {
         });
 
         if (!res.ok) {
-          return false;
+          return { ok: false, transient: res.status >= 500, status: res.status };
         }
 
         const data = await res.json();
-        return data?.success === true;
+        return { ok: data?.success === true, transient: false, status: res.status };
       } catch (err) {
-        return false;
+        return { ok: false, transient: true, status: null };
       } finally {
         refreshPromise = null;
       }
@@ -80,16 +88,38 @@ const executeTokenRefresh = async () => {
   return refreshPromise;
 };
 
+const dispatchAuthExpired = () => {
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+    window.dispatchEvent(new CustomEvent("vytalis:auth-expired"));
+  }
+};
+
 // Module-level single-flight request deduplication map for GET requests
 const inFlightFrontendRequests = new Map();
+
+// Account scope version (Phase 1 - P0.6).
+// Analytics URLs do not contain the account: the backend reads the organisation's active account at request time.
+// After an account switch, a GET started under the previous account must neither be joined by new requests
+// (de-dup) nor deliver the previous account's data to the page. Bumping the version achieves both.
+let accountScopeVersion = 0;
+const MAX_SCOPE_REISSUES = 3;
+
+/**
+ * Call after the active Meta/Shopify account changes. In-flight GETs started before the change are
+ * transparently re-issued, so every caller receives data for the newly active account.
+ */
+export const invalidateAccountScopedRequests = () => {
+  accountScopeVersion += 1;
+};
 
 const request = async (endpoint, options = {}) => {
   const method = (options.method || "GET").toUpperCase();
   const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
   const url = `${BASE_URL}${cleanEndpoint}`;
+  const scopeVersion = accountScopeVersion;
 
-  // Only deduplicate idempotent GET requests
-  const dedupKey = method === "GET" && !options.skipDedup ? `${method}:${url}` : null;
+  // Only deduplicate idempotent GET requests (scoped to the current account version)
+  const dedupKey = method === "GET" && !options.skipDedup ? `${method}:${url}#${scopeVersion}` : null;
   if (dedupKey && inFlightFrontendRequests.has(dedupKey)) {
     return inFlightFrontendRequests.get(dedupKey);
   }
@@ -114,6 +144,18 @@ const request = async (endpoint, options = {}) => {
     }
 
     const response = await fetch(url, config);
+
+    // The active account changed while this GET was in flight: its response may belong to the previous
+    // account. Re-issue it under the current account scope (joins an identical newer request if one exists).
+    const scopeReissues = options._scopeReissues || 0;
+    if (method === "GET" && scopeVersion !== accountScopeVersion && scopeReissues < MAX_SCOPE_REISSUES) {
+      return request(endpoint, {
+        ...options,
+        skipDedup: false,
+        _scopeReissues: scopeReissues + 1,
+      });
+    }
+
     const contentType = response.headers.get("content-type");
     const rateLimit = parseRateLimitHeaders(response.headers);
 
@@ -134,20 +176,39 @@ const request = async (endpoint, options = {}) => {
 
       // If not an auth route and has not been retried yet, attempt single refresh
       if (!isAuthEndpoint && !options._retry) {
-        const refreshSuccess = await executeTokenRefresh();
+        const refreshResult = await executeTokenRefresh();
 
-        if (refreshSuccess) {
-          // Retry the original request ONCE with new HttpOnly cookies
+        if (refreshResult.ok) {
+          // Retry the original request ONCE with the new HttpOnly cookies.
+          // skipDedup is required: this request's own pending promise is still registered in
+          // inFlightFrontendRequests under the same key, so joining it would make the request
+          // wait on itself forever. Callers that joined the original promise receive this retry's result.
           return request(endpoint, {
             ...options,
             _retry: true,
+            skipDedup: true,
           });
-        } else {
-          // Refresh failed: dispatch event so AuthContext/Router can handle logout/redirection
-          if (typeof window !== "undefined") {
-            window.dispatchEvent(new CustomEvent("vytalis:auth-expired"));
-          }
         }
+
+        if (refreshResult.transient) {
+          // Session store or network temporarily unavailable: keep the user signed in and surface a retryable error.
+          const transientError = new Error("Your session could not be refreshed right now. Please try again in a moment.");
+          transientError.status = 503;
+          transientError.code = "SESSION_REFRESH_UNAVAILABLE";
+          transientError.errors = null;
+          transientError.rateLimit = rateLimit;
+          transientError.requestId = requestId;
+          transientError.endpoint = cleanEndpoint;
+          transientError.timestamp = new Date().toISOString();
+          throw transientError;
+        }
+
+        // Refresh rejected: dispatch event so the Router can handle logout/redirection
+        dispatchAuthExpired();
+      } else if (!isAuthEndpoint && options._retry) {
+        // Still unauthorized immediately after a successful refresh: the session is no longer valid.
+        // Do not refresh again (prevents refresh/retry loops); sign the user out cleanly instead.
+        dispatchAuthExpired();
       }
 
       const errorMessage = result?.message || "Authentication required";

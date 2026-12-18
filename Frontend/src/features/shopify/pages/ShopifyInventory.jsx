@@ -30,6 +30,15 @@ const RupeeIcon = ({ size = 18 }) => (
   <img src={rupeeImg} alt="Rupee" style={{ width: `${size}px`, height: `${size}px`, objectFit: "contain" }} />
 );
 
+// Phase 1 - P0.7: this page is built from Shopify order line items (last 90 days), so the figures are
+// units SOLD, not stock on hand. Internal status keys from calculateShopifyInventory are unchanged;
+// only their displayed meaning is corrected.
+const SALES_STATUS_LABELS = {
+  "In Stock": (threshold) => `Sold > ${threshold}`,
+  "Low Stock": (threshold) => `Low Sales (≤ ${threshold})`,
+  "Out of Stock": () => "Unavailable for Sale",
+};
+
 export const ShopifyInventory = () => {
   const [inventoryData, setInventoryData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -132,10 +141,10 @@ export const ShopifyInventory = () => {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
         <div>
           <h1 style={{ margin: 0, fontSize: "26px", fontWeight: "700", color: "#0F172A", letterSpacing: "-0.4px" }}>
-            Shopify Inventory
+            Shopify Inventory: Units Sold (Last 90 Days)
           </h1>
           <p style={{ margin: "4px 0 0 0", fontSize: "14px", color: "#64748B" }}>
-            Current catalog inventory levels, stock status, Stock Alerts, and Inventory Retail Value.
+            Units sold per product from Shopify orders over the last 90 days. These figures are sales volumes, not current stock on hand.
           </p>
         </div>
 
@@ -143,7 +152,7 @@ export const ShopifyInventory = () => {
           {/* Threshold Configurator */}
           <div style={{ display: "flex", alignItems: "center", gap: "6px", backgroundColor: "#FFFFFF", padding: "6px 12px", borderRadius: "8px", border: "1px solid #E2E8F0" }}>
             <Sliders size={14} color="#64748B" />
-            <span style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Low-Stock Threshold:</span>
+            <span style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Low-Sales Threshold (units sold):</span>
             <select
               value={lowStockThreshold}
               onChange={(e) => setLowStockThreshold(Number(e.target.value))}
@@ -177,54 +186,54 @@ export const ShopifyInventory = () => {
       ) : error ? (
         <ErrorState message={error} onRetry={fetchData} />
       ) : inventoryData.length === 0 ? (
-        <EmptyState title="No Inventory Data Found" description="No inventory records were returned for the connected Shopify store." />
+        <EmptyState title="No Product Sales Found" description="No order line items were returned for the connected Shopify store in the last 90 days." />
       ) : (
         <>
           {/* Top 6 KPI Cards Grid */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "16px" }}>
             <MetricCard
-              title="Total Products"
+              title="Products Sold"
               value={formatNumber(inventoryMetrics.totalProducts)}
-              subtitle="Catalog items"
+              subtitle="Distinct products in orders (90 days)"
               icon={Package}
               accentColor="#0F172A"
               onClick={() => setStatusFilter("all")}
             />
             <MetricCard
-              title="Total Units"
+              title="Units Sold (90 Days)"
               value={formatNumber(inventoryMetrics.totalUnits)}
-              subtitle="Available catalog units"
+              subtitle="Sum of order line-item quantities"
               icon={Layers}
               accentColor="#0A84FF"
             />
             <MetricCard
-              title="In-Stock Products"
+              title="Higher-Selling Products"
               value={formatNumber(inventoryMetrics.inStockCount)}
-              subtitle={`> ${lowStockThreshold} units`}
+              subtitle={`> ${lowStockThreshold} units sold (90 days)`}
               icon={CheckCircle}
               accentColor="#16A34A"
               onClick={() => setStatusFilter("in_stock")}
             />
             <MetricCard
-              title="Low-Stock Products"
+              title="Low-Sales Products"
               value={formatNumber(inventoryMetrics.lowStockCount)}
-              subtitle={`1 - ${lowStockThreshold} units`}
+              subtitle={`1 - ${lowStockThreshold} units sold (90 days)`}
               icon={AlertTriangle}
               accentColor="#F59E0B"
               onClick={() => setStatusFilter("low_stock")}
             />
             <MetricCard
-              title="Out-of-Stock"
+              title="Unavailable for Sale"
               value={formatNumber(inventoryMetrics.outOfStockCount)}
-              subtitle="0 units available"
+              subtitle="Marked unavailable in Shopify, or 0 units sold"
               icon={XCircle}
               accentColor="#DC2626"
               onClick={() => setStatusFilter("out_of_stock")}
             />
             <MetricCard
-              title="Inventory Retail Value"
+              title="Sales Value (90 Days)"
               value={formatCurrencyINR(inventoryMetrics.inventoryRetailValue)}
-              subtitle="Quantity × Selling Price"
+              subtitle="Units sold × selling price"
               icon={RupeeIcon}
               accentColor="#8B5CF6"
             />
@@ -247,11 +256,11 @@ export const ShopifyInventory = () => {
                     <Bell size={15} color="#DC2626" />
                   </div>
                   <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
-                    Stock Alerts ({inventoryMetrics.alerts.length})
+                    Sales Volume Alerts ({inventoryMetrics.alerts.length})
                   </h3>
                 </div>
                 <span style={{ fontSize: "12px", color: "#64748B", backgroundColor: "#F8FAFC", padding: "4px 10px", borderRadius: "6px", border: "1px solid #E2E8F0" }}>
-                  Configured Threshold: <strong style={{ color: "#0F172A" }}>{lowStockThreshold} units</strong>
+                  Configured Threshold: <strong style={{ color: "#0F172A" }}>{lowStockThreshold} units sold</strong>
                 </span>
               </div>
 
@@ -338,7 +347,7 @@ export const ShopifyInventory = () => {
                           SKU: <strong style={{ color: "#334155" }}>{alert.sku}</strong>
                         </span>
                         <span style={{ color: textColor, fontWeight: "700" }}>
-                          Current Qty: {alert.quantity}
+                          Units sold (90 days): {alert.quantity}
                         </span>
                       </div>
                     </div>
@@ -352,7 +361,7 @@ export const ShopifyInventory = () => {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", backgroundColor: "#FFFFFF", padding: "12px 16px", borderRadius: "12px", border: "1px solid #E2E8F0" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
               <Filter size={15} color="#64748B" />
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "#0F172A" }}>Filter Stock Status:</span>
+              <span style={{ fontSize: "13px", fontWeight: "600", color: "#0F172A" }}>Filter by Sales Status:</span>
               <div style={{ display: "flex", gap: "6px" }}>
                 <button
                   type="button"
@@ -384,7 +393,7 @@ export const ShopifyInventory = () => {
                     cursor: "pointer",
                   }}
                 >
-                  In Stock ({inventoryMetrics.inStockCount})
+                  {SALES_STATUS_LABELS["In Stock"](lowStockThreshold)} ({inventoryMetrics.inStockCount})
                 </button>
                 <button
                   type="button"
@@ -400,7 +409,7 @@ export const ShopifyInventory = () => {
                     cursor: "pointer",
                   }}
                 >
-                  Low Stock ({inventoryMetrics.lowStockCount})
+                  {SALES_STATUS_LABELS["Low Stock"](lowStockThreshold)} ({inventoryMetrics.lowStockCount})
                 </button>
                 <button
                   type="button"
@@ -416,7 +425,7 @@ export const ShopifyInventory = () => {
                     cursor: "pointer",
                   }}
                 >
-                  Out of Stock ({inventoryMetrics.outOfStockCount})
+                  {SALES_STATUS_LABELS["Out of Stock"](lowStockThreshold)} ({inventoryMetrics.outOfStockCount})
                 </button>
               </div>
             </div>
@@ -449,10 +458,10 @@ export const ShopifyInventory = () => {
                   <tr style={{ borderBottom: "1px solid #E2E8F0", backgroundColor: "#F8FAFC", color: "#64748B", fontSize: "11px", textTransform: "uppercase" }}>
                     <th style={{ padding: "12px 16px", width: "35%", maxWidth: "300px" }}>Product Name</th>
                     <th style={{ padding: "12px 16px", width: "15%" }}>SKU</th>
-                    <th style={{ padding: "12px 16px", width: "12%" }}>Current Qty</th>
+                    <th style={{ padding: "12px 16px", width: "12%" }}>Units Sold (90d)</th>
                     <th style={{ padding: "12px 16px", width: "13%" }}>Selling Price</th>
-                    <th style={{ padding: "12px 16px", width: "13%" }}>Stock Status</th>
-                    <th style={{ padding: "12px 16px", width: "12%", textAlign: "right" }}>Retail Value</th>
+                    <th style={{ padding: "12px 16px", width: "13%" }}>Sales Status</th>
+                    <th style={{ padding: "12px 16px", width: "12%", textAlign: "right" }}>Sales Value (90d)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -478,7 +487,7 @@ export const ShopifyInventory = () => {
                         </td>
                         <td style={{ padding: "12px 16px" }}>
                           <span style={{ padding: "3px 8px", borderRadius: "4px", fontSize: "11px", fontWeight: "700", backgroundColor: statusBg, color: statusColor }}>
-                            {p.status}
+                            {SALES_STATUS_LABELS[p.status] ? SALES_STATUS_LABELS[p.status](lowStockThreshold) : p.status}
                           </span>
                         </td>
                         <td style={{ padding: "12px 16px", fontWeight: "700", color: "#0A84FF", textAlign: "right" }}>

@@ -2,6 +2,15 @@ const express = require("express");
 const router = express.Router();
 const profileController = require("../controllers/profile.controller");
 const { protect } = require("../middleware/auth.middleware");
+const { createRateLimiter } = require("../middleware/rate-limit.middleware");
+
+// Strict limiter for the disabled self-service upgrade endpoint (blocks key guessing / log flooding).
+const roleUpgradeRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 5,
+  keyPrefix: "profile:upgrade-role",
+  errorMessage: "Too many role upgrade attempts. Please try again later.",
+});
 
 // Protect all Profile endpoints with JWT authentication
 router.use(protect);
@@ -15,10 +24,10 @@ router.get("/", profileController.getProfile);
 
 /**
  * @route   POST /api/profile/upgrade-role
- * @desc    Upgrade user role to admin using secret access key
+ * @desc    Disabled: self-service role upgrades are rejected with 403 and audit logged
  * @access  Private
  */
-router.post("/upgrade-role", profileController.upgradeRole);
+router.post("/upgrade-role", roleUpgradeRateLimiter, profileController.upgradeRole);
 
 /**
  * @route   GET /api/profile/kpi-preferences

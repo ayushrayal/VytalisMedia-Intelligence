@@ -323,16 +323,24 @@ const setActiveShopifyAccount = async (userOrId, accountName) => {
     throw err;
   }
 
-  if (targetUser.preferences?.activeShopifyAccount === cleanAccountName) {
-    return {
-      activeShopifyAccount: cleanAccountName,
-      account,
-    };
+  // Atomic write (Phase 1 - P0.6): never save() the shared cached document here. A concurrent save of the
+  // same document (lastActiveAt, another tab's switch) raised ParallelSaveError and the switch failed.
+  // The filter also guarantees the store is still connected to this organisation at write time.
+  // Always written (idempotent) so a stale in-memory copy can never skip persisting the selection.
+  const updateResult = await User.updateOne(
+    { _id: targetUser._id, "integrations.shopify.accountName": cleanAccountName },
+    { $set: { "preferences.activeShopifyAccount": cleanAccountName } }
+  );
+  if (!updateResult || updateResult.matchedCount === 0) {
+    logger.warn(`Set active Shopify account failed: Account ${cleanAccountName} no longer connected for user ${targetUser._id}`);
+    const err = new Error("Shopify account not found");
+    err.statusCode = 404;
+    throw err;
   }
 
+  // Keep in-memory copies used by in-flight requests consistent, then drop cached user/context entries.
   if (!targetUser.preferences) targetUser.preferences = {};
   targetUser.preferences.activeShopifyAccount = cleanAccountName;
-  await targetUser.save();
   invalidateUserCache(targetUser._id);
   if (user._id && String(user._id) !== String(targetUser._id)) invalidateUserCache(user._id);
 

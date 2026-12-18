@@ -1,6 +1,8 @@
+const net = require("node:net");
 const cacheUtil = require("../utils/cache.util");
 const { sendError } = require("../utils/api-response.util");
 const logger = require("../utils/logger.util");
+const { isCloudflareTrusted, isCloudflareAddress } = require("../config/proxy.config");
 
 /**
  * Normalizes client IP address string to ensure loopback IPv4/IPv6 variants
@@ -22,40 +24,70 @@ const normalizeIp = (ip) => {
 };
 
 /**
- * Safely extracts real client IP address prioritizing Cloudflare and proxy headers
- * before falling back to local socket IP address for local development.
+ * Resolves the client IP used as the rate-limit key (Phase 1 - P0.3).
+ *
+ * Only proxy information that Express has validated against the configured `trust proxy`
+ * setting (app.js) is used: `req.ip` is the address reported by the last trusted hop, so a
+ * client cannot choose its own key by forging X-Forwarded-For entries.
+ *
+ * `CF-Connecting-IP` is honoured only when TRUST_CLOUDFLARE=true AND the trusted hop that
+ * delivered the request is inside Cloudflare's published address ranges. Requests sent
+ * directly to the origin with a forged CF header are keyed by their real address.
  *
  * @param {Object} req - Express request object
  * @returns {string} Cleaned client IP address
  */
 const getClientIp = (req) => {
-  let rawIp = null;
+  const trustedPeerIp = req.ip || req.socket?.remoteAddress || null;
 
-  // 1. Check Cloudflare connecting IP header
-  const cfIp = req.headers?.["cf-connecting-ip"];
-  if (cfIp) {
-    rawIp = String(cfIp).split(",")[0].trim();
-  }
-
-  // 2. Check X-Forwarded-For header (first element is the original client IP)
-  if (!rawIp) {
-    const forwardedFor = req.headers?.["x-forwarded-for"];
-    if (forwardedFor) {
-      rawIp = String(forwardedFor).split(",")[0].trim();
+  if (isCloudflareTrusted()) {
+    const cfIp = req.headers?.["cf-connecting-ip"];
+    if (cfIp && trustedPeerIp && isCloudflareAddress(normalizeIp(trustedPeerIp))) {
+      const candidate = String(cfIp).split(",")[0].trim();
+      if (net.isIP(normalizeIp(candidate))) {
+        return normalizeIp(candidate);
+      }
     }
   }
 
-  // 3. Fallback to Express req.ips / req.socket / req.ip for local development
-  if (!rawIp) {
-    if (req.ips && req.ips.length > 0) {
-      rawIp = req.ips[0];
-    } else {
-      rawIp = req.socket?.remoteAddress || req.ip;
-    }
-  }
-
-  return normalizeIp(rawIp);
+  return normalizeIp(trustedPeerIp);
 };
+
+// ==========================================
+// REDIS OUTAGE FALLBACK (Phase 1 - P0.2)
+// ==========================================
+// Policy: when Redis is unavailable, limits are still enforced, per process, with an in-memory
+// fixed window using the same window size and maximum. Security limits are never bypassed and the
+// API does not fail with 500s; Redis counters are used again automatically once Redis reconnects.
+
+const memoryCounters = new Map(); // key -> { count, resetAt }
+const MEMORY_FALLBACK_MAX_KEYS = 50000;
+let lastFallbackLogAt = 0;
+
+const incrementInMemory = (key, windowSeconds) => {
+  const now = Date.now();
+  let entry = memoryCounters.get(key);
+  if (!entry || entry.resetAt <= now) {
+    entry = { count: 0, resetAt: now + windowSeconds * 1000 };
+    memoryCounters.delete(key);
+    memoryCounters.set(key, entry);
+  }
+  entry.count += 1;
+
+  if (memoryCounters.size > MEMORY_FALLBACK_MAX_KEYS) {
+    for (const [k, v] of memoryCounters) {
+      if (v.resetAt <= now) memoryCounters.delete(k);
+    }
+    // Still too many live keys: drop the oldest windows first (Map keeps insertion order).
+    while (memoryCounters.size > MEMORY_FALLBACK_MAX_KEYS) {
+      memoryCounters.delete(memoryCounters.keys().next().value);
+    }
+  }
+
+  return { current: entry.count, ttl: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+};
+
+const resetMemoryFallback = () => memoryCounters.clear();
 
 /**
  * Creates an Express rate-limiting middleware backed strictly by Redis.
@@ -80,23 +112,16 @@ const createRateLimiter = ({
     const clientIp = getClientIp(req);
     const redisKey = `ratelimit:${keyPrefix}:${clientIp}`;
 
-    const rateLimitData = await cacheUtil.incrWithTtl(redisKey, windowSeconds);
+    let rateLimitData = await cacheUtil.incrWithTtl(redisKey, windowSeconds);
 
-    // Redis authoritative check: If Redis is unavailable
+    // Redis is the authoritative store; fall back to process memory only while it is unavailable
     if (!rateLimitData) {
-      const isProd = process.env.NODE_ENV === "production";
-      logger.error(`[Rate Limiter] Redis storage unavailable for key: ${redisKey}`);
-
-      if (isProd) {
-        // Fail-secure in production: Redis is mandatory for rate limiting
-        return sendError(
-          res,
-          500,
-          "Security configuration error: Rate limiting storage unavailable."
-        );
-      } else {
-        // In dev/testing, warn but allow execution if Redis is not running
-        return next();
+      // Redis unavailable: enforce the same limit in process memory (see policy above).
+      rateLimitData = incrementInMemory(redisKey, windowSeconds);
+      const now = Date.now();
+      if (now - lastFallbackLogAt >= 30 * 1000) {
+        lastFallbackLogAt = now;
+        logger.warn("[Rate Limiter] Redis unavailable - enforcing limits with the in-memory fallback until Redis reconnects.");
       }
     }
 
@@ -155,4 +180,5 @@ module.exports = {
   apiRateLimiter,
   normalizeIp,
   getClientIp,
+  resetMemoryFallback,
 };
