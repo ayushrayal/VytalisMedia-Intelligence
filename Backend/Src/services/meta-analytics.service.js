@@ -2,20 +2,94 @@
  * Meta Analytics Service for Vytalis Intelligence.
  * Core orchestration service for user preference validation, date normalization,
  * Redis caching, and adapter invocation.
- * 
+ *
  * Contains ZERO provider-specific field definitions, Windsor syntax, or Express req/res objects.
+ *
+ * Phase 2: all Windsor reads go through analytics-cache.util#getOrFetch (canonical organisation/account/range
+ * keys, single-flight, cross-instance lock). Campaign details are composed from the cached account-level lists,
+ * breakdowns are cache-first, and comparisons reuse the current period already fetched by the page.
  */
 
 const facebookAdapter = require("../adapters/facebook.adapter");
-const cacheUtil = require("../utils/cache.util");
 const { normalizeDateParams } = require("../utils/date-normalizer.util");
 const { META_ENDPOINTS } = require("../config/meta-endpoints.config");
-const { calculateJitteredTtl } = require("../config/cache.config");
 const { executeFormula } = require("../config/formula-registry.config");
-const logger = require("../utils/logger.util");
+const { canonicalRangeKey, buildAnalyticsCacheKey, isRollingDayPreset, getOrFetch } = require("../utils/analytics-cache.util");
 
 const { getEffectiveIntegrationContext } = require("../utils/integration-context.util");
-const { executeSingleFlight } = require("../utils/request-dedup.util");
+
+const DETAIL_TTL_SECONDS = 300; // unchanged from the previous per-endpoint TTL for details/breakdowns
+
+/**
+ * Resolves the organisation context, active Meta account and canonical date range for a request.
+ */
+const resolveMetaRequest = async (user, query = {}) => {
+  const { integrationUser, organization } = await getEffectiveIntegrationContext(user, query.organizationId);
+  const targetUser = integrationUser || user;
+
+  if (!targetUser || !targetUser.preferences || !targetUser.preferences.activeMetaAccount) {
+    const error = new Error("No active Meta account selected for this Organization");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const range = normalizeDateParams({
+    datePreset: query.datePreset,
+    dateFrom: query.dateFrom,
+    dateTo: query.dateTo,
+  });
+
+  return {
+    integrationUser: targetUser,
+    organization: organization || null,
+    activeMetaAccount: targetUser.preferences.activeMetaAccount,
+    range,
+    rangeKey: canonicalRangeKey(range),
+  };
+};
+
+const cacheKeyFor = (ctx, resource, params) =>
+  buildAnalyticsCacheKey({
+    provider: "meta",
+    organization: ctx.organization,
+    integrationUser: ctx.integrationUser,
+    account: ctx.activeMetaAccount,
+    resource,
+    rangeKey: ctx.rangeKey,
+    params,
+  });
+
+/**
+ * Reads one account-level Meta dataset (overview, campaigns, adsets, creatives, audience, places) through the
+ * shared cache. Used by the analytics endpoint and reused by campaign details and comparisons.
+ */
+const getAccountDataset = (ctx, endpoint) => {
+  const endpointConfig = META_ENDPOINTS[endpoint];
+  if (!endpointConfig) {
+    const error = new Error(`Unsupported analytics endpoint: '${endpoint}'`);
+    error.statusCode = 400;
+    throw error;
+  }
+  const adapterMethodName = endpointConfig.adapterMethod;
+  if (typeof facebookAdapter[adapterMethodName] !== "function") {
+    const error = new Error(`Adapter method '${adapterMethodName}' is not defined on Facebook Adapter`);
+    error.statusCode = 500;
+    throw error;
+  }
+
+  const { datePreset, dateFrom, dateTo } = ctx.range;
+  return getOrFetch({
+    key: cacheKeyFor(ctx, endpoint),
+    baseTtl: endpointConfig.baseTtl || 300,
+    fetcher: () =>
+      facebookAdapter[adapterMethodName]({
+        activeMetaAccount: ctx.activeMetaAccount,
+        datePreset,
+        dateFrom,
+        dateTo,
+      }),
+  });
+};
 
 /**
  * Fetches Meta analytics data for a specific endpoint with Redis caching.
@@ -23,137 +97,35 @@ const { executeSingleFlight } = require("../utils/request-dedup.util");
  * @param {Object} options
  * @param {Object} options.user - Authenticated user object containing preferences
  * @param {string} options.endpoint - Analytics endpoint key (e.g. "overview", "campaigns")
- * @param {Object} options.query - Raw query parameters ({ datePreset, dateFrom, dateTo })
+ * @param {Object} options.query - Raw query parameters ({ datePreset, dateFrom, dateTo, organizationId })
  * @returns {Promise<Object>} Object containing data array and meta metadata
  */
 const getAnalyticsData = async ({ user, endpoint, query = {} }) => {
-  const { integrationUser } = await getEffectiveIntegrationContext(user, query.organizationId);
-  const targetUser = integrationUser || user;
-
-  // 1. Validate authenticated user & activeMetaAccount preference
-  if (!targetUser || !targetUser.preferences || !targetUser.preferences.activeMetaAccount) {
-    const error = new Error("No active Meta account selected for this Organization");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const activeMetaAccount = targetUser.preferences.activeMetaAccount;
-  const userId = targetUser._id ? targetUser._id.toString() : "anonymous";
-
-  // 2. Validate endpoint configuration
-  const endpointConfig = META_ENDPOINTS[endpoint];
-  if (!endpointConfig) {
+  if (!META_ENDPOINTS[endpoint]) {
     const error = new Error(`Unsupported analytics endpoint: '${endpoint}'`);
     error.statusCode = 400;
     throw error;
   }
-
-  // 3. Normalize date parameters
-  const { dateRangeKey, datePreset, dateFrom, dateTo } = normalizeDateParams({
-    datePreset: query.datePreset,
-    dateFrom: query.dateFrom,
-    dateTo: query.dateTo,
-  });
-
-  // 4. Generate deterministic Redis key
-  // Format: meta:{userId}:{activeMetaAccount}:{endpoint}:{dateRange}
-  const cacheKey = `meta:${userId}:${activeMetaAccount}:${endpoint}:${dateRangeKey}`;
-
-  // 5. Check Redis cache safely (Redis HIT vs MISS vs ERROR)
-  try {
-    const cached = await cacheUtil.get(cacheKey);
-    if (cached && cached.data) {
-      // Cache HIT: Preserve original cachedAt & expiresAt, return with source = "redis"
-      return {
-        data: cached.data,
-        meta: {
-          cachedAt: cached.cachedAt,
-          expiresAt: cached.expiresAt,
-          source: "redis",
-        },
-      };
-    }
-  } catch (cacheErr) {
-    logger.warn(`[Redis ERROR] Cache lookup failed for key ${cacheKey}: ${cacheErr.message}`);
-  }
-
-  // 6. Cache MISS: Invoke Facebook Adapter with Distributed Lock & Double-Check
-  return executeSingleFlight(cacheKey, async () => {
-    const lockKey = `lock:${cacheKey}`;
-    const token = `lock_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const lockAcquired = await cacheUtil.acquireLock(lockKey, token, 10);
-
-    const fetchAndCacheData = async () => {
-      const adapterMethodName = endpointConfig.adapterMethod;
-      if (typeof facebookAdapter[adapterMethodName] !== "function") {
-        const error = new Error(`Adapter method '${adapterMethodName}' is not defined on Facebook Adapter`);
-        error.statusCode = 500;
-        throw error;
-      }
-
-      const rawData = await facebookAdapter[adapterMethodName]({
-        activeMetaAccount,
-        datePreset,
-        dateFrom,
-        dateTo,
-      });
-
-      // 7. Calculate jittered TTL & metadata timestamps
-      const baseTtl = endpointConfig.baseTtl || 300;
-      const jitteredTtl = calculateJitteredTtl(baseTtl);
-
-      const now = new Date();
-      const cachedAt = now.toISOString();
-      const expiresAt = new Date(now.getTime() + jitteredTtl * 1000).toISOString();
-
-      const cachePayload = {
-        data: rawData,
-        cachedAt,
-        expiresAt,
-        source: "windsor",
-      };
-
-      // 8. Store in Redis
-      await cacheUtil.set(cacheKey, cachePayload, jitteredTtl);
-
-      // 9. Return fresh data response
-      return {
-        data: rawData,
-        meta: {
-          cachedAt,
-          expiresAt,
-          source: "windsor",
-        },
-      };
-    };
-
-    if (lockAcquired) {
-      try {
-        // MANDATORY DOUBLE-CHECK AFTER LOCK ACQUISITION
-        const doubleCheck = await cacheUtil.get(cacheKey);
-        if (doubleCheck && doubleCheck.data) {
-          return {
-            data: doubleCheck.data,
-            meta: {
-              cachedAt: doubleCheck.cachedAt,
-              expiresAt: doubleCheck.expiresAt,
-              source: "redis",
-            },
-          };
-        }
-        return await fetchAndCacheData();
-      } finally {
-        await cacheUtil.releaseLock(lockKey, token);
-      }
-    }
-
-    // Fallback if lock not acquired or Redis disconnected
-    return fetchAndCacheData();
-  });
+  const ctx = await resolveMetaRequest(user, query);
+  return getAccountDataset(ctx, endpoint);
 };
 
 /**
- * Fetches comprehensive campaign details (adsets, creatives, performance) for a specific campaign with Redis caching.
+ * Combines the cache metadata of several datasets: oldest cachedAt, earliest expiry, and "redis" only if all
+ * inputs came from Redis.
+ */
+const combineMeta = (metas) => {
+  const valid = metas.filter(Boolean);
+  const cachedAt = valid.map((m) => m.cachedAt).filter(Boolean).sort()[0] || new Date().toISOString();
+  const expiresAt = valid.map((m) => m.expiresAt).filter(Boolean).sort()[0] || null;
+  const source = valid.every((m) => m.source === "redis") ? "redis" : "windsor";
+  return { cachedAt, expiresAt, source };
+};
+
+/**
+ * Fetches comprehensive campaign details (adsets, creatives, performance) for a specific campaign.
+ * Composed from the cached account-level campaigns / adsets / creatives lists for the same range (Phase 2):
+ * no campaign-specific Windsor calls and no sequential whole-account fallbacks.
  *
  * @param {Object} options
  * @param {Object} options.user - Authenticated user object containing preferences
@@ -162,79 +134,35 @@ const getAnalyticsData = async ({ user, endpoint, query = {} }) => {
  * @returns {Promise<Object>} Object containing campaign details and meta metadata
  */
 const getCampaignDetails = async ({ user, campaignId, query = {} }) => {
-  const { integrationUser } = await getEffectiveIntegrationContext(user, query.organizationId);
-  const targetUser = integrationUser || user;
+  const ctx = await resolveMetaRequest(user, query);
 
-  if (!targetUser || !targetUser.preferences || !targetUser.preferences.activeMetaAccount) {
-    const error = new Error("No active Meta account selected for this Organization");
-    error.statusCode = 400;
-    throw error;
-  }
+  const [campaignsRes, adsetsRes, creativesRes] = await Promise.all([
+    getAccountDataset(ctx, "campaigns"),
+    getAccountDataset(ctx, "adsets"),
+    getAccountDataset(ctx, "creatives"),
+  ]);
 
-  const activeMetaAccount = targetUser.preferences.activeMetaAccount;
-  const userId = targetUser._id ? targetUser._id.toString() : "anonymous";
-
-  const { dateRangeKey, datePreset, dateFrom, dateTo } = normalizeDateParams({
-    datePreset: query.datePreset,
-    dateFrom: query.dateFrom,
-    dateTo: query.dateTo,
-  });
-
-  const cacheKey = `meta:${userId}:${activeMetaAccount}:campaign_details:${campaignId}:${dateRangeKey}`;
-
-  try {
-    const cached = await cacheUtil.get(cacheKey);
-    if (cached && cached.data) {
-      return {
-        data: cached.data,
-        meta: {
-          cachedAt: cached.cachedAt,
-          expiresAt: cached.expiresAt,
-          source: "redis",
-        },
-      };
-    }
-  } catch (cacheErr) {
-    logger.warn(`[Redis ERROR] Cache lookup failed for key ${cacheKey}: ${cacheErr.message}`);
-  }
-
-  const rawData = await facebookAdapter.fetchCampaignDetails({
-    activeMetaAccount,
+  const details = facebookAdapter.buildCampaignDetails({
     campaignId,
-    datePreset,
-    dateFrom,
-    dateTo,
+    campaignsList: campaignsRes.data,
+    adsetsList: adsetsRes.data,
+    creativesList: creativesRes.data,
   });
-
-  const baseTtl = 300; // 5 minutes
-  const jitteredTtl = calculateJitteredTtl(baseTtl);
-
-  const now = new Date();
-  const cachedAt = now.toISOString();
-  const expiresAt = new Date(now.getTime() + jitteredTtl * 1000).toISOString();
-
-  const cachePayload = {
-    data: rawData,
-    cachedAt,
-    expiresAt,
-    source: "windsor",
-  };
-
-  await cacheUtil.set(cacheKey, cachePayload, jitteredTtl);
 
   return {
-    data: rawData,
-    meta: {
-      cachedAt,
-      expiresAt,
-      source: "windsor",
-    },
+    data: details,
+    meta: combineMeta([campaignsRes.meta, adsetsRes.meta, creativesRes.meta]),
   };
 };
 
 /**
  * Fetches Meta comparison data comparing Period A and Period B.
- * 
+ *
+ * Period A reuse (Phase 2 - P2.3): for Windsor rolling-day presets ("last_7d", "last_14d", "last_30d"),
+ * Period A is exactly the provider preset (Windsor documents that presets exclude today unless suffixed "T",
+ * which is the same 7/14/30 complete days ending yesterday that buildPresetDateRanges produces). It is therefore
+ * read through the same cache entry the overview page uses instead of a second Windsor call.
+ *
  * @param {Object} options
  * @param {Object} options.user - Authenticated user object
  * @param {Object} options.query - Date query params ({ dateFrom1, dateTo1, dateFrom2, dateTo2, datePreset })
@@ -247,6 +175,7 @@ const getMetaComparison = async ({ user, query = {} }) => {
   let pATo = query.dateTo1 || query.date_to1 || query.dateToA;
   let pBFrom = query.dateFrom2 || query.date_from2 || query.dateFromB;
   let pBTo = query.dateTo2 || query.date_to2 || query.dateToB;
+  let periodAPreset = null;
 
   // Handle Preset mode
   if ((query.datePreset || query.preset) && (!pAFrom || !pATo || !pBFrom || !pBTo)) {
@@ -256,6 +185,9 @@ const getMetaComparison = async ({ user, query = {} }) => {
     pATo = presetRanges.dateTo1;
     pBFrom = presetRanges.dateFrom2;
     pBTo = presetRanges.dateTo2;
+    if (isRollingDayPreset(preset) && compareCalc.SUPPORTED_ROLLING_PRESETS.includes(preset)) {
+      periodAPreset = preset;
+    }
   }
 
   // 1. Normalize date order for each period
@@ -270,10 +202,13 @@ const getMetaComparison = async ({ user, query = {} }) => {
   // 2. Authoritatively validate equal calendar day counts
   compareCalc.validateEqualPeriodLengths(pAFrom, pATo, pBFrom, pBTo);
 
-  // 3. Fetch Period A and Period B overview data concurrently
+  // 3. Fetch Period A and Period B overview data concurrently (organisation context preserved)
+  const periodAQuery = periodAPreset
+    ? { datePreset: periodAPreset, organizationId: query.organizationId }
+    : { dateFrom: pAFrom, dateTo: pATo, organizationId: query.organizationId };
   const [resA, resB] = await Promise.all([
-    getAnalyticsData({ user, endpoint: "overview", query: { dateFrom: pAFrom, dateTo: pATo } }),
-    getAnalyticsData({ user, endpoint: "overview", query: { dateFrom: pBFrom, dateTo: pBTo } }),
+    getAnalyticsData({ user, endpoint: "overview", query: periodAQuery }),
+    getAnalyticsData({ user, endpoint: "overview", query: { dateFrom: pBFrom, dateTo: pBTo, organizationId: query.organizationId } }),
   ]);
 
   const rowsA = Array.isArray(resA?.data) ? resA.data : [];
@@ -379,302 +314,83 @@ const getMetaComparison = async ({ user, query = {} }) => {
 };
 
 /**
- * Fetches campaign-scoped breakdown insights (age, gender, placement).
+ * Shared implementation for campaign / ad set / ad breakdowns (Phase 2: cache-first).
  *
- * @param {Object} options
- * @param {Object} options.user - Authenticated user object
- * @param {string} options.campaignId - Target campaign ID
- * @param {string} options.breakdown - Breakdown category ("age" | "gender" | "placement")
- * @param {Object} options.query - Raw query parameters ({ datePreset, dateFrom, dateTo })
- * @returns {Promise<Object>} Object containing breakdown data and meta metadata
+ * Tenant isolation: every breakdown query is filtered by the organisation's active account_id in the adapter,
+ * so an id that does not belong to the account returns no rows. The previous campaign "ownership check" issued
+ * one or two uncached Windsor calls BEFORE the cache lookup on every request; it is no longer needed and has
+ * been removed (ad set and ad breakdowns never had it).
  */
-const getCampaignBreakdowns = async ({ user, campaignId, breakdown = "age", query = {} }) => {
-  const { integrationUser } = await getEffectiveIntegrationContext(user, query.organizationId);
-  const targetUser = integrationUser || user;
-
-  if (!targetUser || !targetUser.preferences || !targetUser.preferences.activeMetaAccount) {
-    const error = new Error("No active Meta account selected for this Organization");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const activeMetaAccount = targetUser.preferences.activeMetaAccount;
-  const userId = targetUser._id ? targetUser._id.toString() : "anonymous";
+const getBreakdown = async ({ user, query, breakdown, scope, id, adapterMethod, adapterIdParam, payloadIdKeys }) => {
+  const ctx = await resolveMetaRequest(user, query);
   const cleanBreakdown = (breakdown || "age").toLowerCase().trim();
+  const { datePreset, dateFrom, dateTo } = ctx.range;
 
-  const { dateRangeKey, datePreset, dateFrom, dateTo } = normalizeDateParams({
-    datePreset: query.datePreset,
-    dateFrom: query.dateFrom,
-    dateTo: query.dateTo,
-  });
-
-  // Security Verification: Ensure campaignId belongs to authorized activeMetaAccount
-  let verifiedCampaigns = await facebookAdapter.fetchCampaigns({
-    activeMetaAccount,
-    campaignId,
-    datePreset,
-    dateFrom,
-    dateTo,
-  });
-
-  let isAuthorized = Array.isArray(verifiedCampaigns) && verifiedCampaigns.some(
-    (c) => String(c.campaign_id || c.id) === String(campaignId) || String(c.campaign) === String(campaignId)
-  );
-
-  if (!isAuthorized) {
-    const wideCheck = await facebookAdapter.fetchCampaigns({
-      activeMetaAccount,
-      campaignId,
-      datePreset: "last_90d",
-    });
-    isAuthorized = Array.isArray(wideCheck) && wideCheck.some(
-      (c) => String(c.campaign_id || c.id) === String(campaignId) || String(c.campaign) === String(campaignId)
-    );
-  }
-
-  if (!isAuthorized) {
-    const error = new Error("Access denied. The requested campaign does not belong to your authorized Meta account.");
-    error.statusCode = 403;
-    throw error;
-  }
-
-  const cacheKey = `meta:${userId}:${activeMetaAccount}:campaign_breakdowns:${campaignId}:${cleanBreakdown}:${dateRangeKey}`;
-
-  try {
-    const cached = await cacheUtil.get(cacheKey);
-    if (cached && cached.data) {
-      return {
-        data: cached.data,
-        meta: {
-          cachedAt: cached.cachedAt,
-          expiresAt: cached.expiresAt,
-          source: "redis",
-        },
-      };
-    }
-  } catch (cacheErr) {
-    logger.warn(`[Redis ERROR] Cache lookup failed for key ${cacheKey}: ${cacheErr.message}`);
-  }
-
-  const rawData = await facebookAdapter.fetchCampaignBreakdowns({
-    activeMetaAccount,
-    campaignId,
-    breakdown: cleanBreakdown,
-    datePreset,
-    dateFrom,
-    dateTo,
-  });
-
-  const payloadData = {
-    campaignId,
-    breakdown: cleanBreakdown,
-    rows: rawData || [],
-  };
-
-  const baseTtl = 300; // 5 minutes
-  const jitteredTtl = calculateJitteredTtl(baseTtl);
-
-  const now = new Date();
-  const cachedAt = now.toISOString();
-  const expiresAt = new Date(now.getTime() + jitteredTtl * 1000).toISOString();
-
-  const cachePayload = {
-    data: payloadData,
-    cachedAt,
-    expiresAt,
-    source: "windsor",
-  };
-
-  await cacheUtil.set(cacheKey, cachePayload, jitteredTtl);
-
-  return {
-    data: payloadData,
-    meta: {
-      cachedAt,
-      expiresAt,
-      source: "windsor",
+  const result = await getOrFetch({
+    key: cacheKeyFor(ctx, `${scope}_breakdowns`, { id, breakdown: cleanBreakdown }),
+    baseTtl: DETAIL_TTL_SECONDS,
+    fetcher: async () => {
+      const rows = await facebookAdapter[adapterMethod]({
+        activeMetaAccount: ctx.activeMetaAccount,
+        [adapterIdParam]: id,
+        breakdown: cleanBreakdown,
+        datePreset,
+        dateFrom,
+        dateTo,
+      });
+      const payload = { breakdown: cleanBreakdown, rows: rows || [] };
+      for (const k of payloadIdKeys) payload[k] = id;
+      return payload;
     },
-  };
+  });
+
+  return result;
 };
+
+/**
+ * Fetches campaign-scoped breakdown insights (age, gender, placement).
+ */
+const getCampaignBreakdowns = ({ user, campaignId, breakdown = "age", query = {} }) =>
+  getBreakdown({
+    user,
+    query,
+    breakdown,
+    scope: "campaign",
+    id: campaignId,
+    adapterMethod: "fetchCampaignBreakdowns",
+    adapterIdParam: "campaignId",
+    payloadIdKeys: ["campaignId"],
+  });
 
 /**
  * Fetches adset-scoped breakdown insights (age, gender, placement).
- *
- * @param {Object} options
- * @param {Object} options.user - Authenticated user object
- * @param {string} options.adsetId - Target adset ID
- * @param {string} options.breakdown - Breakdown category ("age" | "gender" | "placement")
- * @param {Object} options.query - Raw query parameters ({ datePreset, dateFrom, dateTo })
- * @returns {Promise<Object>} Object containing breakdown data and meta metadata
  */
-const getAdSetBreakdowns = async ({ user, adsetId, breakdown = "age", query = {} }) => {
-  const { integrationUser } = await getEffectiveIntegrationContext(user, query.organizationId);
-  const targetUser = integrationUser || user;
-
-  if (!targetUser || !targetUser.preferences || !targetUser.preferences.activeMetaAccount) {
-    const error = new Error("No active Meta account selected for this Organization");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const activeMetaAccount = targetUser.preferences.activeMetaAccount;
-  const userId = targetUser._id ? targetUser._id.toString() : "anonymous";
-  const cleanBreakdown = (breakdown || "age").toLowerCase().trim();
-
-  const { dateRangeKey, datePreset, dateFrom, dateTo } = normalizeDateParams({
-    datePreset: query.datePreset,
-    dateFrom: query.dateFrom,
-    dateTo: query.dateTo,
+const getAdSetBreakdowns = ({ user, adsetId, breakdown = "age", query = {} }) =>
+  getBreakdown({
+    user,
+    query,
+    breakdown,
+    scope: "adset",
+    id: adsetId,
+    adapterMethod: "fetchAdSetBreakdowns",
+    adapterIdParam: "adSetId",
+    payloadIdKeys: ["adSetId", "adsetId"],
   });
-
-  const cacheKey = `meta:${userId}:${activeMetaAccount}:adset_breakdowns:${adsetId}:${cleanBreakdown}:${dateRangeKey}`;
-
-  try {
-    const cached = await cacheUtil.get(cacheKey);
-    if (cached && cached.data) {
-      return {
-        data: cached.data,
-        meta: {
-          cachedAt: cached.cachedAt,
-          expiresAt: cached.expiresAt,
-          source: "redis",
-        },
-      };
-    }
-  } catch (cacheErr) {
-    logger.warn(`[Redis ERROR] Cache lookup failed for key ${cacheKey}: ${cacheErr.message}`);
-  }
-
-  const rawData = await facebookAdapter.fetchAdSetBreakdowns({
-    activeMetaAccount,
-    adSetId: adsetId,
-    breakdown: cleanBreakdown,
-    datePreset,
-    dateFrom,
-    dateTo,
-  });
-
-  const payloadData = {
-    adSetId: adsetId,
-    adsetId,
-    breakdown: cleanBreakdown,
-    rows: rawData || [],
-  };
-
-  const baseTtl = 300; // 5 minutes
-  const jitteredTtl = calculateJitteredTtl(baseTtl);
-
-  const now = new Date();
-  const cachedAt = now.toISOString();
-  const expiresAt = new Date(now.getTime() + jitteredTtl * 1000).toISOString();
-
-  const cachePayload = {
-    data: payloadData,
-    cachedAt,
-    expiresAt,
-    source: "windsor",
-  };
-
-  await cacheUtil.set(cacheKey, cachePayload, jitteredTtl);
-
-  return {
-    data: payloadData,
-    meta: {
-      cachedAt,
-      expiresAt,
-      source: "windsor",
-    },
-  };
-};
 
 /**
  * Fetches ad-scoped breakdown insights (age, gender, placement).
- *
- * @param {Object} options
- * @param {Object} options.user - Authenticated user object
- * @param {string} options.adId - Target ad ID
- * @param {string} options.breakdown - Breakdown category ("age" | "gender" | "placement")
- * @param {Object} options.query - Raw query parameters ({ datePreset, dateFrom, dateTo })
- * @returns {Promise<Object>} Object containing breakdown data and meta metadata
  */
-const getAdBreakdowns = async ({ user, adId, breakdown = "age", query = {} }) => {
-  const { integrationUser } = await getEffectiveIntegrationContext(user, query.organizationId);
-  const targetUser = integrationUser || user;
-
-  if (!targetUser || !targetUser.preferences || !targetUser.preferences.activeMetaAccount) {
-    const error = new Error("No active Meta account selected for this Organization");
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const activeMetaAccount = targetUser.preferences.activeMetaAccount;
-  const userId = targetUser._id ? targetUser._id.toString() : "anonymous";
-  const cleanBreakdown = (breakdown || "age").toLowerCase().trim();
-
-  const { dateRangeKey, datePreset, dateFrom, dateTo } = normalizeDateParams({
-    datePreset: query.datePreset,
-    dateFrom: query.dateFrom,
-    dateTo: query.dateTo,
+const getAdBreakdowns = ({ user, adId, breakdown = "age", query = {} }) =>
+  getBreakdown({
+    user,
+    query,
+    breakdown,
+    scope: "ad",
+    id: adId,
+    adapterMethod: "fetchAdBreakdowns",
+    adapterIdParam: "adId",
+    payloadIdKeys: ["adId"],
   });
-
-  const cacheKey = `meta:${userId}:${activeMetaAccount}:ad_breakdowns:${adId}:${cleanBreakdown}:${dateRangeKey}`;
-
-  try {
-    const cached = await cacheUtil.get(cacheKey);
-    if (cached && cached.data) {
-      return {
-        data: cached.data,
-        meta: {
-          cachedAt: cached.cachedAt,
-          expiresAt: cached.expiresAt,
-          source: "redis",
-        },
-      };
-    }
-  } catch (cacheErr) {
-    logger.warn(`[Redis ERROR] Cache lookup failed for key ${cacheKey}: ${cacheErr.message}`);
-  }
-
-  const rawData = await facebookAdapter.fetchAdBreakdowns({
-    activeMetaAccount,
-    adId,
-    breakdown: cleanBreakdown,
-    datePreset,
-    dateFrom,
-    dateTo,
-  });
-
-  const payloadData = {
-    adId,
-    breakdown: cleanBreakdown,
-    rows: rawData || [],
-  };
-
-  const baseTtl = 300; // 5 minutes
-  const jitteredTtl = calculateJitteredTtl(baseTtl);
-
-  const now = new Date();
-  const cachedAt = now.toISOString();
-  const expiresAt = new Date(now.getTime() + jitteredTtl * 1000).toISOString();
-
-  const cachePayload = {
-    data: payloadData,
-    cachedAt,
-    expiresAt,
-    source: "windsor",
-  };
-
-  await cacheUtil.set(cacheKey, cachePayload, jitteredTtl);
-
-  return {
-    data: payloadData,
-    meta: {
-      cachedAt,
-      expiresAt,
-      source: "windsor",
-    },
-  };
-};
 
 module.exports = {
   getAnalyticsData,
@@ -684,5 +400,3 @@ module.exports = {
   getAdBreakdowns,
   getMetaComparison,
 };
-
-

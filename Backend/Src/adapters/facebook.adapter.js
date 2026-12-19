@@ -275,7 +275,34 @@ const fetchCreatives = async ({ activeMetaAccount, datePreset, dateFrom, dateTo,
     filters,
   });
 
-  return (rawData || []).map(normalizeRowMetrics);
+  return dedupeCreativeMetadata((rawData || []).map(normalizeRowMetrics));
+};
+
+/**
+ * Returns the identity used to group creative rows (same order as the frontend creative aggregator:
+ * creative_id, then ad_id). normalizeRowMetrics always derives creative_id from the ad id.
+ */
+const getCreativeRowKey = (row) => String(row?.creative_id || row?.ad_id || row?.id || "");
+
+/**
+ * Payload optimisation (Phase 2 - P2.4).
+ * Creative rows are per ad per day, and Windsor repeats the large `object_story_spec` object on every day.
+ * Keep it only on the first row of each creative; the frontend API layer (meta.api.js#getCreatives)
+ * restores it onto the remaining rows, so every existing consumer sees the same structure as before.
+ */
+const dedupeCreativeMetadata = (rows) => {
+  const seen = new Set();
+  return rows.map((row) => {
+    if (!row || typeof row !== "object" || row.object_story_spec === undefined) return row;
+    const key = getCreativeRowKey(row);
+    if (!key) return row;
+    if (!seen.has(key)) {
+      seen.add(key);
+      return row;
+    }
+    const { object_story_spec, ...rest } = row; // eslint-disable-line no-unused-vars
+    return rest;
+  });
 };
 
 /**
@@ -523,26 +550,34 @@ const normalizeAndAggregateAdSets = (rawAdSets, targetCampaignId, defaultCurrenc
 };
 
 /**
- * Fetches comprehensive details for a single campaign belonging to activeMetaAccount.
+ * Builds the campaign details payload (campaign, ad sets, creatives, performance) from ACCOUNT-LEVEL lists
+ * for the same account and date range (Phase 2 - P2.3).
+ *
+ * The lists are the same datasets served by /analytics/campaigns, /analytics/adsets and /analytics/creatives,
+ * so the service reads them from the shared cache instead of issuing three campaign-filtered Windsor calls
+ * (plus up to three sequential whole-account fallbacks) per drawer. Filtering and aggregation are unchanged.
+ *
+ * @param {Object} options
+ * @param {string} options.campaignId
+ * @param {Array} options.campaignsList - Account campaigns for the range
+ * @param {Array} options.adsetsList - Account ad sets for the range (already aggregated per ad set)
+ * @param {Array} options.creativesList - Account creative rows for the range
+ * @returns {Object} { campaign, adSets, creatives, performance }
  */
-const fetchCampaignDetails = async ({ activeMetaAccount, campaignId, datePreset, dateFrom, dateTo }) => {
-  // Parallel Windsor fetch for campaign, ad sets, and creatives
-  let [campaignsList, adsetsList, creativesList] = await Promise.all([
-    fetchCampaigns({ activeMetaAccount, datePreset, dateFrom, dateTo, campaignId }),
-    fetchAdsets({ activeMetaAccount, datePreset, dateFrom, dateTo, campaignId }),
-    fetchCreatives({ activeMetaAccount, datePreset, dateFrom, dateTo, campaignId }),
-  ]);
+const buildCampaignDetails = ({ campaignId, campaignsList, adsetsList, creativesList }) => {
+  // object_story_spec is sent once per creative (see dedupeCreativeMetadata); resolve it per creative here.
+  const specByCreative = new Map();
+  for (const row of creativesList || []) {
+    const key = getCreativeRowKey(row);
+    if (key && row.object_story_spec !== undefined && row.object_story_spec !== null && !specByCreative.has(key)) {
+      specByCreative.set(key, row.object_story_spec);
+    }
+  }
+  const specOf = (row) => row.object_story_spec ?? specByCreative.get(getCreativeRowKey(row)) ?? null;
 
-  let targetCampaign = (campaignsList || []).find(
+  const targetCampaign = (campaignsList || []).find(
     (c) => String(c.campaign_id || c.id) === String(campaignId) || String(c.campaign) === String(campaignId)
   );
-
-  if (!targetCampaign) {
-    const allCampaigns = await fetchCampaigns({ activeMetaAccount, datePreset, dateFrom, dateTo });
-    targetCampaign = (allCampaigns || []).find(
-      (c) => String(c.campaign_id || c.id) === String(campaignId) || String(c.campaign) === String(campaignId)
-    );
-  }
 
   if (!targetCampaign) {
     const error = new Error(`Campaign '${campaignId}' not found for the active Meta account`);
@@ -552,13 +587,6 @@ const fetchCampaignDetails = async ({ activeMetaAccount, campaignId, datePreset,
 
   const actualCampaignId = String(targetCampaign.campaign_id || targetCampaign.id || campaignId);
   const campaignName = targetCampaign.campaign || targetCampaign.campaign_name;
-
-  if (!adsetsList || adsetsList.length === 0) {
-    adsetsList = await fetchAdsets({ activeMetaAccount, datePreset, dateFrom, dateTo });
-  }
-  if (!creativesList || creativesList.length === 0) {
-    creativesList = await fetchCreatives({ activeMetaAccount, datePreset, dateFrom, dateTo });
-  }
 
   const filteredAdSets = (adsetsList || []).filter(
     (a) => String(a.campaign_id) === actualCampaignId || (campaignName && String(a.campaign) === String(campaignName))
@@ -579,8 +607,8 @@ const fetchCampaignDetails = async ({ activeMetaAccount, campaignId, datePreset,
     media_type: cr.media_type || cr.creative_type || ((
       (cr.video_id && String(cr.video_id).trim() !== "" && String(cr.video_id) !== "null" && String(cr.video_id) !== "0") ||
       (cr.video_url && String(cr.video_url).trim() !== "" && String(cr.video_url) !== "null") ||
-      (cr.object_story_spec && typeof cr.object_story_spec === "object" && cr.object_story_spec.video_data) ||
-      (cr.object_story_spec && typeof cr.object_story_spec === "string" && cr.object_story_spec.includes('"video_data"'))
+      (specOf(cr) && typeof specOf(cr) === "object" && specOf(cr).video_data) ||
+      (specOf(cr) && typeof specOf(cr) === "string" && specOf(cr).includes('"video_data"'))
     ) ? "VIDEO" : "IMAGE"),
     thumbnail_url: cr.thumbnail_url || null,
     image_url: cr.image_url || null,
@@ -662,6 +690,19 @@ const fetchCampaignDetails = async ({ activeMetaAccount, campaignId, datePreset,
     creatives,
     performance,
   };
+};
+
+/**
+ * Fetches campaign details directly from Windsor (account-level lists, then buildCampaignDetails).
+ * Kept for compatibility; the service layer uses buildCampaignDetails with cached lists instead.
+ */
+const fetchCampaignDetails = async ({ activeMetaAccount, campaignId, datePreset, dateFrom, dateTo }) => {
+  const [campaignsList, adsetsList, creativesList] = await Promise.all([
+    fetchCampaigns({ activeMetaAccount, datePreset, dateFrom, dateTo }),
+    fetchAdsets({ activeMetaAccount, datePreset, dateFrom, dateTo }),
+    fetchCreatives({ activeMetaAccount, datePreset, dateFrom, dateTo }),
+  ]);
+  return buildCampaignDetails({ campaignId, campaignsList, adsetsList, creativesList });
 };
 
 /**
@@ -1011,6 +1052,8 @@ module.exports = {
   fetchAudience,
   fetchPlaces,
   fetchCampaignDetails,
+  buildCampaignDetails,
+  dedupeCreativeMetadata,
   fetchCampaignBreakdowns,
   fetchAdSetBreakdowns,
   fetchAdBreakdowns,

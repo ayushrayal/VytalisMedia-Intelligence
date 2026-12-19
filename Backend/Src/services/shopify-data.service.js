@@ -7,13 +7,14 @@
  */
 
 const shopifyAdapter = require("../adapters/shopify.adapter");
-const cacheUtil = require("../utils/cache.util");
 const { SHOPIFY_ENDPOINTS } = require("../config/shopify-endpoints.config");
-const { calculateJitteredTtl } = require("../config/cache.config");
-const logger = require("../utils/logger.util");
+const { canonicalRangeKey, buildAnalyticsCacheKey, isRollingDayPreset, getOrFetch } = require("../utils/analytics-cache.util");
 
 const { getEffectiveIntegrationContext } = require("../utils/integration-context.util");
-const { executeSingleFlight } = require("../utils/request-dedup.util");
+
+// Shopify date maths has always used UTC in this service ("this_month"); preset cache keys are anchored to the
+// same clock so keys and the dates sent to Windsor stay consistent (timezone accuracy is Phase 3 scope).
+const SHOPIFY_KEY_TIMEZONE = "UTC";
 
 /**
  * Fetches Shopify analytics data for a specific endpoint with Redis caching.
@@ -25,7 +26,7 @@ const { executeSingleFlight } = require("../utils/request-dedup.util");
  * @returns {Promise<Object>} Object containing data array and meta metadata
  */
 const getShopifyData = async ({ user, endpoint, query = {} }) => {
-  const { integrationUser } = await getEffectiveIntegrationContext(user, query.organizationId);
+  const { integrationUser, organization } = await getEffectiveIntegrationContext(user, query.organizationId);
   const targetUser = integrationUser || user;
 
   // 1. Validate authenticated user & activeShopifyAccount preference
@@ -42,8 +43,6 @@ const getShopifyData = async ({ user, endpoint, query = {} }) => {
     throw error;
   }
 
-  const userId = targetUser._id ? targetUser._id.toString() : "anonymous";
-
   // 2. Validate endpoint configuration
   const endpointConfig = SHOPIFY_ENDPOINTS[endpoint];
   if (!endpointConfig) {
@@ -57,7 +56,6 @@ const getShopifyData = async ({ user, endpoint, query = {} }) => {
   const rawFrom = (query.dateFrom || query.date_from || "").trim();
   const rawTo = (query.dateTo || query.date_to || "").trim();
 
-  let dateRangeKey = "";
   let datePreset = null;
   let dateFrom = null;
   let dateTo = null;
@@ -74,122 +72,53 @@ const getShopifyData = async ({ user, endpoint, query = {} }) => {
     datePreset = "this_month";
     dateFrom = calculatedFrom;
     dateTo = calculatedTo;
-    dateRangeKey = `this_month_${calculatedFrom}_${calculatedTo}`;
     dateRangeMeta = { type: "preset", value: "this_month", dateFrom: calculatedFrom, dateTo: calculatedTo };
   } else if (rawPreset) {
     datePreset = rawPreset;
-    dateRangeKey = rawPreset;
     dateRangeMeta = { type: "preset", value: rawPreset };
   } else if (rawFrom && rawTo) {
     dateFrom = rawFrom;
     dateTo = rawTo;
-    dateRangeKey = `${rawFrom}_${rawTo}`;
     dateRangeMeta = { type: "custom", dateFrom: rawFrom, dateTo: rawTo };
   } else {
     // Fallback default preset if none supplied
     datePreset = "last_7d";
-    dateRangeKey = "last_7d";
     dateRangeMeta = { type: "preset", value: "last_7d" };
   }
 
-  // 4. Generate deterministic Redis cache key
-  // Format: shopify:{userId}:{activeShopifyAccount}:{endpoint}:{dateRangeKey}
-  const cacheKey = `shopify:${userId}:${activeShopifyAccount}:${endpoint}:${dateRangeKey}`;
+  // 4. Canonical cache key (organisation + store + endpoint + canonical range).
+  //    "this_month" is already resolved to explicit dates above, so it shares entries with the equivalent
+  //    explicit range (e.g. the comparison's current period).
+  const cacheKey = buildAnalyticsCacheKey({
+    provider: "shopify",
+    organization,
+    integrationUser: targetUser,
+    account: activeShopifyAccount,
+    resource: endpoint,
+    rangeKey: canonicalRangeKey({ datePreset, dateFrom, dateTo, timezone: SHOPIFY_KEY_TIMEZONE }),
+  });
 
-  // 5. Check Redis cache safely (Cache HIT vs MISS vs ERROR)
-  try {
-    const cached = await cacheUtil.get(cacheKey);
-    if (cached && cached.data) {
-      return {
-        data: cached.data,
-        meta: {
-          cachedAt: cached.cachedAt,
-          expiresAt: cached.expiresAt,
-          source: "redis",
-          dateRange: cached.dateRange || dateRangeMeta,
-        },
-      };
-    }
-  } catch (cacheErr) {
-    logger.warn(`[Redis ERROR] Cache lookup failed for key ${cacheKey}: ${cacheErr.message}`);
+  // 5. Cache-aside with single-flight + cross-instance lock (shared helper)
+  const adapterMethodName = endpointConfig.adapterMethod;
+  if (typeof shopifyAdapter[adapterMethodName] !== "function") {
+    const error = new Error(`Adapter method '${adapterMethodName}' is not defined on Shopify Adapter`);
+    error.statusCode = 500;
+    throw error;
   }
 
-  // 6. Cache MISS: Invoke Shopify Adapter with Distributed Lock & Double-Check
-  return executeSingleFlight(cacheKey, async () => {
-    const lockKey = `lock:${cacheKey}`;
-    const token = `lock_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const lockAcquired = await cacheUtil.acquireLock(lockKey, token, 10);
-
-    const fetchAndCacheData = async () => {
-      const adapterMethodName = endpointConfig.adapterMethod;
-      if (typeof shopifyAdapter[adapterMethodName] !== "function") {
-        const error = new Error(`Adapter method '${adapterMethodName}' is not defined on Shopify Adapter`);
-        error.statusCode = 500;
-        throw error;
-      }
-
-      const rawData = await shopifyAdapter[adapterMethodName]({
+  const result = await getOrFetch({
+    key: cacheKey,
+    baseTtl: endpointConfig.baseTtl || 300,
+    fetcher: () =>
+      shopifyAdapter[adapterMethodName]({
         activeShopifyAccount,
         datePreset,
         dateFrom,
         dateTo,
-      });
-
-      // 7. Calculate jittered TTL & metadata timestamps
-      const baseTtl = endpointConfig.baseTtl || 300;
-      const jitteredTtl = calculateJitteredTtl(baseTtl);
-
-      const now = new Date();
-      const cachedAt = now.toISOString();
-      const expiresAt = new Date(now.getTime() + jitteredTtl * 1000).toISOString();
-
-      const cachePayload = {
-        data: rawData,
-        cachedAt,
-        expiresAt,
-        source: "windsor",
-        dateRange: dateRangeMeta,
-      };
-
-      // 8. Store in Redis (never caching errors)
-      await cacheUtil.set(cacheKey, cachePayload, jitteredTtl);
-
-      // 9. Return fresh data response
-      return {
-        data: rawData,
-        meta: {
-          cachedAt,
-          expiresAt,
-          source: "windsor",
-          dateRange: dateRangeMeta,
-        },
-      };
-    };
-
-    if (lockAcquired) {
-      try {
-        // MANDATORY DOUBLE-CHECK AFTER LOCK ACQUISITION
-        const doubleCheck = await cacheUtil.get(cacheKey);
-        if (doubleCheck && doubleCheck.data) {
-          return {
-            data: doubleCheck.data,
-            meta: {
-              cachedAt: doubleCheck.cachedAt,
-              expiresAt: doubleCheck.expiresAt,
-              source: "redis",
-              dateRange: doubleCheck.dateRange || dateRangeMeta,
-            },
-          };
-        }
-        return await fetchAndCacheData();
-      } finally {
-        await cacheUtil.releaseLock(lockKey, token);
-      }
-    }
-
-    // Fallback if lock not acquired or Redis disconnected
-    return fetchAndCacheData();
+      }),
   });
+  // dateRange describes THIS request (an entry may be shared with an equivalent explicit range).
+  return { data: result.data, meta: { ...result.meta, dateRange: dateRangeMeta } };
 };
 
 /**
@@ -208,6 +137,7 @@ const getShopifyComparison = async ({ user, query = {} }) => {
   let pBFrom = query.dateFrom2 || query.date_from2 || query.dateFromB;
   let pBTo = query.dateTo2 || query.date_to2 || query.dateToB;
 
+  let periodAPreset = null;
   if ((query.datePreset || query.preset) && (!pAFrom || !pATo || !pBFrom || !pBTo)) {
     const preset = query.datePreset || query.preset;
     const presetRanges = compareCalc.buildPresetDateRanges(preset);
@@ -215,6 +145,11 @@ const getShopifyComparison = async ({ user, query = {} }) => {
     pATo = presetRanges.dateTo1;
     pBFrom = presetRanges.dateFrom2;
     pBTo = presetRanges.dateTo2;
+    // Period A for rolling-day presets is the Windsor preset itself (presets exclude today unless suffixed "T"),
+    // so it is read through the page's own cache entries instead of three more Windsor calls (Phase 2 - P2.3).
+    if (isRollingDayPreset(preset) && compareCalc.SUPPORTED_ROLLING_PRESETS.includes(preset)) {
+      periodAPreset = preset;
+    }
   }
 
   // 1. Normalize date order
@@ -230,13 +165,18 @@ const getShopifyComparison = async ({ user, query = {} }) => {
   compareCalc.validateEqualPeriodLengths(pAFrom, pATo, pBFrom, pBTo);
 
   // 3. Fetch Period A and Period B bundles concurrently
+  const orgId = query.organizationId;
+  const periodAQuery = periodAPreset
+    ? { datePreset: periodAPreset, organizationId: orgId }
+    : { dateFrom: pAFrom, dateTo: pATo, organizationId: orgId };
+  const periodBQuery = { dateFrom: pBFrom, dateTo: pBTo, organizationId: orgId };
   const [overviewA, ordersA, customersA, overviewB, ordersB, customersB] = await Promise.all([
-    getShopifyData({ user, endpoint: "overview", query: { dateFrom: pAFrom, dateTo: pATo } }),
-    getShopifyData({ user, endpoint: "orders", query: { dateFrom: pAFrom, dateTo: pATo } }),
-    getShopifyData({ user, endpoint: "customers", query: { dateFrom: pAFrom, dateTo: pATo } }),
-    getShopifyData({ user, endpoint: "overview", query: { dateFrom: pBFrom, dateTo: pBTo } }),
-    getShopifyData({ user, endpoint: "orders", query: { dateFrom: pBFrom, dateTo: pBTo } }),
-    getShopifyData({ user, endpoint: "customers", query: { dateFrom: pBFrom, dateTo: pBTo } }),
+    getShopifyData({ user, endpoint: "overview", query: periodAQuery }),
+    getShopifyData({ user, endpoint: "orders", query: periodAQuery }),
+    getShopifyData({ user, endpoint: "customers", query: periodAQuery }),
+    getShopifyData({ user, endpoint: "overview", query: periodBQuery }),
+    getShopifyData({ user, endpoint: "orders", query: periodBQuery }),
+    getShopifyData({ user, endpoint: "customers", query: periodBQuery }),
   ]);
 
   // Aggregate Shopify metrics using canonical logic
@@ -351,8 +291,7 @@ const getShopifyComparison = async ({ user, query = {} }) => {
  */
 const getShopifyCohorts = async ({ user, query = {} }) => {
   const cohortCalc = require("../utils/shopify-cohort-calculator.util");
-  const { getEffectiveIntegrationContext } = require("../utils/integration-context.util");
-  const { integrationUser } = await getEffectiveIntegrationContext(user, query.organizationId);
+  const { integrationUser, organization } = await getEffectiveIntegrationContext(user, query.organizationId);
   const targetUser = integrationUser || user;
 
   if (!targetUser || !targetUser.preferences || !targetUser.preferences.activeShopifyAccount) {
@@ -368,74 +307,52 @@ const getShopifyCohorts = async ({ user, query = {} }) => {
     throw error;
   }
 
-  const userId = targetUser._id ? targetUser._id.toString() : "anonymous";
   const periodType = (query.periodType || query.period_type || "monthly").toLowerCase() === "weekly" ? "weekly" : "monthly";
   const retentionWindow = (query.retentionWindow || query.retention_window || "30d").toLowerCase() === "90d" ? "90d" : "30d";
 
-  // Normalize date range key for cache
   const rawPreset = (query.datePreset || query.date_preset || "").trim();
   const rawFrom = (query.dateFrom || query.date_from || "").trim();
   const rawTo = (query.dateTo || query.date_to || "").trim();
-  const sourceRange = rawFrom && rawTo ? `${rawFrom}_${rawTo}` : (retentionWindow === "90d" ? "last_year" : "last_90d");
 
-  // Format: shopify:{userId}:{activeShopifyAccount}:cohorts:{retentionWindow}:{periodType}:{sourceRange}
-  const cacheKey = `shopify:${userId}:${activeShopifyAccount}:cohorts:${retentionWindow}:${periodType}:${sourceRange}`;
-
-  try {
-    const cached = await cacheUtil.get(cacheKey);
-    if (cached && cached.data) {
-      return {
-        data: cached.data,
-        meta: {
-          cachedAt: cached.cachedAt,
-          expiresAt: cached.expiresAt,
-          source: "redis",
-        },
-      };
-    }
-  } catch (cacheErr) {
-    logger.warn(`[Redis ERROR] Cohort cache lookup failed for key ${cacheKey}: ${cacheErr.message}`);
-  }
-
-  // Fetch cohort order headers from Windsor matching target retention window & date parameters
-  const rawOrders = await shopifyAdapter.fetchCohorts({
-    activeShopifyAccount,
-    retentionWindow,
-    datePreset: rawPreset,
-    dateFrom: rawFrom,
-    dateTo: rawTo,
+  // The key now reflects exactly what is sent to Windsor (adapter rule: explicit range, else last_year for the
+  // 90-day window, else the requested preset or last_90d). Previously a supplied preset was not in the key.
+  const sourcePreset = rawFrom && rawTo ? null : retentionWindow === "90d" ? "last_year" : rawPreset || "last_90d";
+  const cacheKey = buildAnalyticsCacheKey({
+    provider: "shopify",
+    organization,
+    integrationUser: targetUser,
+    account: activeShopifyAccount,
+    resource: "cohorts",
+    rangeKey: canonicalRangeKey({
+      datePreset: sourcePreset,
+      dateFrom: rawFrom || null,
+      dateTo: rawTo || null,
+      timezone: SHOPIFY_KEY_TIMEZONE,
+    }),
+    params: { window: retentionWindow, period: periodType },
   });
 
-  // Calculate aggregated cohort retention matrix and revenue
-  const cohortPayload = cohortCalc.calculateShopifyCohorts({
-    ordersData: rawOrders,
-    periodType,
-    retentionWindow,
-  });
+  return getOrFetch({
+    key: cacheKey,
+    baseTtl: 300,
+    fetcher: async () => {
+      // Fetch cohort order headers from Windsor matching target retention window & date parameters
+      const rawOrders = await shopifyAdapter.fetchCohorts({
+        activeShopifyAccount,
+        retentionWindow,
+        datePreset: rawPreset,
+        dateFrom: rawFrom,
+        dateTo: rawTo,
+      });
 
-  const baseTtl = 300;
-  const jitteredTtl = calculateJitteredTtl(baseTtl);
-  const now = new Date();
-  const cachedAt = now.toISOString();
-  const expiresAt = new Date(now.getTime() + jitteredTtl * 1000).toISOString();
-
-  const cachePayload = {
-    data: cohortPayload,
-    cachedAt,
-    expiresAt,
-    source: "windsor",
-  };
-
-  await cacheUtil.set(cacheKey, cachePayload, jitteredTtl);
-
-  return {
-    data: cohortPayload,
-    meta: {
-      cachedAt,
-      expiresAt,
-      source: "windsor",
+      // Calculate aggregated cohort retention matrix and revenue
+      return cohortCalc.calculateShopifyCohorts({
+        ordersData: rawOrders,
+        periodType,
+        retentionWindow,
+      });
     },
-  };
+  });
 };
 
 module.exports = {
