@@ -2,17 +2,17 @@ const mongoose = require("mongoose");
 
 const adminAssignmentSchema = new mongoose.Schema(
   {
+    // Phase 4 - P4.3: no single-field indexes on adminId / organizationId: the compound indexes below start with
+    // each of them ({ adminId, organizationId } unique, { adminId, status }, { organizationId, status }).
     adminId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
-      index: true,
     },
     organizationId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Organization",
       required: true,
-      index: true,
     },
     status: {
       type: String,

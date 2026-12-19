@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { queryString, escapeRegex } = require("../utils/query-input.util");
 const User = require("../models/user.model");
 const Organization = require("../models/organization.model");
 const { getDefaultPermissions, ALL_PERMISSION_KEYS } = require("../config/permission-registry");
@@ -26,7 +27,7 @@ const getClientTeamMembers = async (req, res, next) => {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 25));
     const skip = (page - 1) * limit;
-    const search = req.query.search ? req.query.search.trim() : "";
+    const search = queryString(req.query.search, 100);
 
     // Ownership Filter derived strictly from req.user
     let filter = {
@@ -36,7 +37,7 @@ const getClientTeamMembers = async (req, res, next) => {
     };
 
     if (search) {
-      const cleanSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const cleanSearch = escapeRegex(search);
       filter.$or = [
         { name: { $regex: `^${cleanSearch}`, $options: "i" } },
         { email: { $regex: `^${cleanSearch}`, $options: "i" } },

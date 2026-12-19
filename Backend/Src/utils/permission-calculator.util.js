@@ -4,6 +4,7 @@ const Organization = require("../models/organization.model");
 const GlobalSettings = require("../models/global-settings.model");
 const AdminAssignment = require("../models/admin-assignment.model");
 const { ALL_PERMISSION_KEYS } = require("../config/permission-registry");
+const { registerInvalidationHandler, broadcastInvalidation } = require("./distributed-invalidation.util");
 
 /**
  * Safely extracts string ID from string, ObjectId, or populated document.
@@ -45,31 +46,40 @@ const getCachedGlobalDeniedPermissions = async () => {
 /**
  * Clears the in-memory GlobalSettings cache when settings are updated.
  */
+// Phase 4 - P4.2: invalidations are applied on every backend instance (Redis pub/sub, distributed-invalidation.util).
+// A "user" invalidation also clears that user's cached document (user-cache.util), so a permission or status change
+// takes effect on the next request instead of after the 30 s user-cache TTL.
 const invalidateGlobalSettingsCache = () => {
-  globalSettingsCache = null;
-  globalSettingsCacheTime = 0;
-  permResultCache.clear();
+  broadcastInvalidation({ type: "global-settings" });
 };
 
 const invalidateUserPermissionCache = (userId) => {
   if (!userId) return;
-  const uKey = String(userId);
-  for (const k of permResultCache.keys()) {
-    if (k.startsWith(`${uKey}:`)) {
-      permResultCache.delete(k);
-    }
-  }
+  broadcastInvalidation({ type: "user", userId: String(userId) });
 };
 
 const invalidateOrgPermissionCache = () => {
-  permResultCache.clear();
+  broadcastInvalidation({ type: "all" });
 };
 
 const invalidateGlobalPermissionCache = () => {
-  globalSettingsCache = null;
-  globalSettingsCacheTime = 0;
-  permResultCache.clear();
+  broadcastInvalidation({ type: "global-settings" });
 };
+
+registerInvalidationHandler((message) => {
+  if (message.type === "user") {
+    const prefix = `${String(message.userId)}:`;
+    for (const k of permResultCache.keys()) {
+      if (k.startsWith(prefix)) permResultCache.delete(k);
+    }
+  } else if (message.type === "all") {
+    permResultCache.clear();
+  } else if (message.type === "global-settings") {
+    globalSettingsCache = null;
+    globalSettingsCacheTime = 0;
+    permResultCache.clear();
+  }
+});
 
 /**
  * Helper to safely extract boolean permission value from User assignedPermissions (Array, Map, or Object)

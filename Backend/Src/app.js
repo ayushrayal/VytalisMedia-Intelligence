@@ -1,3 +1,6 @@
+// Phase 4 - P4.5: register the MongoDB query-timing plugin before any model is compiled.
+require("./utils/mongoose-metrics.util");
+
 const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
@@ -18,8 +21,11 @@ const { apiRateLimiter } = require("./middleware/rate-limit.middleware");
 const { sendSuccess } = require("./utils/api-response.util");
 const cacheUtil = require("./utils/cache.util");
 const { resolveTrustProxySetting } = require("./config/proxy.config");
+const { requestContext } = require("./middleware/request-context.middleware");
+const { securityHeaders } = require("./middleware/security-headers.middleware");
 
 const app = express();
+app.disable("x-powered-by");
 
 
 // Set Trust Proxy from the deployment's real proxy chain (see config/proxy.config.js).
@@ -30,48 +36,33 @@ app.set("trust proxy", resolveTrustProxySetting());
 // MIDDLEWARES
 // ==========================================
 
-// Strict credentialed CORS handling (never wildcard '*')
-const defaultOrigins = [
-  "https://vytalismedia-intelligence.onrender.com",
-  "https://vytalismedia.com",
-  "http://localhost:5173",
-  "http://localhost:5000",
-];
+// Request id, access log and HTTP metrics first, so every later log line carries the request id (Phase 4 - P4.5)
+app.use(requestContext);
+// Security headers (Phase 4 - P4.4)
+app.use(securityHeaders);
+
+// Strict credentialed CORS handling (never wildcard '*').
+// Phase 4 - P4.4: only explicitly listed origins (defaults + FRONTEND_URL). Previously ANY *.onrender.com site was
+// accepted with credentials, i.e. any app hosted on Render could call this API in the user's session. Localhost
+// origins are accepted outside production only. The production frontend is served by this app (same origin).
+const defaultOrigins = ["https://vytalismedia-intelligence.onrender.com", "https://vytalismedia.com"];
+const devOrigins = ["http://localhost:5173", "http://localhost:5000", "http://127.0.0.1:5173", "http://127.0.0.1:5000"];
 
 const envOrigins = process.env.FRONTEND_URL
-  ? process.env.FRONTEND_URL.split(",").map((o) => o.trim()).filter(Boolean)
+  ? process.env.FRONTEND_URL.split(",").map((o) => o.trim().replace(/\/$/, "")).filter(Boolean)
   : [];
 
-const allowedOriginsList = Array.from(new Set([...defaultOrigins, ...envOrigins]));
+const allowedOriginsList = Array.from(
+  new Set([...defaultOrigins, ...envOrigins, ...(process.env.NODE_ENV === "production" ? [] : devOrigins)])
+);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // 1. Allow requests with no origin header (same-origin GET, static assets, server calls)
-      if (!origin) {
-        return callback(null, true);
-      }
-
-      // 2. Allow if origin is explicitly in allowedOriginsList
-      if (allowedOriginsList.includes(origin)) {
-        return callback(null, true);
-      }
-
-      // 3. Allow same-origin or trusted domain matches (e.g. any *.onrender.com or localhost dev)
-      try {
-        const originUrl = new URL(origin);
-        if (
-          originUrl.hostname === "localhost" ||
-          originUrl.hostname === "127.0.0.1" ||
-          originUrl.hostname.endsWith(".onrender.com")
-        ) {
-          return callback(null, true);
-        }
-      } catch (e) {
-        // Invalid origin URL format
-      }
-
-      // 4. Safely reject disallowed origins without throwing an Express 500 error
+      // No Origin header: same-origin navigation / GET, static assets, server-to-server calls
+      if (!origin) return callback(null, true);
+      if (allowedOriginsList.includes(origin)) return callback(null, true);
+      // Reject without throwing (no Express 500); the browser blocks the response
       return callback(null, false);
     },
     credentials: true,
@@ -79,8 +70,8 @@ app.use(
 );
 
 app.use(cookieParser());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
 // ==========================================
 // HEALTH CHECK (Excluded from Rate Limiting)
@@ -99,6 +90,20 @@ app.get("/api/health", (req, res) => {
       redisOutageSince: redis.outageSince,
     },
   });
+});
+
+// Readiness check (Phase 4 - P4.5): 503 while MongoDB is unavailable, so a load balancer can stop routing traffic
+// to an instance that cannot serve requests (Redis outages are tolerated: degraded mode, see Phase 1).
+app.get("/api/health/ready", (req, res) => {
+  const mongoUp = mongoose.connection.readyState === 1;
+  const redis = cacheUtil.getStatus();
+  const body = {
+    status: mongoUp ? "ready" : "not_ready",
+    dependencies: { mongodb: mongoUp ? "up" : "down", redis: redis.ready ? "up" : "down" },
+  };
+  return mongoUp
+    ? sendSuccess(res, 200, "Ready", body)
+    : res.status(503).json({ success: false, message: "Not ready", data: body, meta: null, errors: null });
 });
 
 // ==========================================

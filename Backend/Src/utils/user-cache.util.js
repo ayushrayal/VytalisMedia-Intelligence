@@ -6,6 +6,8 @@
  * Enforces strict user-level and organization-level isolation.
  */
 
+const { registerInvalidationHandler, broadcastInvalidation } = require("./distributed-invalidation.util");
+
 const USER_CACHE_TTL_MS = 30 * 1000; // 30 seconds
 const CONTEXT_CACHE_TTL_MS = 30 * 1000; // 30 seconds
 
@@ -73,15 +75,24 @@ function setCachedContext(userId, explicitOrgId, context) {
 /**
  * Invalidates all cache entries for a specific userId and flushes context cache.
  */
+/**
+ * Invalidates a user's cached document and all cached integration contexts, on THIS instance and on every other
+ * instance (Phase 4 - P4.2, via Redis pub/sub). Contexts are cleared entirely because members resolve their context
+ * through the organisation owner's document (active accounts live there).
+ */
 function invalidateUserCache(userId) {
-  if (!userId) {
-    contextCache.clear();
-    return;
-  }
-  const userKey = String(userId);
-  userCache.delete(userKey);
-  contextCache.clear();
+  broadcastInvalidation(userId ? { type: "user", userId: String(userId) } : { type: "all" });
 }
+
+registerInvalidationHandler((message) => {
+  if (message.type === "user") {
+    userCache.delete(String(message.userId));
+    contextCache.clear();
+  } else if (message.type === "all") {
+    userCache.clear();
+    contextCache.clear();
+  }
+});
 
 /**
  * Clears all user caches.

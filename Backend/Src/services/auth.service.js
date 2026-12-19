@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const bcrypt = require("bcryptjs");
 const User = require("../models/user.model");
 const {
   generateAccessToken,
@@ -10,6 +11,11 @@ const logger = require("../utils/logger.util");
 
 const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
+
+// A valid bcrypt hash of a random value: compared against when the e-mail is unknown so failed logins take the same
+// time whether or not the account exists. Cost factor 10 matches the cost used for stored passwords in user.model.js.
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString("hex"), 10);
+
 /**
  * Error raised while the Redis session store is unreachable (Phase 1 - P0.2).
  * Policy: sign-in and token refresh fail closed with HTTP 503 (sessions are never issued or accepted
@@ -20,6 +26,7 @@ const sessionStoreUnavailableError = () => {
   const err = new Error("Sign-in service is temporarily unavailable. Please try again in a moment.");
   err.statusCode = 503;
   err.code = "SESSION_STORE_UNAVAILABLE";
+  err.expose = true; // written for users: shown as-is by the error handler
   return err;
 };
 
@@ -68,8 +75,11 @@ const signupUser = async ({ name, email, password, accessCode }) => {
     throw err;
   }
 
-  if (!accessCode || accessCode.trim() !== envAccessCode.trim()) {
-    logger.warn(`Failed signup attempt with invalid access code for email: ${email}`);
+  // Constant-time comparison (Phase 4 - P4.4): compare fixed-length digests so neither content nor length leaks
+  // through response timing. No e-mail address in the log line.
+  const digest = (value) => crypto.createHash("sha256").update(String(value || "").trim()).digest();
+  if (typeof accessCode !== "string" || !crypto.timingSafeEqual(digest(accessCode), digest(envAccessCode))) {
+    logger.warn("Failed signup attempt with an invalid access code");
     const err = new Error("Invalid access code");
     err.statusCode = 400;
     throw err;
@@ -84,7 +94,7 @@ const signupUser = async ({ name, email, password, accessCode }) => {
 
   const existingUser = await User.findOne({ email: normalizedEmail });
   if (existingUser) {
-    logger.warn(`Duplicate signup attempt for email: ${normalizedEmail}`);
+    logger.warn("Duplicate signup attempt for an existing e-mail address");
     const err = new Error("User with this email already exists");
     err.statusCode = 409;
     throw err;
@@ -99,9 +109,9 @@ const signupUser = async ({ name, email, password, accessCode }) => {
   const accessToken = generateAccessToken({ id: createdUser._id });
   const { refreshToken } = await createRefreshSession(createdUser._id);
 
-  const user = await User.findById(createdUser._id);
-  const json = user.toJSON();
-  json.effectivePermissions = await calculateAllEffectivePermissions(user);
+  // Phase 4 - P4.3: reuse the created document (toJSON never includes the password) instead of reading it again.
+  const json = createdUser.toJSON();
+  json.effectivePermissions = await calculateAllEffectivePermissions(createdUser);
 
   return {
     user: json,
@@ -121,7 +131,9 @@ const loginUser = async ({ email, password }) => {
 
   const user = await User.findOne({ email: normalizedEmail }).select("+password");
   if (!user) {
-    logger.warn(`Failed login attempt for non-existent email: ${normalizedEmail}`);
+    // Same bcrypt work as a real check, so response time does not reveal whether the e-mail exists (Phase 4 - P4.4).
+    await bcrypt.compare(String(password || ""), DUMMY_PASSWORD_HASH);
+    logger.warn("Failed login attempt for an unknown e-mail address");
     const err = new Error("Invalid email or password");
     err.statusCode = 401;
     throw err;
@@ -135,12 +147,20 @@ const loginUser = async ({ email, password }) => {
     throw err;
   }
 
+  // Disabled accounts cannot obtain a session (previously only API calls were blocked; sign-in still issued tokens).
+  if (user.status === "disabled") {
+    logger.warn(`Login refused for disabled user ${user._id}`);
+    const err = new Error("Your account has been disabled.");
+    err.statusCode = 403;
+    throw err;
+  }
+
   const accessToken = generateAccessToken({ id: user._id });
   const { refreshToken } = await createRefreshSession(user._id);
 
-  const sanitizedUser = await User.findById(user._id);
-  const json = sanitizedUser.toJSON();
-  json.effectivePermissions = await calculateAllEffectivePermissions(sanitizedUser);
+  // Phase 4 - P4.3: reuse the document (toJSON removes the password) instead of reading the user a second time.
+  const json = user.toJSON();
+  json.effectivePermissions = await calculateAllEffectivePermissions(user);
 
   return {
     user: json,
@@ -217,6 +237,14 @@ const refreshAccessToken = async ({ refreshToken }) => {
     logger.warn(`User lookup failed during refresh for ID: ${userId}`);
     const err = new Error("User no longer exists");
     err.statusCode = 401;
+    throw err;
+  }
+
+  // A disabled account cannot renew its session (the old session was consumed above).
+  if (user.status === "disabled") {
+    logger.warn(`Session refresh refused for disabled user ${user._id}`);
+    const err = new Error("Your account has been disabled.");
+    err.statusCode = 403;
     throw err;
   }
 

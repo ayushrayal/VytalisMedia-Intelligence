@@ -1,6 +1,21 @@
 const { sendSuccess, sendError } = require("../utils/api-response.util");
 const logger = require("../utils/logger.util");
 const { logAuditEvent } = require("../utils/audit-logger.util");
+const User = require("../models/user.model");
+const { invalidateUserCache } = require("../utils/user-cache.util");
+
+/**
+ * Phase 4 - P4.2 / P4.3: preference updates use an atomic single-path update instead of req.user.save().
+ * req.user is the cached document shared by the user's concurrent requests; saving it concurrently raised Mongoose
+ * ParallelSaveError (500) and could write paths changed by another request. After the update the cached copy is
+ * refreshed locally and invalidated on every instance.
+ */
+const updatePreferencePath = async (user, path, value) => {
+  await User.updateOne({ _id: user._id }, { $set: { [`preferences.${path}`]: value } });
+  if (!user.preferences) user.preferences = {};
+  user.preferences[path] = value;
+  invalidateUserCache(user._id);
+};
 
 /**
  * GET /api/profile
@@ -126,16 +141,7 @@ const updateKpiPreferences = async (req, res, next) => {
       return sendError(res, 400, "Invalid Shopify metric selection.");
     }
 
-    if (!req.user.preferences) {
-      req.user.preferences = {};
-    }
-
-    req.user.preferences.kpiPreferences = {
-      meta: validMeta,
-      shopify: validShopify,
-    };
-
-    await req.user.save();
+    await updatePreferencePath(req.user, "kpiPreferences", { meta: validMeta, shopify: validShopify });
     logger.info(`KPI preferences updated for user ${req.user._id}`);
 
     return sendSuccess(res, 200, "KPI preferences updated successfully", req.user.preferences.kpiPreferences);
@@ -156,15 +162,11 @@ const updateNavigationPreferences = async (req, res, next) => {
       return sendError(res, 400, "hiddenFeatures must be an array of feature keys.");
     }
 
-    if (!req.user.preferences) {
-      req.user.preferences = {};
-    }
-
-    req.user.preferences.hiddenFeatures = hiddenFeatures.filter(
-      (item) => typeof item === "string"
+    await updatePreferencePath(
+      req.user,
+      "hiddenFeatures",
+      hiddenFeatures.filter((item) => typeof item === "string").slice(0, 200)
     );
-
-    await req.user.save();
     logger.info(`Navigation preferences updated for user ${req.user._id}`);
 
     return sendSuccess(

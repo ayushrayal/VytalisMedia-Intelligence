@@ -6,15 +6,13 @@
  */
 
 const attributionAdapter = require("../adapters/attribution.adapter");
-const cacheUtil = require("../utils/cache.util");
 const { parseOrderCustomAttributes } = require("../utils/attribution-parser.util");
 const { classifyAttributionOrder, normalizeReferrer } = require("../utils/attribution-classifier.util");
 const { normalizeDateParams, getLocalDateString, getReportingTimezone } = require("../utils/date-normalizer.util");
 const { getShopifyRowOrderCount, resolveShopifyCurrency } = require("../utils/formulas/shopify-formulas.util");
-const { calculateJitteredTtl } = require("../config/cache.config");
 const ATTRIBUTION_CONSTANTS = require("../config/attribution-constants.config");
 const { executeFormula } = require("../config/formula-registry.config");
-const logger = require("../utils/logger.util");
+const { queryString } = require("../utils/query-input.util");
 
 const { getEffectiveIntegrationContext } = require("../utils/integration-context.util");
 const { canonicalRangeKey, buildAnalyticsCacheKey, getOrFetch } = require("../utils/analytics-cache.util");
@@ -186,196 +184,170 @@ const getAttributionOverview = async ({ user, query = {} }) => {
     resource: "overview",
   });
 
-  try {
-    const cached = await cacheUtil.get(overviewCacheKey);
-    if (cached && cached.data) {
-      return {
-        data: cached.data,
-        meta: {
-          cachedAt: cached.cachedAt,
-          expiresAt: cached.expiresAt,
-          source: "redis",
-        },
+  // Phase 4 - P4.1: shared cache-aside (single-flight + cross-instance lock) instead of a hand-written get/set,
+  // so concurrent identical requests compute the overview once.
+  return getOrFetch({
+    key: overviewCacheKey,
+    baseTtl: ATTRIBUTION_CONSTANTS.BASE_TTL,
+    fetcher: async () => {
+      const orders = await getProcessedAttributionOrders({
+        integrationUser: targetUser,
+        organization,
+        activeShopifyAccount,
+        datePreset,
+        dateFrom,
+        dateTo,
+      });
+
+      // A. Overall Totals (orders = placed orders; refund rows add 0 orders but their returns reduce net revenue)
+      const orderCountOf = (o) => (o.orderCount === undefined ? 1 : o.orderCount);
+      const totalOrders = orders.reduce((n, o) => n + orderCountOf(o), 0);
+      let rawGrossRevenue = 0;
+      let rawNetRevenue = 0;
+
+      // B. Top-level Groups Totals (meta, google, not_attribution)
+      const groupStats = {
+        [ATTRIBUTION_CONSTANTS.GROUPS.META]: { orders: 0, grossRevenue: 0, netRevenue: 0 },
+        [ATTRIBUTION_CONSTANTS.GROUPS.GOOGLE]: { orders: 0, grossRevenue: 0, netRevenue: 0 },
+        [ATTRIBUTION_CONSTANTS.GROUPS.NOT_ATTRIBUTION]: { orders: 0, grossRevenue: 0, netRevenue: 0 },
       };
-    }
-  } catch (cacheErr) {
-    logger.warn(`[Redis ERROR] Cache lookup failed for ${overviewCacheKey}: ${cacheErr.message}`);
-  }
 
-  const orders = await getProcessedAttributionOrders({
-    integrationUser: targetUser,
-    organization,
-    activeShopifyAccount,
-    datePreset,
-    dateFrom,
-    dateTo,
-  });
-
-  // A. Overall Totals (orders = placed orders; refund rows add 0 orders but their returns reduce net revenue)
-  const orderCountOf = (o) => (o.orderCount === undefined ? 1 : o.orderCount);
-  const totalOrders = orders.reduce((n, o) => n + orderCountOf(o), 0);
-  let rawGrossRevenue = 0;
-  let rawNetRevenue = 0;
-
-  // B. Top-level Groups Totals (meta, google, not_attribution)
-  const groupStats = {
-    [ATTRIBUTION_CONSTANTS.GROUPS.META]: { orders: 0, grossRevenue: 0, netRevenue: 0 },
-    [ATTRIBUTION_CONSTANTS.GROUPS.GOOGLE]: { orders: 0, grossRevenue: 0, netRevenue: 0 },
-    [ATTRIBUTION_CONSTANTS.GROUPS.NOT_ATTRIBUTION]: { orders: 0, grossRevenue: 0, netRevenue: 0 },
-  };
-
-  // C. Channel-level Breakdown (7 Raw Channels)
-  const channelStats = {};
-  for (const chName of Object.values(ATTRIBUTION_CONSTANTS.CHANNELS)) {
-    channelStats[chName] = {
-      channel: chName,
-      topLevelGroup: ATTRIBUTION_CONSTANTS.CHANNEL_TO_GROUP_MAP[chName],
-      orderCount: 0,
-      grossRevenue: 0,
-      netRevenue: 0,
-    };
-  }
-
-  // D. Daily Breakdown
-  const dailyMap = {};
-
-  for (const o of orders) {
-    rawGrossRevenue += o.grossRevenue;
-    rawNetRevenue += o.netRevenue;
-
-    // Accumulate Groups
-    const groupKey = o.topLevelGroup || ATTRIBUTION_CONSTANTS.GROUPS.NOT_ATTRIBUTION;
-    const oc = orderCountOf(o);
-    if (groupStats[groupKey]) {
-      groupStats[groupKey].orders += oc;
-      groupStats[groupKey].grossRevenue += o.grossRevenue;
-      groupStats[groupKey].netRevenue += o.netRevenue;
-    }
-
-    // Accumulate Channels
-    const chName = o.channel || ATTRIBUTION_CONSTANTS.CHANNELS.NOT_ATTRIBUTED;
-    if (channelStats[chName]) {
-      channelStats[chName].orderCount += oc;
-      channelStats[chName].grossRevenue += o.grossRevenue;
-      channelStats[chName].netRevenue += o.netRevenue;
-    }
-
-    // Accumulate Daily
-    const dateStr = o.reportingDate || (o.createdAt ? toReportingDate(o.createdAt) : "unknown");
-    if (!dailyMap[dateStr]) {
-      dailyMap[dateStr] = {
-        date: dateStr,
-        totalOrders: 0,
-        grossRevenue: 0,
-        netRevenue: 0,
-        channels: {},
-      };
-      for (const c of Object.values(ATTRIBUTION_CONSTANTS.CHANNELS)) {
-        dailyMap[dateStr].channels[c] = { orderCount: 0, grossRevenue: 0, netRevenue: 0 };
-      }
-    }
-
-    dailyMap[dateStr].totalOrders += oc;
-    dailyMap[dateStr].grossRevenue += o.grossRevenue;
-    dailyMap[dateStr].netRevenue += o.netRevenue;
-
-    if (dailyMap[dateStr].channels[chName]) {
-      dailyMap[dateStr].channels[chName].orderCount += oc;
-      dailyMap[dateStr].channels[chName].grossRevenue += o.grossRevenue;
-      dailyMap[dateStr].channels[chName].netRevenue += o.netRevenue;
-    }
-  }
-
-  const grossRevenue = Number(rawGrossRevenue.toFixed(2));
-  const netRevenue = Number(rawNetRevenue.toFixed(2));
-
-  // Format Top-Level Groups with Percentages
-  const formattedGroups = {};
-  for (const [gKey, gVal] of Object.entries(groupStats)) {
-    const gGross = Number(gVal.grossRevenue.toFixed(2));
-    const gNet = Number(gVal.netRevenue.toFixed(2));
-    formattedGroups[gKey] = {
-      orders: gVal.orders,
-      grossRevenue: gGross,
-      netRevenue: gNet,
-      percentageOfOrders: safePercentage(gVal.orders, totalOrders),
-      percentageOfGrossRevenue: safePercentage(gGross, grossRevenue),
-      percentageOfNetRevenue: safePercentage(gNet, netRevenue),
-      percentageOfRevenue: safePercentage(gNet, netRevenue),
-    };
-  }
-
-  // Format Channels with Percentages
-  const formattedChannels = Object.values(channelStats).map((ch) => {
-    const chGross = Number(ch.grossRevenue.toFixed(2));
-    const chNet = Number(ch.netRevenue.toFixed(2));
-    return {
-      channel: ch.channel,
-      topLevelGroup: ch.topLevelGroup,
-      orderCount: ch.orderCount,
-      grossRevenue: chGross,
-      netRevenue: chNet,
-      percentageOfOrders: safePercentage(ch.orderCount, totalOrders),
-      percentageOfGrossRevenue: safePercentage(chGross, grossRevenue),
-      percentageOfNetRevenue: safePercentage(chNet, netRevenue),
-      percentageOfRevenue: safePercentage(chNet, netRevenue),
-    };
-  });
-
-  // Format Daily Breakdown sorted chronologically
-  const formattedDaily = Object.keys(dailyMap)
-    .sort()
-    .map((dateKey) => {
-      const day = dailyMap[dateKey];
-      const dayChannels = {};
-      for (const [cKey, cVal] of Object.entries(day.channels)) {
-        dayChannels[cKey] = {
-          orderCount: cVal.orderCount,
-          grossRevenue: Number(cVal.grossRevenue.toFixed(2)),
-          netRevenue: Number(cVal.netRevenue.toFixed(2)),
+      // C. Channel-level Breakdown (7 Raw Channels)
+      const channelStats = {};
+      for (const chName of Object.values(ATTRIBUTION_CONSTANTS.CHANNELS)) {
+        channelStats[chName] = {
+          channel: chName,
+          topLevelGroup: ATTRIBUTION_CONSTANTS.CHANNEL_TO_GROUP_MAP[chName],
+          orderCount: 0,
+          grossRevenue: 0,
+          netRevenue: 0,
         };
       }
-      return {
-        date: day.date,
-        totalOrders: day.totalOrders,
-        grossRevenue: Number(day.grossRevenue.toFixed(2)),
-        netRevenue: Number(day.netRevenue.toFixed(2)),
-        channels: dayChannels,
+
+      // D. Daily Breakdown
+      const dailyMap = {};
+
+      for (const o of orders) {
+        rawGrossRevenue += o.grossRevenue;
+        rawNetRevenue += o.netRevenue;
+
+        // Accumulate Groups
+        const groupKey = o.topLevelGroup || ATTRIBUTION_CONSTANTS.GROUPS.NOT_ATTRIBUTION;
+        const oc = orderCountOf(o);
+        if (groupStats[groupKey]) {
+          groupStats[groupKey].orders += oc;
+          groupStats[groupKey].grossRevenue += o.grossRevenue;
+          groupStats[groupKey].netRevenue += o.netRevenue;
+        }
+
+        // Accumulate Channels
+        const chName = o.channel || ATTRIBUTION_CONSTANTS.CHANNELS.NOT_ATTRIBUTED;
+        if (channelStats[chName]) {
+          channelStats[chName].orderCount += oc;
+          channelStats[chName].grossRevenue += o.grossRevenue;
+          channelStats[chName].netRevenue += o.netRevenue;
+        }
+
+        // Accumulate Daily
+        const dateStr = o.reportingDate || (o.createdAt ? toReportingDate(o.createdAt) : "unknown");
+        if (!dailyMap[dateStr]) {
+          dailyMap[dateStr] = {
+            date: dateStr,
+            totalOrders: 0,
+            grossRevenue: 0,
+            netRevenue: 0,
+            channels: {},
+          };
+          for (const c of Object.values(ATTRIBUTION_CONSTANTS.CHANNELS)) {
+            dailyMap[dateStr].channels[c] = { orderCount: 0, grossRevenue: 0, netRevenue: 0 };
+          }
+        }
+
+        dailyMap[dateStr].totalOrders += oc;
+        dailyMap[dateStr].grossRevenue += o.grossRevenue;
+        dailyMap[dateStr].netRevenue += o.netRevenue;
+
+        if (dailyMap[dateStr].channels[chName]) {
+          dailyMap[dateStr].channels[chName].orderCount += oc;
+          dailyMap[dateStr].channels[chName].grossRevenue += o.grossRevenue;
+          dailyMap[dateStr].channels[chName].netRevenue += o.netRevenue;
+        }
+      }
+
+      const grossRevenue = Number(rawGrossRevenue.toFixed(2));
+      const netRevenue = Number(rawNetRevenue.toFixed(2));
+
+      // Format Top-Level Groups with Percentages
+      const formattedGroups = {};
+      for (const [gKey, gVal] of Object.entries(groupStats)) {
+        const gGross = Number(gVal.grossRevenue.toFixed(2));
+        const gNet = Number(gVal.netRevenue.toFixed(2));
+        formattedGroups[gKey] = {
+          orders: gVal.orders,
+          grossRevenue: gGross,
+          netRevenue: gNet,
+          percentageOfOrders: safePercentage(gVal.orders, totalOrders),
+          percentageOfGrossRevenue: safePercentage(gGross, grossRevenue),
+          percentageOfNetRevenue: safePercentage(gNet, netRevenue),
+          percentageOfRevenue: safePercentage(gNet, netRevenue),
+        };
+      }
+
+      // Format Channels with Percentages
+      const formattedChannels = Object.values(channelStats).map((ch) => {
+        const chGross = Number(ch.grossRevenue.toFixed(2));
+        const chNet = Number(ch.netRevenue.toFixed(2));
+        return {
+          channel: ch.channel,
+          topLevelGroup: ch.topLevelGroup,
+          orderCount: ch.orderCount,
+          grossRevenue: chGross,
+          netRevenue: chNet,
+          percentageOfOrders: safePercentage(ch.orderCount, totalOrders),
+          percentageOfGrossRevenue: safePercentage(chGross, grossRevenue),
+          percentageOfNetRevenue: safePercentage(chNet, netRevenue),
+          percentageOfRevenue: safePercentage(chNet, netRevenue),
+        };
+      });
+
+      // Format Daily Breakdown sorted chronologically
+      const formattedDaily = Object.keys(dailyMap)
+        .sort()
+        .map((dateKey) => {
+          const day = dailyMap[dateKey];
+          const dayChannels = {};
+          for (const [cKey, cVal] of Object.entries(day.channels)) {
+            dayChannels[cKey] = {
+              orderCount: cVal.orderCount,
+              grossRevenue: Number(cVal.grossRevenue.toFixed(2)),
+              netRevenue: Number(cVal.netRevenue.toFixed(2)),
+            };
+          }
+          return {
+            date: day.date,
+            totalOrders: day.totalOrders,
+            grossRevenue: Number(day.grossRevenue.toFixed(2)),
+            netRevenue: Number(day.netRevenue.toFixed(2)),
+            channels: dayChannels,
+          };
+        });
+
+      const responseData = {
+        overall: {
+          totalOrders,
+          grossRevenue,
+          netRevenue,
+          // Store currency (null when unknown or mixed; never converted)
+          currency: resolveShopifyCurrency(orders).currency,
+        },
+        groups: formattedGroups,
+        channels: formattedChannels,
+        daily: formattedDaily,
       };
-    });
 
-  const responseData = {
-    overall: {
-      totalOrders,
-      grossRevenue,
-      netRevenue,
-      // Store currency (null when unknown or mixed; never converted)
-      currency: resolveShopifyCurrency(orders).currency,
+      return responseData;
     },
-    groups: formattedGroups,
-    channels: formattedChannels,
-    daily: formattedDaily,
-  };
-
-  const jitteredTtl = calculateJitteredTtl(ATTRIBUTION_CONSTANTS.BASE_TTL);
-  const now = new Date();
-  const cachedAt = now.toISOString();
-  const expiresAt = new Date(now.getTime() + jitteredTtl * 1000).toISOString();
-
-  await cacheUtil.set(
-    overviewCacheKey,
-    { data: responseData, cachedAt, expiresAt, source: "windsor" },
-    jitteredTtl
-  );
-
-  return {
-    data: responseData,
-    meta: {
-      cachedAt,
-      expiresAt,
-      source: "windsor",
-    },
-  };
+  });
 };
 
 /**
@@ -405,10 +377,11 @@ const getAttributionOrders = async ({ user, query = {} }) => {
 
   const page = Math.max(1, parseInt(query.page, 10) || 1);
   const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
-  const channelFilter = (query.channel || "").trim();
-  const groupFilter = (query.group || "").trim();
-  const financialStatusFilter = (query.financialStatus || query.paymentStatus || "").trim().toLowerCase();
-  const searchFilter = (query.search || "").trim().toLowerCase();
+  // Bounded string reads: repeated or nested query keys no longer throw (Phase 4 - P4.4)
+  const channelFilter = queryString(query.channel, 100);
+  const groupFilter = queryString(query.group, 50);
+  const financialStatusFilter = queryString(query.financialStatus || query.paymentStatus, 50).toLowerCase();
+  const searchFilter = queryString(query.search, 100).toLowerCase();
 
   // Construct deterministic Redis key containing ALL response-affecting parameters
   const ordersCacheKey = attributionKey({
@@ -416,7 +389,7 @@ const getAttributionOrders = async ({ user, query = {} }) => {
     organization,
     activeShopifyAccount,
     resolved: resolvedRange,
-    resource: "orders",
+    resource: "orders_page", // Phase 4: cached shape changed (items + pagination)
     params: {
       page,
       limit,
@@ -427,91 +400,72 @@ const getAttributionOrders = async ({ user, query = {} }) => {
     },
   });
 
-  try {
-    const cached = await cacheUtil.get(ordersCacheKey);
-    if (cached && cached.data) {
-      return {
-        data: cached.data,
-        meta: cached.meta,
-      };
-    }
-  } catch (cacheErr) {
-    logger.warn(`[Redis ERROR] Cache lookup failed for ${ordersCacheKey}: ${cacheErr.message}`);
-  }
+  // Phase 4 - P4.1: shared cache-aside (single-flight + cross-instance lock).
+  const page$ = await getOrFetch({
+    key: ordersCacheKey,
+    baseTtl: ATTRIBUTION_CONSTANTS.BASE_TTL,
+    fetcher: async () => {
+      const orders = await getProcessedAttributionOrders({
+        integrationUser: targetUser,
+        organization,
+        activeShopifyAccount,
+        datePreset,
+        dateFrom,
+        dateTo,
+      });
 
-  const orders = await getProcessedAttributionOrders({
-    integrationUser: targetUser,
-    organization,
-    activeShopifyAccount,
-    datePreset,
-    dateFrom,
-    dateTo,
+      // The order list shows placed orders only; refund rows (order_count 0) are adjustments, not orders.
+      const placedOrders = orders.filter((o) => o.orderCount === undefined || o.orderCount > 0);
+
+      // Apply combined filters in a single pass if any filter is present
+      const hasFilter = channelFilter || groupFilter || financialStatusFilter || searchFilter;
+      const filtered = hasFilter
+        ? placedOrders.filter((o) => {
+            if (channelFilter && o.channel.toLowerCase() !== channelFilter.toLowerCase()) return false;
+            if (groupFilter && o.topLevelGroup.toLowerCase() !== groupFilter.toLowerCase()) return false;
+            if (financialStatusFilter && o.paymentStatus.toLowerCase() !== financialStatusFilter) return false;
+            if (searchFilter) {
+              const matchId = o.orderId.toLowerCase().includes(searchFilter);
+              const matchSource = (o.utmSource || "").toLowerCase().includes(searchFilter);
+              const matchCampaign = (o.utmCampaign || "").toLowerCase().includes(searchFilter);
+              if (!matchId && !matchSource && !matchCampaign) return false;
+            }
+            return true;
+          })
+        : placedOrders;
+
+      const totalItems = filtered.length;
+      const totalPages = Math.ceil(totalItems / limit) || 1;
+      const startIndex = (page - 1) * limit;
+      const paginatedOrders = filtered.slice(startIndex, startIndex + limit).map((o) => ({
+        orderId: o.orderId,
+        createdAt: o.createdAt,
+        grossRevenue: o.grossRevenue,
+        netRevenue: o.netRevenue,
+        paymentStatus: o.paymentStatus,
+        channel: o.channel,
+        topLevelGroup: o.topLevelGroup,
+        subChannel: o.channel,
+        utmSource: o.utmSource,
+        utmMedium: o.utmMedium,
+        utmCampaign: o.utmCampaign,
+        utmContent: o.utmContent,
+        referrerHost: o.referrerHost,
+        hadClickId: o.hadClickId,
+        currency: o.currency || null,
+      }));
+
+      return {
+        items: paginatedOrders,
+        pagination: { totalItems, totalPages, currentPage: page, limit },
+      };
+    },
   });
 
-  // The order list shows placed orders only; refund rows (order_count 0) are adjustments, not orders.
-  const placedOrders = orders.filter((o) => o.orderCount === undefined || o.orderCount > 0);
-
-  // Apply combined filters in a single pass if any filter is present
-  const hasFilter = channelFilter || groupFilter || financialStatusFilter || searchFilter;
-  const filtered = hasFilter
-    ? placedOrders.filter((o) => {
-        if (channelFilter && o.channel.toLowerCase() !== channelFilter.toLowerCase()) return false;
-        if (groupFilter && o.topLevelGroup.toLowerCase() !== groupFilter.toLowerCase()) return false;
-        if (financialStatusFilter && o.paymentStatus.toLowerCase() !== financialStatusFilter) return false;
-        if (searchFilter) {
-          const matchId = o.orderId.toLowerCase().includes(searchFilter);
-          const matchSource = (o.utmSource || "").toLowerCase().includes(searchFilter);
-          const matchCampaign = (o.utmCampaign || "").toLowerCase().includes(searchFilter);
-          if (!matchId && !matchSource && !matchCampaign) return false;
-        }
-        return true;
-      })
-    : placedOrders;
-
-  const totalItems = filtered.length;
-  const totalPages = Math.ceil(totalItems / limit) || 1;
-  const startIndex = (page - 1) * limit;
-  const paginatedOrders = filtered.slice(startIndex, startIndex + limit).map((o) => ({
-    orderId: o.orderId,
-    createdAt: o.createdAt,
-    grossRevenue: o.grossRevenue,
-    netRevenue: o.netRevenue,
-    paymentStatus: o.paymentStatus,
-    channel: o.channel,
-    topLevelGroup: o.topLevelGroup,
-    subChannel: o.channel,
-    utmSource: o.utmSource,
-    utmMedium: o.utmMedium,
-    utmCampaign: o.utmCampaign,
-    utmContent: o.utmContent,
-    referrerHost: o.referrerHost,
-    hadClickId: o.hadClickId,
-    currency: o.currency || null,
-  }));
-
-  const jitteredTtl = calculateJitteredTtl(ATTRIBUTION_CONSTANTS.BASE_TTL);
-  const now = new Date();
-  const cachedAt = now.toISOString();
-  const expiresAt = new Date(now.getTime() + jitteredTtl * 1000).toISOString();
-
-  const responsePayload = {
-    data: paginatedOrders,
-    meta: {
-      pagination: {
-        totalItems,
-        totalPages,
-        currentPage: page,
-        limit,
-      },
-      cachedAt,
-      expiresAt,
-      source: "windsor",
-    },
+  return {
+    data: page$.data.items,
+    meta: { pagination: page$.data.pagination, ...page$.meta },
   };
-
-  await cacheUtil.set(ordersCacheKey, responsePayload, jitteredTtl);
-
-  return responsePayload;
 };
 
 module.exports = {

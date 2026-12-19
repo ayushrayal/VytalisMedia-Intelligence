@@ -11,7 +11,7 @@ const organizationSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: [true, "Organization owner ID is required"],
-      index: true,
+      // Phase 4 - P4.3: covered by the compound index { ownerId, status }.
     },
     memberLimit: {
       type: Number,

@@ -393,9 +393,44 @@ const releaseLock = async (lockKey, token) => {
   }
 };
 
+/**
+ * Publishes a message on a Redis channel (Phase 4 - P4.2: cross-instance cache invalidation).
+ * Best effort: returns false while Redis is unavailable (local caches still expire on their short TTLs).
+ */
+const publish = async (channel, message) => {
+  if (!isReady()) return false;
+  try {
+    await client.publish(channel, message);
+    return true;
+  } catch (error) {
+    logger.warn(`Redis publish failed on ${channel}: ${error.message}`);
+    return false;
+  }
+};
+
+/**
+ * Creates a dedicated subscriber connection with the same options (reconnect forever, no offline queue).
+ * Returns null when connect() has not been called. The caller connects, subscribes and disconnects it.
+ */
+const createSubscriber = () => {
+  if (!client) return null;
+  const subscriber = client.duplicate();
+  let lastSubErrorLogAt = 0;
+  subscriber.on("error", (err) => {
+    const now = Date.now();
+    if (now - lastSubErrorLogAt >= ERROR_LOG_INTERVAL_MS) {
+      lastSubErrorLogAt = now;
+      logger.warn(`Redis subscriber unavailable (reconnecting in background): ${err.message}`);
+    }
+  });
+  return subscriber;
+};
+
 module.exports = {
   connect,
   disconnect,
+  publish,
+  createSubscriber,
   isReady,
   getStatus,
   get,

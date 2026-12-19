@@ -9,6 +9,20 @@ router.use(requireAdmin);
 
 
 /**
+ * Operational metrics (Phase 4 - P4.5): per-instance counters and p50/p95 timings (HTTP routes, cache, Windsor,
+ * MongoDB). Root Administrator only; contains no customer data.
+ */
+router.get("/system/metrics", requireRootAdmin, (req, res) => {
+  const metrics = require("../utils/metrics.util");
+  const cacheUtil = require("../utils/cache.util");
+  const { sendSuccess } = require("../utils/api-response.util");
+  return sendSuccess(res, 200, "System metrics", {
+    ...metrics.snapshot(),
+    redis: cacheUtil.getStatus(),
+  });
+});
+
+/**
  * Admins Management Routes
  */
 router.get("/users/counts", adminController.getUserCounts);

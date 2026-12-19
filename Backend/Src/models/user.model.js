@@ -51,7 +51,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ["root_admin", "admin", "client", "member"],
       default: "client",
-      index: true,
+      // Phase 4 - P4.3: no single-field index; { role, status, createdAt } starts with role and serves those queries.
     },
     status: {
       type: String,
@@ -63,13 +63,13 @@ const userSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Organization",
       default: null,
-      index: true,
+      // Phase 4 - P4.3: covered by the compound index { organizationId, role, status }.
     },
     assignedClientId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       default: null,
-      index: true,
+      // Phase 4 - P4.3: covered by the compound index { assignedClientId, role, status }.
     },
     assignedPermissions: {
       type: [permissionEntrySchema],

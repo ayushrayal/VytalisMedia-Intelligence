@@ -35,12 +35,13 @@ const runRbacMigration = async () => {
   try {
     logger.info("Starting idempotent RBAC & Organization migration...");
 
-    const users = await User.find({});
+    // Phase 4 - P4.3: stream users with a cursor instead of loading the whole collection into memory at boot.
+    const users = User.find({}).cursor();
     let migratedCount = 0;
     let createdOrgsCount = 0;
     let createdAssignmentsCount = 0;
 
-    for (const user of users) {
+    for await (const user of users) {
       let isModified = false;
 
       // 1. Role Migration

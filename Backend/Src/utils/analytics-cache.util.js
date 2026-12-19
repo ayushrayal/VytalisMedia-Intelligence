@@ -16,11 +16,19 @@ const { executeSingleFlight } = require("./request-dedup.util");
 const { calculateJitteredTtl } = require("../config/cache.config");
 const { getLocalDateString, getReportingTimezone } = require("./date-normalizer.util");
 const logger = require("./logger.util");
+const metrics = require("./metrics.util");
 
 const KEY_VERSION = "v2";
 const LOCK_TTL_SECONDS = 20; // longer than the Windsor timeout (15 s) so a slow fetch keeps its lock
-const LOCK_WAIT_MS = 3000; // how long a second instance waits for the lock holder's result
-const LOCK_POLL_MS = 100;
+// Phase 4 - P4.1: a waiter waits for the lock holder's result for up to just over the Windsor timeout. Previously it
+// gave up after 3 s and fetched again (duplicate Windsor call) whenever the holder's request took longer than that.
+const LOCK_WAIT_MS = Number(process.env.CACHE_LOCK_WAIT_MS) || 18000;
+const LOCK_POLL_MIN_MS = 100;
+const LOCK_POLL_MAX_MS = 250;
+// When the lock holder's fetch fails, it leaves a short-lived failure marker so the requests waiting for it fail
+// fast with the same error instead of each repeating the failing provider call. It never stores data and is cleared
+// by the next fetch attempt (no negative caching of results).
+const FAILURE_MARKER_TTL_SECONDS = 5;
 
 const ROLLING_PRESET = /^last_(\d+)d$/;
 
@@ -82,14 +90,33 @@ const toResult = (entry, source) => ({
   meta: { cachedAt: entry.cachedAt, expiresAt: entry.expiresAt, source },
 });
 
+const failureKeyFor = (key) => `fail:${key}`;
+const isHit = (entry) => Boolean(entry) && entry.data !== undefined && entry.data !== null;
+
+const errorFromMarker = (marker) => {
+  const err = new Error(marker.message || "Upstream request failed");
+  if (marker.statusCode) err.statusCode = marker.statusCode;
+  if (marker.code) err.code = marker.code;
+  if (marker.expose) err.expose = true;
+  err.fromPeerFailure = true;
+  return err;
+};
+
 /**
- * Cache-aside read with request coalescing.
+ * Cache-aside read with request coalescing (Phase 2, hardened in Phase 4 - P4.1).
  *
  * 1. Redis hit -> return it.
  * 2. Miss -> identical concurrent calls in this process share one execution (single-flight).
- * 3. Inside it, a Redis lock coordinates instances: the holder fetches; others wait up to LOCK_WAIT_MS for
- *    the holder's result to appear in Redis before fetching themselves (no unbounded waiting).
- * 4. Provider errors are never cached.
+ * 3. Inside it, a Redis lock coordinates instances: the holder fetches; other instances poll (100-250 ms backoff) for
+ *    the holder's result and retry the lock, for up to LOCK_WAIT_MS:
+ *      - result appears          -> return it (no second provider call, never partial data);
+ *      - holder's fetch failed   -> fail fast with the same error (failure marker), no herd of retries;
+ *      - holder vanished / lock expired -> this request acquires the lock and fetches;
+ *      - wait exceeded or Redis unavailable -> fetch without the lock (bounded wait; Phase 1 degraded mode).
+ * 4. Provider errors are never cached as data.
+ *
+ * Metrics: cache.hit / cache.miss / cache.coalesced / cache.lock.contended / cache.peer_hit / cache.peer_failure /
+ * cache.lock.timeout / cache.fetch_error counters and "cache.lock.wait" / "cache.fetch" timings.
  *
  * @param {Object} options
  * @param {string} options.key - Canonical cache key
@@ -99,37 +126,85 @@ const toResult = (entry, source) => ({
  */
 const getOrFetch = async ({ key, baseTtl, fetcher }) => {
   const cached = await cacheUtil.get(key);
-  if (cached && cached.data !== undefined && cached.data !== null) {
+  if (isHit(cached)) {
+    metrics.increment("cache.hit");
     return toResult(cached, "redis");
   }
+  metrics.increment("cache.miss");
 
-  return executeSingleFlight(key, async () => {
+  let ranHere = false;
+  const result = await executeSingleFlight(key, async () => {
+    ranHere = true;
     const lockKey = `lock:${key}`;
     const token = `lock_${process.pid}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
     let lockAcquired = await cacheUtil.acquireLock(lockKey, token, LOCK_TTL_SECONDS);
 
     if (!lockAcquired && cacheUtil.isReady()) {
-      // Another instance is fetching the same data: wait briefly for its result instead of duplicating the call.
-      const deadline = Date.now() + LOCK_WAIT_MS;
-      while (Date.now() < deadline) {
-        await sleep(LOCK_POLL_MS);
+      metrics.increment("cache.lock.contended");
+      const waitStart = Date.now();
+      const deadline = waitStart + LOCK_WAIT_MS;
+      let delay = LOCK_POLL_MIN_MS;
+      while (Date.now() < deadline && cacheUtil.isReady()) {
+        await sleep(delay);
+        delay = Math.min(delay * 2, LOCK_POLL_MAX_MS);
+
         const fromPeer = await cacheUtil.get(key);
-        if (fromPeer && fromPeer.data !== undefined && fromPeer.data !== null) {
+        if (isHit(fromPeer)) {
+          metrics.increment("cache.peer_hit");
+          metrics.observe("cache.lock.wait", Date.now() - waitStart);
           return toResult(fromPeer, "redis");
         }
+        const failure = await cacheUtil.get(failureKeyFor(key));
+        if (failure && failure.failedAt) {
+          metrics.increment("cache.peer_failure");
+          metrics.observe("cache.lock.wait", Date.now() - waitStart);
+          throw errorFromMarker(failure);
+        }
+        lockAcquired = await cacheUtil.acquireLock(lockKey, token, LOCK_TTL_SECONDS);
+        if (lockAcquired) break;
       }
-      lockAcquired = await cacheUtil.acquireLock(lockKey, token, LOCK_TTL_SECONDS);
+      metrics.observe("cache.lock.wait", Date.now() - waitStart);
+      if (!lockAcquired) {
+        metrics.increment("cache.lock.timeout");
+        logger.warn(`[analytics-cache] Lock wait exceeded for ${key}; fetching without the lock`);
+      }
     }
 
     try {
       if (lockAcquired) {
         const doubleCheck = await cacheUtil.get(key);
-        if (doubleCheck && doubleCheck.data !== undefined && doubleCheck.data !== null) {
+        if (isHit(doubleCheck)) {
+          metrics.increment("cache.peer_hit");
           return toResult(doubleCheck, "redis");
         }
+        // A failure marker from an earlier attempt must not fail the requests waiting for THIS attempt.
+        await cacheUtil.del(failureKeyFor(key));
       }
 
-      const data = await fetcher();
+      const fetchStart = Date.now();
+      let data;
+      try {
+        data = await fetcher();
+      } catch (err) {
+        metrics.increment("cache.fetch_error");
+        if (lockAcquired) {
+          await cacheUtil.set(
+            failureKeyFor(key),
+            {
+              failedAt: new Date().toISOString(),
+              message: err.message,
+              statusCode: err.statusCode || null,
+              code: err.code || null,
+              expose: err.expose === true,
+            },
+            FAILURE_MARKER_TTL_SECONDS
+          );
+        }
+        throw err;
+      } finally {
+        metrics.observe("cache.fetch", Date.now() - fetchStart);
+      }
+
       const ttl = calculateJitteredTtl(baseTtl || 300);
       const now = Date.now();
       const entry = {
@@ -149,10 +224,15 @@ const getOrFetch = async ({ key, baseTtl, fetcher }) => {
       }
     }
   });
+
+  if (!ranHere) metrics.increment("cache.coalesced");
+  return result;
 };
 
 module.exports = {
   KEY_VERSION,
+  LOCK_WAIT_MS,
+  FAILURE_MARKER_TTL_SECONDS,
   canonicalRangeKey,
   buildAnalyticsCacheKey,
   isRollingDayPreset,

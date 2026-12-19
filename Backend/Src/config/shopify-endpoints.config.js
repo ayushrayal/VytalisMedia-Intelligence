@@ -33,7 +33,7 @@ const SHOPIFY_ENDPOINTS = {
       "order_name",
       "order_created_at",
       "order_customer_id",
-      "order_email",
+      // Phase 4 - P4.6: "order_email" removed (no consumer; customer e-mail addresses are not sent to browsers)
       "order_financial_status",
       "order_fulfillment_status",
       "order_fulfillable",
@@ -79,7 +79,7 @@ const SHOPIFY_ENDPOINTS = {
     fields: [
       "account_name",
       "customer_id",
-      "customer_email",
+      // Phase 4 - P4.6: "customer_email" removed (not displayed; identity uses customer_id)
       "customer_first_name",
       "customer_last_name",
       "customer_total_spent",

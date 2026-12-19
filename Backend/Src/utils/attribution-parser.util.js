@@ -151,7 +151,12 @@ const parseOrderCustomAttributes = (rawAttributes) => {
       const extractParamByRegex = (paramName) => {
         const regex = new RegExp(`[?&]${paramName}=([^&]+)`, "i");
         const match = result.full_url.match(regex);
-        return match ? decodeURIComponent(match[1].trim()) : null;
+        if (!match) return null;
+        try {
+          return decodeURIComponent(match[1].trim());
+        } catch {
+          return match[1].trim(); // malformed %-escape in a customer URL: keep the raw value (Phase 4)
+        }
       };
 
       if (!result.fbclid) result.fbclid = extractParamByRegex("fbclid");

@@ -5,7 +5,8 @@
  * disconnects and reconnects in tests, without a Redis binary or any shared/production Redis.
  *
  * It implements only the commands the application issues: HELLO, PING, CLIENT, SELECT, GET, SET (EX/NX),
- * DEL, GETDEL, INCR, EXPIRE, TTL, MGET, KEYS, EVAL (the two lock/get-del scripts), MULTI/EXEC, QUIT.
+ * DEL, GETDEL, INCR, EXPIRE, TTL, MGET, KEYS, EVAL (the two lock/get-del scripts), MULTI/EXEC, QUIT,
+ * and SUBSCRIBE / UNSUBSCRIBE / PUBLISH (Phase 4: cross-instance cache invalidation), in RESP2 or RESP3.
  * It is NOT a Redis replacement and must never be used outside tests.
  */
 
@@ -18,6 +19,7 @@ class FakeRedisServer {
     this.server = null;
     this.port = null;
     this.commandLog = [];
+    this.subscriptions = new Map(); // socket -> { proto, channels: Set }
   }
 
   /** Starts listening. Reuses the previous port when restarting so clients can reconnect. */
@@ -57,7 +59,12 @@ class FakeRedisServer {
 
   #onConnection(socket) {
     this.sockets.add(socket);
-    socket.on("close", () => this.sockets.delete(socket));
+    const state = { proto: 2, channels: new Set() };
+    this.subscriptions.set(socket, state);
+    socket.on("close", () => {
+      this.sockets.delete(socket);
+      this.subscriptions.delete(socket);
+    });
     socket.on("error", () => {});
     let buffer = Buffer.alloc(0);
     let inMulti = false;
@@ -93,6 +100,28 @@ class FakeRedisServer {
         }
         if (name === "QUIT") {
           socket.end("+OK\r\n");
+          continue;
+        }
+        if (name === "HELLO") state.proto = Number(args[1] || 2) === 3 ? 3 : 2;
+        if (name === "SUBSCRIBE" || name === "UNSUBSCRIBE") {
+          const kind = name.toLowerCase();
+          for (const ch of args.slice(1)) {
+            if (name === "SUBSCRIBE") state.channels.add(String(ch));
+            else state.channels.delete(String(ch));
+            socket.write(`${state.proto === 3 ? ">" : "*"}3\r\n${bulk(kind)}${bulk(ch)}:${state.channels.size}\r\n`);
+          }
+          continue;
+        }
+        if (name === "PUBLISH") {
+          const [channel, message] = [String(args[1]), String(args[2])];
+          let receivers = 0;
+          for (const [sock, st] of this.subscriptions.entries()) {
+            if (st.channels.has(channel)) {
+              receivers++;
+              sock.write(`${st.proto === 3 ? ">" : "*"}3\r\n${bulk("message")}${bulk(channel)}${bulk(message)}`);
+            }
+          }
+          socket.write(`:${receivers}\r\n`);
           continue;
         }
         socket.write(this.#execute(args));

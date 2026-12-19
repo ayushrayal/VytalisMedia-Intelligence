@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { queryString, escapeRegex } = require("../utils/query-input.util");
 const User = require("../models/user.model");
 const Organization = require("../models/organization.model");
 const AdminAssignment = require("../models/admin-assignment.model");
@@ -111,12 +112,12 @@ const getAllAdmins = async (req, res, next) => {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 25));
     const skip = (page - 1) * limit;
-    const search = req.query.search ? req.query.search.trim() : "";
+    const search = queryString(req.query.search, 100);
 
     let filter = { role: { $in: ["admin", "root_admin"] } };
 
     if (search) {
-      const cleanSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const cleanSearch = escapeRegex(search);
       filter.$or = [
         { name: { $regex: `^${cleanSearch}`, $options: "i" } },
         { email: { $regex: `^${cleanSearch}`, $options: "i" } },
@@ -258,12 +259,12 @@ const getAllClients = async (req, res, next) => {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 25));
     const skip = (page - 1) * limit;
-    const search = req.query.search ? req.query.search.trim() : "";
+    const search = queryString(req.query.search, 100);
 
     let filter = { role: "client" };
 
     if (search) {
-      const cleanSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const cleanSearch = escapeRegex(search);
       filter.$or = [
         { name: { $regex: `^${cleanSearch}`, $options: "i" } },
         { email: { $regex: `^${cleanSearch}`, $options: "i" } },
@@ -454,7 +455,7 @@ const getAllMembers = async (req, res, next) => {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 25));
     const skip = (page - 1) * limit;
-    const search = req.query.search ? req.query.search.trim() : "";
+    const search = queryString(req.query.search, 100);
 
     let filter = { role: "member" };
 
@@ -469,7 +470,7 @@ const getAllMembers = async (req, res, next) => {
     }
 
     if (search) {
-      const cleanSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const cleanSearch = escapeRegex(search);
       const searchOr = [
         { name: { $regex: `^${cleanSearch}`, $options: "i" } },
         { email: { $regex: `^${cleanSearch}`, $options: "i" } },
