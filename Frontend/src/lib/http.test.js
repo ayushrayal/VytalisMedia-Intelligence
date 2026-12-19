@@ -135,6 +135,25 @@ test("login failures do not trigger a refresh", async () => {
   assert.equal(server.refreshCalls, 0);
 });
 
+// Phase 5: an account disabled during an active session is signed out like an expired session.
+test("403 ACCOUNT_DISABLED signs the user out once; an ordinary permission 403 does not", async () => {
+  globalThis.fetch = async (url) => {
+    if (url.includes("/meta/")) {
+      return jsonResponse(403, { success: false, message: "Your account has been disabled.", data: null, meta: null, errors: { code: "ACCOUNT_DISABLED" } });
+    }
+    return jsonResponse(403, { success: false, message: "You don't have permission to access User Management.", data: null, meta: null, errors: null });
+  };
+  const disabled = await settleWithin(http.get("/meta/accounts"), "disabled");
+  assert.equal(disabled.settled, "rejected");
+  assert.equal(disabled.error.status, 403);
+  assert.equal(disabled.error.message, "Your account has been disabled.");
+  assert.equal(authExpiredEvents, 1);
+  const forbidden = await settleWithin(http.get("/admin/users/admins"), "forbidden");
+  assert.equal(forbidden.settled, "rejected");
+  assert.equal(forbidden.error.status, 403);
+  assert.equal(authExpiredEvents, 1, "a permission denial must not sign the user out");
+});
+
 // ---------------------------------------------------------------------------
 // Phase 1 - P0.6: account switching must never surface the previous account's data
 // ---------------------------------------------------------------------------

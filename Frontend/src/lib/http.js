@@ -225,6 +225,11 @@ const request = async (endpoint, options = {}) => {
       throw error;
     }
 
+    // Account disabled while signed in (Phase 5): sign out the same way as an expired session.
+    if (response.status === 403 && result?.errors?.code === "ACCOUNT_DISABLED") {
+      dispatchAuthExpired();
+    }
+
     if (!response.ok) {
       const errorMessage = result?.message || result?.error || `HTTP error! Status: ${response.status}`;
       const error = new Error(errorMessage);

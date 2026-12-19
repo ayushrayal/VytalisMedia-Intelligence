@@ -18,7 +18,7 @@ const metricsRoutes = require("./routes/metrics.routes");
 const dashboardRoutes = require("./routes/dashboard.routes");
 const errorHandler = require("./middleware/error.middleware");
 const { apiRateLimiter } = require("./middleware/rate-limit.middleware");
-const { sendSuccess } = require("./utils/api-response.util");
+const { sendSuccess, sendError } = require("./utils/api-response.util");
 const cacheUtil = require("./utils/cache.util");
 const { resolveTrustProxySetting } = require("./config/proxy.config");
 const { requestContext } = require("./middleware/request-context.middleware");
@@ -123,13 +123,24 @@ app.use("/api/client", apiRateLimiter, clientTeamRoutes);
 app.use("/api/metrics", apiRateLimiter, metricsRoutes);
 app.use("/api/dashboard", apiRateLimiter, dashboardRoutes);
 
+// Unknown API paths keep the standard JSON envelope (Phase 5; previously Express's HTML 404 page).
+app.use("/api", (req, res) => sendError(res, 404, "API endpoint not found."));
+
 
 // ==========================================
 // REACT FRONTEND
 // ==========================================
 
 const frontendPath = path.join(__dirname, "public");
-app.use(express.static(frontendPath));
+
+// Vite build output under /assets has content-hashed file names: cache for a year without revalidation (Phase 5).
+// A missing hashed file is a plain 404 instead of the SPA page, so a tab left open across a deploy fails cleanly.
+app.use("/assets", express.static(path.join(frontendPath, "assets"), { maxAge: "1y", immutable: true, index: false }));
+app.use("/assets", (req, res) => res.status(404).end());
+
+// index.html and the other un-hashed files are revalidated on every load so a new deploy is picked up at once.
+const noCache = (res) => res.setHeader("Cache-Control", "no-cache");
+app.use(express.static(frontendPath, { setHeaders: noCache }));
 
 // ==========================================
 // REACT ROUTER FALLBACK
@@ -144,7 +155,7 @@ app.use((req, res, next) => {
     return next();
   }
 
-  res.sendFile(path.join(frontendPath, "index.html"));
+  res.sendFile(path.join(frontendPath, "index.html"), { headers: { "Cache-Control": "no-cache" } });
 });
 
 // ==========================================

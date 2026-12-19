@@ -7,6 +7,29 @@
 
 const { ALLOWED_META_ENDPOINTS } = require("../config/meta-endpoints.config");
 const { sendError } = require("../utils/api-response.util");
+const { isValidCalendarDate } = require("../utils/query-input.util");
+
+// Presets the app sends (Phase 5). Rolling last_Nd presets are bounded by Meta's 37-month insights retention.
+const NAMED_META_PRESETS = ["today", "yesterday", "this_month", "last_year"];
+const MAX_ROLLING_PRESET_DAYS = 1125;
+
+const isSupportedMetaPreset = (preset) => {
+  if (typeof preset !== "string") return false;
+  const value = preset.trim();
+  if (NAMED_META_PRESETS.includes(value)) return true;
+  const match = /^last_(\d{1,4})d$/.exec(value);
+  return !!match && Number(match[1]) >= 1 && Number(match[1]) <= MAX_ROLLING_PRESET_DAYS;
+};
+
+/** Error message for invalid Meta date parameters, or null when they are valid. */
+const metaDateError = (datePreset, dateFrom, dateTo) => {
+  if (datePreset !== undefined && datePreset !== "" && !isSupportedMetaPreset(datePreset)) {
+    return `Unsupported datePreset '${String(datePreset).slice(0, 40)}'. Use today, yesterday, this_month, last_year or last_Nd (1-${MAX_ROLLING_PRESET_DAYS}).`;
+  }
+  if (dateFrom && !isValidCalendarDate(dateFrom)) return "dateFrom must be a valid date in YYYY-MM-DD format";
+  if (dateTo && !isValidCalendarDate(dateTo)) return "dateTo must be a valid date in YYYY-MM-DD format";
+  return null;
+};
 
 /**
  * Middleware validating Meta analytics endpoint requests.
@@ -40,15 +63,9 @@ const validateAnalyticsRequest = (req, res, next) => {
     return sendError(res, 400, "Both dateFrom and dateTo must be provided for a custom date range");
   }
 
-  // Validate ISO YYYY-MM-DD format
-  const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
-  if (dateFrom && !isoDateRegex.test(dateFrom.trim())) {
-    return sendError(res, 400, "dateFrom must be a valid date in YYYY-MM-DD format");
-  }
-
-  if (dateTo && !isoDateRegex.test(dateTo.trim())) {
-    return sendError(res, 400, "dateTo must be a valid date in YYYY-MM-DD format");
-  }
+  // Validate preset and ISO YYYY-MM-DD calendar dates
+  const dateError = metaDateError(datePreset, dateFrom, dateTo);
+  if (dateError) return sendError(res, 400, dateError);
 
   next();
 };
@@ -83,14 +100,8 @@ const validateCampaignDetailsRequest = (req, res, next) => {
     return sendError(res, 400, "Both dateFrom and dateTo must be provided for a custom date range");
   }
 
-  const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
-  if (dateFrom && !isoDateRegex.test(dateFrom.trim())) {
-    return sendError(res, 400, "dateFrom must be a valid date in YYYY-MM-DD format");
-  }
-
-  if (dateTo && !isoDateRegex.test(dateTo.trim())) {
-    return sendError(res, 400, "dateTo must be a valid date in YYYY-MM-DD format");
-  }
+  const dateError = metaDateError(datePreset, dateFrom, dateTo);
+  if (dateError) return sendError(res, 400, dateError);
 
   next();
 };
@@ -140,14 +151,8 @@ const validateCampaignBreakdownsRequest = (req, res, next) => {
     return sendError(res, 400, "Both dateFrom and dateTo must be provided for a custom date range");
   }
 
-  const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
-  if (dateFrom && !isoDateRegex.test(dateFrom.trim())) {
-    return sendError(res, 400, "dateFrom must be a valid date in YYYY-MM-DD format");
-  }
-
-  if (dateTo && !isoDateRegex.test(dateTo.trim())) {
-    return sendError(res, 400, "dateTo must be a valid date in YYYY-MM-DD format");
-  }
+  const dateError = metaDateError(datePreset, dateFrom, dateTo);
+  if (dateError) return sendError(res, 400, dateError);
 
   req.query.breakdown = breakdownRaw;
   next();
@@ -198,14 +203,8 @@ const validateAdSetBreakdownsRequest = (req, res, next) => {
     return sendError(res, 400, "Both dateFrom and dateTo must be provided for a custom date range");
   }
 
-  const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
-  if (dateFrom && !isoDateRegex.test(dateFrom.trim())) {
-    return sendError(res, 400, "dateFrom must be a valid date in YYYY-MM-DD format");
-  }
-
-  if (dateTo && !isoDateRegex.test(dateTo.trim())) {
-    return sendError(res, 400, "dateTo must be a valid date in YYYY-MM-DD format");
-  }
+  const dateError = metaDateError(datePreset, dateFrom, dateTo);
+  if (dateError) return sendError(res, 400, dateError);
 
   req.query.breakdown = breakdownRaw;
   next();
@@ -256,20 +255,16 @@ const validateAdBreakdownsRequest = (req, res, next) => {
     return sendError(res, 400, "Both dateFrom and dateTo must be provided for a custom date range");
   }
 
-  const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
-  if (dateFrom && !isoDateRegex.test(dateFrom.trim())) {
-    return sendError(res, 400, "dateFrom must be a valid date in YYYY-MM-DD format");
-  }
-
-  if (dateTo && !isoDateRegex.test(dateTo.trim())) {
-    return sendError(res, 400, "dateTo must be a valid date in YYYY-MM-DD format");
-  }
+  const dateError = metaDateError(datePreset, dateFrom, dateTo);
+  if (dateError) return sendError(res, 400, dateError);
 
   req.query.breakdown = breakdownRaw;
   next();
 };
 
 module.exports = {
+  metaDateError,
+  isSupportedMetaPreset,
   validateAnalyticsRequest,
   validateCampaignDetailsRequest,
   validateCampaignBreakdownsRequest,

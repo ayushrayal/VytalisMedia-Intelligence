@@ -10,10 +10,12 @@ const {
 const { validateShopifyDataRequest, validateShopifyInventoryRequest } = require("../validators/shopify-data.validator");
 const { protect, requireEffectivePermission } = require("../middleware/auth.middleware");
 const { requireOrganizationAccess } = require("../middleware/organization-auth.middleware");
+const { rejectRepeatedDateParams } = require("../utils/query-input.util");
 
 // Protect all Shopify account and data routes with JWT authentication & multi-tenant organization isolation
 router.use(protect);
 router.use(requireOrganizationAccess);
+router.use(rejectRepeatedDateParams); // Phase 5: repeated date params are a 400, not a 500
 router.use(requireEffectivePermission("shopify.view"));
 
 /**

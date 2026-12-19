@@ -1,27 +1,6 @@
 const { ALLOWED_SHOPIFY_PRESETS } = require("../config/shopify-endpoints.config");
 const { sendError } = require("../utils/api-response.util");
-
-/**
- * Validates strictly if a date string is a real calendar date in YYYY-MM-DD format.
- * Correctly rejects impossible dates such as 2026-02-31 or invalid calendar strings.
- *
- * @param {string} dateStr - Date string YYYY-MM-DD
- * @returns {boolean} True if real calendar date, false otherwise
- */
-const isValidCalendarDate = (dateStr) => {
-  if (!dateStr || typeof dateStr !== "string") return false;
-  const trimmed = dateStr.trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return false;
-
-  const [year, month, day] = trimmed.split("-").map(Number);
-  const d = new Date(Date.UTC(year, month - 1, day));
-
-  return (
-    d.getUTCFullYear() === year &&
-    d.getUTCMonth() === month - 1 &&
-    d.getUTCDate() === day
-  );
-};
+const { isValidCalendarDate } = require("../utils/query-input.util");
 
 /**
  * Middleware validating Shopify analytics data endpoint requests.

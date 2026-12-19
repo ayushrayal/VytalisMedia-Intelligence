@@ -133,10 +133,13 @@ const createRateLimiter = ({
     res.setHeader("RateLimit-Remaining", remaining);
     res.setHeader("RateLimit-Reset", ttl);
 
-    const reqId = req.headers?.["x-request-id"] || `srv_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    logger.info(
-      `[RateLimiter Diagnostic] reqId: ${reqId} | endpoint: ${req.originalUrl} | IP: ${clientIp} | Redis key: ${redisKey} | count: ${current} | remaining: ${remaining} | reset: ${ttl}`
-    );
+    // Per-request diagnostics only when explicitly enabled (Phase 5): they logged the client IP and the full URL,
+    // query string included, twice for every API call. Limit breaches below are always logged.
+    if (process.env.RATE_LIMIT_DEBUG === "true") {
+      logger.info(
+        `[RateLimiter Diagnostic] endpoint: ${req.path} | Redis key prefix: ${keyPrefix} | count: ${current} | remaining: ${remaining} | reset: ${ttl}`
+      );
+    }
 
     if (current > maxRequests) {
       logger.warn(

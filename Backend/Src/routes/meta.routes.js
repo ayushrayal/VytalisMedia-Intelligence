@@ -16,10 +16,12 @@ const {
 } = require("../validators/meta-analytics.validator");
 const { protect, requireEffectivePermission } = require("../middleware/auth.middleware");
 const { requireOrganizationAccess } = require("../middleware/organization-auth.middleware");
+const { rejectRepeatedDateParams } = require("../utils/query-input.util");
 
 // Protect all Meta routes with JWT authentication & multi-tenant organization isolation
 router.use(protect);
 router.use(requireOrganizationAccess);
+router.use(rejectRepeatedDateParams); // Phase 5: repeated date params are a 400, not a 500
 
 /**
  * Dynamic permission check middleware for /analytics/:endpoint

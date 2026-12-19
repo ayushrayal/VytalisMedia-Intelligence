@@ -3,26 +3,9 @@
  */
 
 const { sendError } = require("../utils/api-response.util");
+const { isValidCalendarDate } = require("../utils/query-input.util");
 
 const ALLOWED_PRESETS = ["last_7d", "last_30d", "last_90d", "last_year", "today", "yesterday", "this_month"];
-
-/**
- * Validates strictly if a date string is a real calendar date in YYYY-MM-DD format.
- */
-const isValidCalendarDate = (dateStr) => {
-  if (!dateStr || typeof dateStr !== "string") return false;
-  const trimmed = dateStr.trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return false;
-
-  const [year, month, day] = trimmed.split("-").map(Number);
-  const d = new Date(Date.UTC(year, month - 1, day));
-
-  return (
-    d.getUTCFullYear() === year &&
-    d.getUTCMonth() === month - 1 &&
-    d.getUTCDate() === day
-  );
-};
 
 /**
  * Middleware validating Attribution requests query parameters.

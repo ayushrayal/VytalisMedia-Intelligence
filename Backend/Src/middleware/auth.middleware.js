@@ -49,7 +49,7 @@ const protect = async (req, res, next) => {
     // 3. User Status Check
     if (user.status === "disabled") {
       logger.warn(`Authentication failed: Disabled user ${user._id} attempted login/access`);
-      return sendError(res, 403, "Your account has been disabled.");
+      return sendError(res, 403, "Your account has been disabled.", { code: "ACCOUNT_DISABLED" });
     }
 
     req.user = user;

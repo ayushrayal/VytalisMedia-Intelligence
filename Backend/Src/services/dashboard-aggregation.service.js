@@ -7,7 +7,29 @@
 const metaAnalyticsService = require("./meta-analytics.service");
 const shopifyDataService = require("./shopify-data.service");
 const attributionService = require("./attribution.service");
-const logger = require("../utils/logger.util");
+const { calculateEffectivePermission } = require("../utils/permission-calculator.util");
+
+// Each section needs the same permissions as its own route (Phase 5).
+const SECTION_PERMISSIONS = {
+  meta: ["meta.overview"],
+  shopify: ["shopify.view", "shopify.overview"],
+  attribution: ["attribution.view"],
+};
+
+const canView = async (user, section) => {
+  if (user?.role === "root_admin" || user?.isRootAdmin === true) return true;
+  for (const key of SECTION_PERMISSIONS[section]) {
+    const result = await calculateEffectivePermission(user, key);
+    if (!result?.allowed) return false;
+  }
+  return true;
+};
+
+const forbidden = () => {
+  const err = new Error("You do not have permission to view this section.");
+  err.forbidden = true;
+  return err;
+};
 
 /**
  * Aggregates top-level Meta, Shopify, and Attribution overview analytics in parallel.
@@ -18,26 +40,32 @@ const logger = require("../utils/logger.util");
  * @returns {Promise<Object>} Aggregated overview analytics payload
  */
 const getDashboardOverviewAggregation = async ({ user, query = {} }) => {
-  const [metaRes, shopifyRes, attributionRes] = await Promise.allSettled([
-    metaAnalyticsService.getAnalyticsData({ user, endpoint: "overview", query }),
-    shopifyDataService.getShopifyData({ user, endpoint: "overview", query }),
-    attributionService.getAttributionOverview({ user, query }),
+  const [allowMeta, allowShopify, allowAttribution] = await Promise.all([
+    canView(user, "meta"),
+    canView(user, "shopify"),
+    canView(user, "attribution"),
   ]);
+  const [metaRes, shopifyRes, attributionRes] = await Promise.allSettled([
+    allowMeta ? metaAnalyticsService.getAnalyticsData({ user, endpoint: "overview", query }) : Promise.reject(forbidden()),
+    allowShopify ? shopifyDataService.getShopifyData({ user, endpoint: "overview", query }) : Promise.reject(forbidden()),
+    allowAttribution ? attributionService.getAttributionOverview({ user, query }) : Promise.reject(forbidden()),
+  ]);
+  const failedStatus = (res) => (res.reason?.forbidden ? "forbidden" : "error");
 
   const metaPayload =
     metaRes.status === "fulfilled"
       ? { status: "success", data: metaRes.value.data, meta: metaRes.value.meta }
-      : { status: "error", data: [], error: metaRes.reason?.message || "Meta analytics unavailable" };
+      : { status: failedStatus(metaRes), data: [], error: metaRes.reason?.message || "Meta analytics unavailable" };
 
   const shopifyPayload =
     shopifyRes.status === "fulfilled"
       ? { status: "success", data: shopifyRes.value.data, meta: shopifyRes.value.meta }
-      : { status: "error", data: [], error: shopifyRes.reason?.message || "Shopify analytics unavailable" };
+      : { status: failedStatus(shopifyRes), data: [], error: shopifyRes.reason?.message || "Shopify analytics unavailable" };
 
   const attributionPayload =
     attributionRes.status === "fulfilled"
       ? { status: "success", data: attributionRes.value.data, meta: attributionRes.value.meta }
-      : { status: "error", data: null, error: attributionRes.reason?.message || "Attribution analytics unavailable" };
+      : { status: failedStatus(attributionRes), data: null, error: attributionRes.reason?.message || "Attribution analytics unavailable" };
 
   return {
     meta: metaPayload,

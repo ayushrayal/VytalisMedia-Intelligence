@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { useAccount } from "../../../context/AccountContext.jsx";
 import { getErrorMessage } from "../../../utils/error.js";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, RefreshCw } from "lucide-react";
 import shopifyLogoImg from "../../../assets/shopify.png";
 
 /**
@@ -13,15 +13,19 @@ export const ShopifyAccountSwitcher = ({ onAccountChanged, onAccountsLoaded }) =
     shopifyAccounts: accounts,
     activeShopifyAccount: activeAccount,
     shopifyLoading: loading,
+    shopifyError: error,
     switchingShopify: switching,
     switchShopifyAccount,
+    refetchAccounts,
   } = useAccount();
 
+  // Phase 5: when the account request failed, do not report "zero accounts" (pages would show the
+  // "connect a store" locked state); the page loads its data with the server-side active store instead.
   useEffect(() => {
-    if (!loading && onAccountsLoaded) {
+    if (!loading && !error && onAccountsLoaded) {
       onAccountsLoaded({ accounts, activeAccount });
     }
-  }, [loading, accounts, activeAccount, onAccountsLoaded]);
+  }, [loading, error, accounts, activeAccount, onAccountsLoaded]);
 
   // Phase 1 - P0.6: refetch the page when the active store changes outside this switcher
   // (another tab or another member of the organisation, detected by AccountContext on tab focus).
@@ -54,6 +58,36 @@ export const ShopifyAccountSwitcher = ({ onAccountChanged, onAccountsLoaded }) =
       alert(`Failed to switch active Shopify store: ${getErrorMessage(err)}`);
     }
   };
+
+  if (!loading && error) {
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <span role="alert" title={error} style={{ fontSize: "12px", color: "#B45309", fontWeight: "600" }}>
+          Couldn't load stores
+        </span>
+        <button
+          onClick={() => refetchAccounts()}
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #E5E7EB",
+            borderRadius: "8px",
+            height: "36px",
+            padding: "0 10px",
+            fontSize: "12px",
+            color: "#0A84FF",
+            fontWeight: "600",
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "4px",
+          }}
+        >
+          <RefreshCw size={13} />
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   if (loading || accounts.length === 0) {
     return null; // Don't render selector if loading or zero accounts

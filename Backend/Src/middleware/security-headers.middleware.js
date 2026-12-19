@@ -4,6 +4,8 @@
  *
  * - Content-Security-Policy is sent in REPORT-ONLY mode by default so nothing can break before it has been checked in
  *   a browser; set CSP_ENFORCE=true to enforce it (frame-ancestors / object-src / base-uri are always meaningful).
+ *   Phase 5: checked in Chrome. The only violation was the Google Fonts stylesheet imported by src/index.css, so
+ *   fonts.googleapis.com (stylesheet) and fonts.gstatic.com (font files) are allowed explicitly.
  * - Strict-Transport-Security only on HTTPS requests in production (trust proxy decides req.secure).
  * - API responses are marked Cache-Control: no-store (analytics and account data must not be cached by browsers or
  *   shared proxies).
@@ -12,10 +14,10 @@
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' https:",
-  "font-src 'self' data:",
+  "font-src 'self' data: https://fonts.gstatic.com",
   "connect-src 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",

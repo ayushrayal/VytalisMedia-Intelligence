@@ -22,6 +22,7 @@ export const AccountSwitcher = ({ onAccountSwitched }) => {
     metaError: error,
     switchingMeta: switching,
     switchMetaAccount,
+    refetchAccounts,
   } = useAccount();
 
   // Phase 1 - P0.6: if the active account changes outside this switcher (another tab or another member of the
@@ -65,7 +66,38 @@ export const AccountSwitcher = ({ onAccountSwitched }) => {
     );
   }
 
-  if (error || accounts.length === 0) {
+  // Phase 5: a failed account request is not the same as having no accounts (do not prompt to reconnect).
+  if (error) {
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <span role="alert" title={error} style={{ fontSize: "12px", color: "#B45309", fontWeight: "600" }}>
+          Couldn't load accounts
+        </span>
+        <button
+          onClick={() => refetchAccounts()}
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #E5E7EB",
+            borderRadius: "8px",
+            height: "36px",
+            padding: "0 10px",
+            fontSize: "12px",
+            color: "#0A84FF",
+            fontWeight: "600",
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "4px",
+          }}
+        >
+          <RefreshCw size={13} />
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (accounts.length === 0) {
     return (
       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
         <span style={{ fontSize: "12px", color: isMember ? "#64748B" : "#DC2626", fontWeight: "600" }}>
