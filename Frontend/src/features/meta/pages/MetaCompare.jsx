@@ -199,10 +199,10 @@ export const MetaCompare = () => {
               <h3 style={{ margin: "0 0 14px 0", fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
                 Metric Comparison Cards
               </h3>
-              <MetricCompareGrid metrics={filteredMetrics} />
+              <MetricCompareGrid metrics={filteredMetrics} currency={compareData?.currency} />
 
               {/* Detailed Comparison Table */}
-              <CompareTable metrics={filteredMetrics} />
+              <CompareTable metrics={filteredMetrics} currency={compareData?.currency} />
             </>
           )}
         </>

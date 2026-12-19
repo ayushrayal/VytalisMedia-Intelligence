@@ -9,7 +9,8 @@ const attributionAdapter = require("../adapters/attribution.adapter");
 const cacheUtil = require("../utils/cache.util");
 const { parseOrderCustomAttributes } = require("../utils/attribution-parser.util");
 const { classifyAttributionOrder, normalizeReferrer } = require("../utils/attribution-classifier.util");
-const { normalizeDateParams, getLocalDateString } = require("../utils/date-normalizer.util");
+const { normalizeDateParams, getLocalDateString, getReportingTimezone } = require("../utils/date-normalizer.util");
+const { getShopifyRowOrderCount, resolveShopifyCurrency } = require("../utils/formulas/shopify-formulas.util");
 const { calculateJitteredTtl } = require("../config/cache.config");
 const ATTRIBUTION_CONSTANTS = require("../config/attribution-constants.config");
 const { executeFormula } = require("../config/formula-registry.config");
@@ -33,7 +34,7 @@ const attributionKey = ({ integrationUser, organization, activeShopifyAccount, r
       datePreset: resolved.datePreset,
       dateFrom: resolved.dateFrom,
       dateTo: resolved.dateTo,
-      timezone: resolved.timezone || "Asia/Kolkata",
+      timezone: resolved.timezone || getReportingTimezone(),
     }),
     params,
   });
@@ -62,35 +63,34 @@ const safePercentage = (numerator, denominator) => {
 };
 
 /**
- * Resolves date range parameters specifically supporting "this_month" calendar month-to-date calculation.
+ * Resolves the date range with the shared contract (Phase 3 - P3.4): reporting timezone, "today" / "yesterday" /
+ * "this_month" resolved to explicit dates exactly as for Meta and Shopify, explicit range wins over a preset.
  */
 const resolveAttributionDateParams = (query = {}) => {
   const rawPreset = (query.datePreset || query.date_preset || "").trim();
   const rawFrom = (query.dateFrom || query.date_from || "").trim();
   const rawTo = (query.dateTo || query.date_to || "").trim();
-  const timezone = query.timezone || "Asia/Kolkata";
-
-  if (rawPreset === "this_month") {
-    const todayStr = getLocalDateString(new Date(), timezone);
-    const [year, month] = todayStr.split("-");
-    const dateFrom = `${year}-${month}-01`;
-    const dateTo = todayStr;
-
-    return {
-      dateRangeKey: `this_month_${dateFrom}_${dateTo}`,
-      datePreset: "this_month",
-      dateFrom,
-      dateTo,
-      timezone,
-    };
-  }
 
   return normalizeDateParams({
-    datePreset: rawPreset,
-    dateFrom: rawFrom,
-    dateTo: rawTo,
-    timezone,
+    datePreset: rawFrom && rawTo ? null : rawPreset || null,
+    dateFrom: rawFrom || null,
+    dateTo: rawTo || null,
+    timezone: getReportingTimezone(),
   });
+};
+
+/** Calendar date of an order timestamp in the reporting timezone (daily buckets use the same days as the filters). */
+const toReportingDate = (timestamp) => {
+  if (!timestamp) return "unknown";
+  const parsed = new Date(timestamp);
+  if (Number.isNaN(parsed.getTime())) return String(timestamp).split("T")[0];
+  return getLocalDateString(parsed, getReportingTimezone());
+};
+
+const parseAmount = (value) => {
+  if (value === null || value === undefined || value === "") return null;
+  const n = parseFloat(value);
+  return Number.isFinite(n) ? n : null;
 };
 
 /**
@@ -117,8 +117,12 @@ const getProcessedAttributionOrders = async ({ integrationUser, organization, ac
       return (rawData || []).map((row) => {
         const orderId = String(row.order_id || row.id || "");
         const createdAt = row.order_created_at || null;
-        const grossRevenue = parseFloat(row.order_gross_sales || row.gross_sales || row.order_total_price) || 0;
-        const netRevenue = parseFloat(row.order_net_sales || row.net_sales) || 0;
+        // Shopify gross sales / net sales (same definitions as the Shopify dashboards). A gross value of 0 is a real
+        // value; total price (which includes tax and shipping) is only used when gross sales is absent.
+        const grossRevenue = parseAmount(row.order_gross_sales ?? row.gross_sales) ?? parseAmount(row.order_total_price) ?? 0;
+        const netRevenue = parseAmount(row.order_net_sales ?? row.net_sales) ?? 0;
+        // Refund rows (order_count 0) carry returns: they reduce net revenue but are not orders.
+        const orderCount = getShopifyRowOrderCount(row);
         const paymentStatus = (row.order_financial_status || "unknown").toLowerCase();
 
         const parsedAttr = parseOrderCustomAttributes(row.order_custom_attributes);
@@ -127,6 +131,9 @@ const getProcessedAttributionOrders = async ({ integrationUser, organization, ac
         return {
           orderId,
           createdAt,
+          reportingDate: toReportingDate(createdAt),
+          orderCount,
+          currency: row.order_currency || null,
           grossRevenue,
           netRevenue,
           paymentStatus,
@@ -204,8 +211,9 @@ const getAttributionOverview = async ({ user, query = {} }) => {
     dateTo,
   });
 
-  // A. Overall Totals
-  const totalOrders = orders.length;
+  // A. Overall Totals (orders = placed orders; refund rows add 0 orders but their returns reduce net revenue)
+  const orderCountOf = (o) => (o.orderCount === undefined ? 1 : o.orderCount);
+  const totalOrders = orders.reduce((n, o) => n + orderCountOf(o), 0);
   let rawGrossRevenue = 0;
   let rawNetRevenue = 0;
 
@@ -237,8 +245,9 @@ const getAttributionOverview = async ({ user, query = {} }) => {
 
     // Accumulate Groups
     const groupKey = o.topLevelGroup || ATTRIBUTION_CONSTANTS.GROUPS.NOT_ATTRIBUTION;
+    const oc = orderCountOf(o);
     if (groupStats[groupKey]) {
-      groupStats[groupKey].orders += 1;
+      groupStats[groupKey].orders += oc;
       groupStats[groupKey].grossRevenue += o.grossRevenue;
       groupStats[groupKey].netRevenue += o.netRevenue;
     }
@@ -246,13 +255,13 @@ const getAttributionOverview = async ({ user, query = {} }) => {
     // Accumulate Channels
     const chName = o.channel || ATTRIBUTION_CONSTANTS.CHANNELS.NOT_ATTRIBUTED;
     if (channelStats[chName]) {
-      channelStats[chName].orderCount += 1;
+      channelStats[chName].orderCount += oc;
       channelStats[chName].grossRevenue += o.grossRevenue;
       channelStats[chName].netRevenue += o.netRevenue;
     }
 
     // Accumulate Daily
-    const dateStr = o.createdAt ? o.createdAt.split("T")[0] : "unknown";
+    const dateStr = o.reportingDate || (o.createdAt ? toReportingDate(o.createdAt) : "unknown");
     if (!dailyMap[dateStr]) {
       dailyMap[dateStr] = {
         date: dateStr,
@@ -266,12 +275,12 @@ const getAttributionOverview = async ({ user, query = {} }) => {
       }
     }
 
-    dailyMap[dateStr].totalOrders += 1;
+    dailyMap[dateStr].totalOrders += oc;
     dailyMap[dateStr].grossRevenue += o.grossRevenue;
     dailyMap[dateStr].netRevenue += o.netRevenue;
 
     if (dailyMap[dateStr].channels[chName]) {
-      dailyMap[dateStr].channels[chName].orderCount += 1;
+      dailyMap[dateStr].channels[chName].orderCount += oc;
       dailyMap[dateStr].channels[chName].grossRevenue += o.grossRevenue;
       dailyMap[dateStr].channels[chName].netRevenue += o.netRevenue;
     }
@@ -340,6 +349,8 @@ const getAttributionOverview = async ({ user, query = {} }) => {
       totalOrders,
       grossRevenue,
       netRevenue,
+      // Store currency (null when unknown or mixed; never converted)
+      currency: resolveShopifyCurrency(orders).currency,
     },
     groups: formattedGroups,
     channels: formattedChannels,
@@ -437,10 +448,13 @@ const getAttributionOrders = async ({ user, query = {} }) => {
     dateTo,
   });
 
+  // The order list shows placed orders only; refund rows (order_count 0) are adjustments, not orders.
+  const placedOrders = orders.filter((o) => o.orderCount === undefined || o.orderCount > 0);
+
   // Apply combined filters in a single pass if any filter is present
   const hasFilter = channelFilter || groupFilter || financialStatusFilter || searchFilter;
   const filtered = hasFilter
-    ? orders.filter((o) => {
+    ? placedOrders.filter((o) => {
         if (channelFilter && o.channel.toLowerCase() !== channelFilter.toLowerCase()) return false;
         if (groupFilter && o.topLevelGroup.toLowerCase() !== groupFilter.toLowerCase()) return false;
         if (financialStatusFilter && o.paymentStatus.toLowerCase() !== financialStatusFilter) return false;
@@ -452,7 +466,7 @@ const getAttributionOrders = async ({ user, query = {} }) => {
         }
         return true;
       })
-    : orders;
+    : placedOrders;
 
   const totalItems = filtered.length;
   const totalPages = Math.ceil(totalItems / limit) || 1;
@@ -469,8 +483,10 @@ const getAttributionOrders = async ({ user, query = {} }) => {
     utmSource: o.utmSource,
     utmMedium: o.utmMedium,
     utmCampaign: o.utmCampaign,
+    utmContent: o.utmContent,
     referrerHost: o.referrerHost,
     hadClickId: o.hadClickId,
+    currency: o.currency || null,
   }));
 
   const jitteredTtl = calculateJitteredTtl(ATTRIBUTION_CONSTANTS.BASE_TTL);

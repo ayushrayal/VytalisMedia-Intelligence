@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "test": "node --test src/lib/http.test.js src/lib/query-client.test.js",
+    "test": "node --test src/lib/http.test.js src/lib/query-client.test.js src/features/shopify/utils/shopify-metrics.test.js src/features/meta/utils/meta-metrics.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

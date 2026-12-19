@@ -8,13 +8,15 @@
 
 const shopifyAdapter = require("../adapters/shopify.adapter");
 const { SHOPIFY_ENDPOINTS } = require("../config/shopify-endpoints.config");
-const { canonicalRangeKey, buildAnalyticsCacheKey, isRollingDayPreset, getOrFetch } = require("../utils/analytics-cache.util");
+const { canonicalRangeKey, buildAnalyticsCacheKey, getOrFetch } = require("../utils/analytics-cache.util");
 
 const { getEffectiveIntegrationContext } = require("../utils/integration-context.util");
+const { normalizeDateParams, getReportingTimezone } = require("../utils/date-normalizer.util");
+const shopifyFormulas = require("../utils/formulas/shopify-formulas.util");
 
-// Shopify date maths has always used UTC in this service ("this_month"); preset cache keys are anchored to the
-// same clock so keys and the dates sent to Windsor stay consistent (timezone accuracy is Phase 3 scope).
-const SHOPIFY_KEY_TIMEZONE = "UTC";
+// Phase 3 - P3.4: Shopify dates follow the shared reporting-timezone contract (date-normalizer.util). Previously
+// "this_month" was computed in UTC here while Attribution used IST.
+const shopifyTimezone = () => getReportingTimezone();
 
 /**
  * Fetches Shopify analytics data for a specific endpoint with Redis caching.
@@ -51,40 +53,29 @@ const getShopifyData = async ({ user, endpoint, query = {} }) => {
     throw error;
   }
 
-  // 3. Normalize Date Parameters into 3 Modes (Preset, Today/Yesterday date range, Custom range)
+  // 3. Normalise the date range with the shared contract (reporting timezone; today / yesterday / this_month resolved
+  //    to explicit dates; explicit range wins over a preset; default last_7d).
   const rawPreset = (query.datePreset || query.date_preset || "").trim();
   const rawFrom = (query.dateFrom || query.date_from || "").trim();
   const rawTo = (query.dateTo || query.date_to || "").trim();
+  const timezone = shopifyTimezone();
+  const range = normalizeDateParams({
+    datePreset: rawFrom && rawTo ? null : rawPreset || null,
+    dateFrom: rawFrom || null,
+    dateTo: rawTo || null,
+    timezone,
+  });
 
-  let datePreset = null;
-  let dateFrom = null;
-  let dateTo = null;
-  let dateRangeMeta = null;
-
-  if (rawPreset === "this_month") {
-    const now = new Date();
-    const year = now.getUTCFullYear();
-    const month = String(now.getUTCMonth() + 1).padStart(2, "0");
-    const day = String(now.getUTCDate()).padStart(2, "0");
-    const calculatedFrom = `${year}-${month}-01`;
-    const calculatedTo = `${year}-${month}-${day}`;
-
-    datePreset = "this_month";
-    dateFrom = calculatedFrom;
-    dateTo = calculatedTo;
-    dateRangeMeta = { type: "preset", value: "this_month", dateFrom: calculatedFrom, dateTo: calculatedTo };
-  } else if (rawPreset) {
-    datePreset = rawPreset;
-    dateRangeMeta = { type: "preset", value: rawPreset };
-  } else if (rawFrom && rawTo) {
-    dateFrom = rawFrom;
-    dateTo = rawTo;
-    dateRangeMeta = { type: "custom", dateFrom: rawFrom, dateTo: rawTo };
-  } else {
-    // Fallback default preset if none supplied
-    datePreset = "last_7d";
-    dateRangeMeta = { type: "preset", value: "last_7d" };
-  }
+  const explicit = Boolean(range.dateFrom && range.dateTo);
+  const datePreset = explicit ? null : range.datePreset;
+  const dateFrom = explicit ? range.dateFrom : null;
+  const dateTo = explicit ? range.dateTo : null;
+  const dateRangeMeta =
+    rawPreset && !(rawFrom && rawTo)
+      ? { type: "preset", value: rawPreset, ...(explicit ? { dateFrom, dateTo } : {}), timezone }
+      : explicit
+        ? { type: "custom", dateFrom, dateTo, timezone }
+        : { type: "preset", value: datePreset, timezone };
 
   // 4. Canonical cache key (organisation + store + endpoint + canonical range).
   //    "this_month" is already resolved to explicit dates above, so it shares entries with the equivalent
@@ -95,7 +86,7 @@ const getShopifyData = async ({ user, endpoint, query = {} }) => {
     integrationUser: targetUser,
     account: activeShopifyAccount,
     resource: endpoint,
-    rangeKey: canonicalRangeKey({ datePreset, dateFrom, dateTo, timezone: SHOPIFY_KEY_TIMEZONE }),
+    rangeKey: canonicalRangeKey({ datePreset, dateFrom, dateTo, timezone }),
   });
 
   // 5. Cache-aside with single-flight + cross-instance lock (shared helper)
@@ -132,37 +123,12 @@ const getShopifyData = async ({ user, endpoint, query = {} }) => {
 const getShopifyComparison = async ({ user, query = {} }) => {
   const compareCalc = require("../utils/compare-calculator.util");
 
-  let pAFrom = query.dateFrom1 || query.date_from1 || query.dateFromA;
-  let pATo = query.dateTo1 || query.date_to1 || query.dateToA;
-  let pBFrom = query.dateFrom2 || query.date_from2 || query.dateFromB;
-  let pBTo = query.dateTo2 || query.date_to2 || query.dateToB;
-
-  let periodAPreset = null;
-  if ((query.datePreset || query.preset) && (!pAFrom || !pATo || !pBFrom || !pBTo)) {
-    const preset = query.datePreset || query.preset;
-    const presetRanges = compareCalc.buildPresetDateRanges(preset);
-    pAFrom = presetRanges.dateFrom1;
-    pATo = presetRanges.dateTo1;
-    pBFrom = presetRanges.dateFrom2;
-    pBTo = presetRanges.dateTo2;
-    // Period A for rolling-day presets is the Windsor preset itself (presets exclude today unless suffixed "T"),
-    // so it is read through the page's own cache entries instead of three more Windsor calls (Phase 2 - P2.3).
-    if (isRollingDayPreset(preset) && compareCalc.SUPPORTED_ROLLING_PRESETS.includes(preset)) {
-      periodAPreset = preset;
-    }
-  }
-
-  // 1. Normalize date order
-  const normA = compareCalc.normalizeDateOrder(pAFrom, pATo);
-  const normB = compareCalc.normalizeDateOrder(pBFrom, pBTo);
-
-  pAFrom = normA.dateFrom;
-  pATo = normA.dateTo;
-  pBFrom = normB.dateFrom;
-  pBTo = normB.dateTo;
-
-  // 2. Authoritatively validate equal calendar day counts
-  compareCalc.validateEqualPeriodLengths(pAFrom, pATo, pBFrom, pBTo);
+  // 1-2. Period A / Period B (explicit periods, a preset, or a single range compared with the period before it), in
+  //      the reporting timezone, equal length. Period A of last_7d/14d/30d is read through the page's own preset cache
+  //      entries (Windsor presets exclude today), as in Phase 2.
+  const { pAFrom, pATo, pBFrom, pBTo, periodAPreset } = compareCalc.resolveComparisonPeriods(query, {
+    timezone: shopifyTimezone(),
+  });
 
   // 3. Fetch Period A and Period B bundles concurrently
   const orgId = query.organizationId;
@@ -179,50 +145,20 @@ const getShopifyComparison = async ({ user, query = {} }) => {
     getShopifyData({ user, endpoint: "customers", query: periodBQuery }),
   ]);
 
-  // Aggregate Shopify metrics using canonical logic
+  // Aggregate Shopify metrics with the canonical order-row rules (utils/formulas/shopify-formulas.util.js), the same
+  // rules the Shopify Overview and Business dashboard use in the browser (Phase 3 - P3.2 / P3.6).
   const aggregateShopifyBundle = (ovRes, ordRes, custRes) => {
     const ovRows = Array.isArray(ovRes?.data) ? ovRes.data : [];
     const ordRows = Array.isArray(ordRes?.data) ? ordRes.data : [];
     const custRows = Array.isArray(custRes?.data) ? custRes.data : [];
 
-    let grossSales = 0;
-    let netSales = 0;
-    let ordersCount = 0;
-    let discounts = 0;
-
-    ovRows.forEach((r) => {
-      grossSales += Number(r.order_gross_sales || r.gross_sales || 0);
-      netSales += Number(r.order_net_sales || r.net_sales || 0);
-      ordersCount += Number(r.order_count || r.order_total_count || 0);
-      discounts += Number(r.order_total_discounts || 0);
-    });
-
-    const totalOrders = ordersCount || ordRows.length || 0;
-
-    let prepaidCount = 0;
-    let prepaidValue = 0;
-    let codCount = 0;
-    let codValue = 0;
-    let cancelledCount = 0;
-    let cancelledValue = 0;
-
-    ordRows.forEach((o) => {
-      const finStatus = (o.order_financial_status || "").toUpperCase();
-      const orderPrice = Number(o.order_total_price || o.order_net_sales || 0);
-
-      if (o.order_cancelled_at !== null && o.order_cancelled_at !== undefined && String(o.order_cancelled_at).trim() !== "") {
-        cancelledCount += 1;
-        cancelledValue += Math.abs(orderPrice);
-      }
-
-      if (finStatus === "PAID" || o.order_fully_paid === true) {
-        prepaidCount += 1;
-        prepaidValue += orderPrice;
-      } else if (finStatus === "PENDING" || o.order_unpaid === true) {
-        codCount += 1;
-        codValue += orderPrice;
-      }
-    });
+    const t = shopifyFormulas.aggregateShopifyTotals(ovRows.length > 0 ? ovRows : ordRows);
+    const b = shopifyFormulas.aggregateShopifyOrderBreakdown(ordRows);
+    const grossSales = t.grossSales;
+    const netSales = t.netSales;
+    const discounts = t.discounts;
+    const totalOrders = t.orders;
+    const { prepaidCount, prepaidValue, codCount, codValue, cancelledCount, cancelledValue } = b;
 
     const customerSet = new Set();
     custRows.forEach((c) => {
@@ -233,16 +169,16 @@ const getShopifyComparison = async ({ user, query = {} }) => {
 
     const totals = { grossSales, netSales, orders: totalOrders, discounts };
     const breakdown = { prepaidCount, prepaidValue, codCount, codValue, cancelledCount, cancelledValue };
-    const derived = compareCalc.computeShopifyDerivedMetrics(totals, breakdown);
-
-    const aov = totalOrders > 0 ? netSales / totalOrders : 0;
+    // Shares and the cancellation rate use the orders dataset as denominator (the same orders that were classified).
+    const derived = compareCalc.computeShopifyDerivedMetrics({ orders: b.orders }, breakdown);
 
     return {
       totals,
       breakdown,
       derived,
       uniqueCustomers,
-      aov,
+      aov: t.aov,
+      currency: shopifyFormulas.resolveShopifyCurrency([...ovRows, ...ordRows]).currency,
     };
   };
 
@@ -273,6 +209,9 @@ const getShopifyComparison = async ({ user, query = {} }) => {
   return {
     periodA: { dateFrom: pAFrom, dateTo: pATo },
     periodB: { dateFrom: pBFrom, dateTo: pBTo },
+    // Store currency of the compared data (null when unknown or mixed; values are never converted).
+    currency: bundleA.currency || bundleB.currency || null,
+    timezone: shopifyTimezone(),
     summary: summaryText,
     keyChanges,
     insights,
@@ -327,7 +266,7 @@ const getShopifyCohorts = async ({ user, query = {} }) => {
       datePreset: sourcePreset,
       dateFrom: rawFrom || null,
       dateTo: rawTo || null,
-      timezone: SHOPIFY_KEY_TIMEZONE,
+      timezone: shopifyTimezone(),
     }),
     params: { window: retentionWindow, period: periodType },
   });

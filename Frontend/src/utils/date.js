@@ -20,20 +20,45 @@ export const formatDateISO = (date) => {
   return `${year}-${month}-${day}`;
 };
 
+// Reporting timezone (Phase 3 - P3.4): "today" and "yesterday" are the calendar days of the organisation's reporting
+// timezone, the same one the backend uses for every date boundary (REPORTING_TIMEZONE, default Asia/Kolkata), not the
+// browser's clock. `import.meta.env` is undefined when this module runs under Node (unit tests).
+const ENV = import.meta.env || {};
+export const REPORTING_TIMEZONE = ENV.VITE_REPORTING_TIMEZONE || "Asia/Kolkata";
+
 /**
- * Returns today's date in YYYY-MM-DD format.
+ * Calendar date (YYYY-MM-DD) of an instant in the reporting timezone.
  */
-export const getTodayISO = () => {
-  return formatDateISO(new Date());
+export const getReportingDateISO = (date = new Date(), timeZone = REPORTING_TIMEZONE) => {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+  } catch {
+    return formatDateISO(date);
+  }
 };
 
 /**
- * Returns yesterday's date in YYYY-MM-DD format.
+ * Adds calendar days to a YYYY-MM-DD string (DST-safe).
  */
-export const getYesterdayISO = () => {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return formatDateISO(d);
+export const shiftDateISO = (ymd, days) => {
+  const [y, m, d] = String(ymd).split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + Number(days || 0));
+  return dt.toISOString().slice(0, 10);
+};
+
+/**
+ * Returns today's date in YYYY-MM-DD format (reporting timezone).
+ */
+export const getTodayISO = (now = new Date()) => {
+  return getReportingDateISO(now);
+};
+
+/**
+ * Returns yesterday's date in YYYY-MM-DD format (reporting timezone).
+ */
+export const getYesterdayISO = (now = new Date()) => {
+  return shiftDateISO(getReportingDateISO(now), -1);
 };
 
 /**

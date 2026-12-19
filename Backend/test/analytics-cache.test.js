@@ -220,7 +220,9 @@ describe("Windsor request reduction and isolation (HTTP, real services)", () => 
     await get("/meta/analytics/overview?datePreset=last_14d", clientA);
     const cmp = await callsDuring(() => get("/meta/compare?datePreset=last_14d", clientA));
     assert.equal(cmp.result.status, 200);
-    assert.equal(cmp.calls, 1, "only the previous period is fetched");
+    // Phase 3: each period = daily rows + one period-level totals request (reach / frequency / unique outbound CTR).
+    // The current period (rows + totals) is reused from the overview; only the previous period is fetched.
+    assert.equal(cmp.calls, 2, "only the previous period (rows + period totals) is fetched");
   });
 
   test("Shopify comparison reuses the page's current-period entries", async () => {

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { getMetaOverview } from "../../meta/services/meta.api.js";
+import { computeMetaOverviewTotals } from "../../meta/utils/metaTotals.js";
 import { getShopifyOverviewBundle } from "../../shopify/services/shopify.api.js";
 import { calculateShopifyMetrics } from "../../shopify/utils/shopify-calculator.jsx";
 import { getErrorMessage } from "../../../utils/error.js";
@@ -14,7 +15,7 @@ import Skeleton from "../../../components/ui/Skeleton.jsx";
 import ContextualLoader, { usePageLoading } from "../../../components/ui/ContextualLoader.jsx";
 import ErrorState from "../../../components/ui/ErrorState.jsx";
 import { DASHBOARD_WIDGETS } from "../../../config/dashboardWidgets.js";
-import { formatCurrency, formatCurrencyINR } from "../../../utils/formatCurrency.js";
+import { formatCurrency } from "../../../utils/formatCurrency.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { formatPercentage } from "../../../utils/formatPercentage.js";
 import { http } from "../../../lib/http.js";
@@ -80,6 +81,7 @@ export const DashboardOverview = ({ user }) => {
 
   // Data States
   const [metaData, setMetaData] = useState([]);
+  const [metaPeriodTotals, setMetaPeriodTotals] = useState(null);
   const [shopifyBundle, setShopifyBundle] = useState({ overviewData: [], ordersData: [], customersData: [] });
 
   // Loading & Error States
@@ -211,8 +213,10 @@ export const DashboardOverview = ({ user }) => {
 
       if (metaRes.status === "fulfilled" && metaRes.value?.data) {
         setMetaData(Array.isArray(metaRes.value.data) ? metaRes.value.data : []);
+        setMetaPeriodTotals(metaRes.value.meta?.periodTotals ?? null);
       } else {
         setMetaData([]);
+        setMetaPeriodTotals(null);
       }
 
       if (shopifyBundleRes.status === "fulfilled" && shopifyBundleRes.value) {
@@ -238,31 +242,10 @@ export const DashboardOverview = ({ user }) => {
   // ==========================================
   // CALCULATIONS: META METRICS
   // ==========================================
-  const metaTotals = metaData.reduce(
-    (acc, row) => {
-      acc.spend += Number(row.spend || 0);
-      acc.impressions += Number(row.impressions || 0);
-      acc.clicks += Number(row.clicks || 0);
-      acc.purchases += Number(row.purchases || row.actions_purchase || 0);
-      acc.purchaseValue += Number(row.purchase_conversion_value || row.value || 0);
-      acc.reach = Math.max(acc.reach, Number(row.reach || 0));
-      acc.addToCart += Number(row.actions_add_to_cart || 0);
-      acc.checkoutInitiated += Number(row.actions_initiate_checkout || 0);
-      acc.currency = row.currency || acc.currency;
-      return acc;
-    },
-    {
-      spend: 0,
-      impressions: 0,
-      clicks: 0,
-      purchases: 0,
-      purchaseValue: 0,
-      reach: 0,
-      addToCart: 0,
-      checkoutInitiated: 0,
-      currency: "INR",
-    }
-  );
+  // Same canonical totals as Meta Overview (Phase 3 - P3.6): reach is the period-level value (previously the largest
+  // single day's reach), ratios come from summed numerators and denominators.
+  const metaComputed = computeMetaOverviewTotals(metaData, metaPeriodTotals);
+  const metaTotals = { ...metaComputed, currency: metaComputed.currency || "INR" };
 
   const metaCalculatedMetrics = {
     "amount-spent": {
@@ -291,7 +274,7 @@ export const DashboardOverview = ({ user }) => {
     },
     reach: {
       title: "Reach",
-      value: formatNumber(metaTotals.reach),
+      value: metaTotals.reach !== null ? formatNumber(metaTotals.reach) : "—",
       icon: Users,
       accentColor: "#64748B",
     },
@@ -315,7 +298,7 @@ export const DashboardOverview = ({ user }) => {
     },
     cpm: {
       title: "CPM",
-      value: metaTotals.impressions > 0 ? formatCurrency((metaTotals.spend / metaTotals.impressions) * 1000, metaTotals.currency) : "—",
+      value: metaTotals.cpm !== null ? formatCurrency(metaTotals.cpm, metaTotals.currency) : "—",
       icon: Tag,
       accentColor: "#64748B",
     },

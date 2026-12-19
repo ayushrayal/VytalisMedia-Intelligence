@@ -31,14 +31,18 @@ export const calculateShopifyNetSales = (inputs = {}) => {
 
 /**
  * formula.shopify.aov
- * Mathematical Definition: Date-Bounded Net Sales / Date-Bounded Orders Count
+ * Mathematical Definition (Shopify's definition, Phase 3): (Gross Sales - Discounts) / Orders, excluding post-order
+ * adjustments such as returns. Accepts gross_sales + discounts (preferred) or net_sales (legacy callers).
  */
 export const calculateShopifyAov = (inputs = {}) => {
-  const netSales = parseNumericInput(inputs.net_sales ?? inputs["shopify.net_sales"]);
+  const grossSales = parseNumericInput(inputs.gross_sales ?? inputs["shopify.gross_sales"]);
+  const discounts = parseNumericInput(inputs.discounts ?? inputs["shopify.discounts"]) ?? 0;
+  const netSales =
+    grossSales !== null ? grossSales - discounts : parseNumericInput(inputs.net_sales ?? inputs["shopify.net_sales"]);
   const ordersCount = parseNumericInput(inputs.orders_count ?? inputs["shopify.orders_count"]);
 
   if (netSales === null || ordersCount === null) {
-    return { value: null, status: "invalid_input", reason: "Missing or non-numeric net_sales/orders_count input" };
+    return { value: null, status: "invalid_input", reason: "Missing or non-numeric sales/orders_count input" };
   }
 
   if (ordersCount <= 0) {

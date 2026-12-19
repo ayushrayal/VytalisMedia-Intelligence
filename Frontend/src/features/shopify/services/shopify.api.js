@@ -78,11 +78,16 @@ export const getShopifyCompare = (params = {}, options) => {
   const query = new URLSearchParams();
   if (params.datePreset || params.preset) {
     query.append("datePreset", params.datePreset || params.preset);
-  } else {
+  } else if (params.dateFrom1 || params.dateTo1 || params.dateFrom2 || params.dateTo2) {
     if (params.dateFrom1) query.append("dateFrom1", params.dateFrom1);
     if (params.dateTo1) query.append("dateTo1", params.dateTo1);
     if (params.dateFrom2) query.append("dateFrom2", params.dateFrom2);
     if (params.dateTo2) query.append("dateTo2", params.dateTo2);
+  } else if (params.dateFrom && params.dateTo) {
+    // Today / Yesterday / Custom on the overview pages: the backend compares the range with the equal-length period
+    // immediately before it (Phase 3 - P3.3). Previously no dates were sent and the comparison failed.
+    query.append("dateFrom", params.dateFrom);
+    query.append("dateTo", params.dateTo);
   }
   const str = query.toString();
   return cachedShopifyGet(`/shopify/compare${str ? `?${str}` : ""}`, options);

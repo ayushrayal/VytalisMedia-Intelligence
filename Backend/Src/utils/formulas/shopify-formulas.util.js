@@ -30,15 +30,19 @@ const calculateShopifyNetSales = (inputs = {}) => {
 
 /**
  * formula.shopify.aov
- * Mathematical Definition: Date-Bounded Net Sales / Date-Bounded Orders Count
- * Required Inputs: net_sales, orders_count
+ * Mathematical Definition (Shopify's definition, Phase 3 - P3.3): (Gross Sales - Discounts) / Orders, i.e. the value of
+ * orders as placed, excluding post-order adjustments such as returns.
+ * Required Inputs: gross_sales + discounts (preferred) or net_sales (legacy callers), orders_count
  */
 const calculateShopifyAov = (inputs = {}) => {
-  const netSales = parseNumericInput(inputs.net_sales ?? inputs["shopify.net_sales"]);
+  const grossSales = parseNumericInput(inputs.gross_sales ?? inputs["shopify.gross_sales"]);
+  const discounts = parseNumericInput(inputs.discounts ?? inputs["shopify.discounts"]) ?? 0;
+  const netSales =
+    grossSales !== null ? grossSales - discounts : parseNumericInput(inputs.net_sales ?? inputs["shopify.net_sales"]);
   const ordersCount = parseNumericInput(inputs.orders_count ?? inputs["shopify.orders_count"]);
 
   if (netSales === null || ordersCount === null) {
-    return { value: null, status: "invalid_input", reason: "Missing or non-numeric net_sales/orders_count input" };
+    return { value: null, status: "invalid_input", reason: "Missing or non-numeric sales/orders_count input" };
   }
 
   if (ordersCount <= 0) {
@@ -493,7 +497,173 @@ const calculateOutOfStockCount = (inputs = {}) => {
   return { value: count, status: count === 0 ? "zero" : "valid", reason: null };
 };
 
+// ==========================================
+// ORDER-ROW BUSINESS RULES (Phase 3 - P3.2 / P3.3)
+// One definition of each rule, used by every backend Shopify aggregation. The frontend mirror lives in
+// Frontend/src/features/shopify/utils/shopify-metrics.js; a cross-runtime test asserts both give identical results.
+// ==========================================
+
+/**
+ * Windsor's `order_count` is 1 for an order and 0 for a refund/adjustment row (refunds are reported on the refund
+ * date as separate rows). A row without the field is treated as one order (legacy datasets).
+ */
+const getShopifyRowOrderCount = (row) => {
+  const v = parseNumericInput(row?.order_count);
+  return v === null ? 1 : v;
+};
+
+/** True for refund/adjustment rows: they change sales (returns) but are not orders. */
+const isShopifyRefundRow = (row) => getShopifyRowOrderCount(row) === 0;
+
+/** Cancelled = cancellation timestamp present, or payment voided. */
+const isShopifyOrderCancelled = (row) => {
+  const status = String(row?.order_financial_status || "").toUpperCase();
+  const cancelledAt = row?.order_cancelled_at;
+  return (
+    (cancelledAt !== null && cancelledAt !== undefined && String(cancelledAt).trim() !== "") ||
+    status === "VOIDED" ||
+    status === "CANCELLED"
+  );
+};
+
+/**
+ * Order value as placed (before post-order adjustments): gross sales - discounts. Falls back to net sales, then total
+ * price, only when gross sales is not present on the row.
+ */
+const getShopifyOrderValue = (row) => {
+  const gross = parseNumericInput(row?.order_gross_sales ?? row?.gross_sales);
+  if (gross !== null) return gross - (parseNumericInput(row?.order_total_discounts) ?? 0);
+  const net = parseNumericInput(row?.order_net_sales ?? row?.net_sales);
+  if (net !== null) return net;
+  return parseNumericInput(row?.order_total_price) ?? 0;
+};
+
+const COD_GATEWAY = /cash[\s_-]*on[\s_-]*delivery|(^|[^a-z])cod([^a-z]|$)/i;
+
+/**
+ * Payment type of an order: "COD", "PREPAID" or "UNCLASSIFIED".
+ * 1. Payment gateway names (Windsor `order_payment_gateways`): Cash on Delivery / COD -> COD; any other named
+ *    gateway -> PREPAID (only "manual" is left to rule 2 because it can be either).
+ * 2. Without a usable gateway: financial status PAID -> PREPAID, PENDING (or unpaid) -> COD (heuristic used before
+ *    gateways were fetched); anything else -> UNCLASSIFIED.
+ */
+const classifyShopifyPaymentType = (row) => {
+  const gateways = String(row?.order_payment_gateways || row?.payment_gateway_names || row?.gateway || "").trim();
+  if (gateways && COD_GATEWAY.test(gateways)) return "COD";
+  if (gateways && !/^manual$/i.test(gateways)) return "PREPAID";
+  const status = String(row?.order_financial_status || "").toUpperCase();
+  if (status === "PAID" || row?.order_fully_paid === true) return "PREPAID";
+  if (status === "PENDING" || row?.order_unpaid === true) return "COD";
+  return "UNCLASSIFIED";
+};
+
+const round2 = (n) => Math.round(n * 100) / 100;
+
+/**
+ * Canonical Shopify period totals.
+ * - Gross sales, discounts, net sales: summed over ALL rows (refund rows carry returns, so net sales = Shopify net
+ *   sales for the period).
+ * - Orders: sum of order_count (refund rows add 0).
+ * - AOV: (gross sales - discounts) of order rows / orders (Shopify definition).
+ */
+const aggregateShopifyTotals = (rows = []) => {
+  let grossSales = 0;
+  let netSales = 0;
+  let discounts = 0;
+  let orders = 0;
+  let orderGross = 0;
+  let orderDiscounts = 0;
+  for (const r of rows || []) {
+    const gross = parseNumericInput(r.order_gross_sales ?? r.gross_sales) ?? 0;
+    const disc = parseNumericInput(r.order_total_discounts) ?? 0;
+    const net = parseNumericInput(r.order_net_sales ?? r.net_sales);
+    grossSales += gross;
+    discounts += disc;
+    netSales += net !== null ? net : parseNumericInput(r.order_total_price) ?? 0;
+    const count = getShopifyRowOrderCount(r);
+    orders += count;
+    if (count > 0) {
+      orderGross += gross;
+      orderDiscounts += disc;
+    }
+  }
+  const aovRes = calculateShopifyAov({ gross_sales: orderGross, discounts: orderDiscounts, orders_count: orders });
+  return {
+    grossSales: round2(grossSales),
+    netSales: round2(netSales),
+    discounts: round2(discounts),
+    orders,
+    aov: aovRes.value,
+  };
+};
+
+/**
+ * Canonical payment / cancellation breakdown of the orders dataset (refund rows excluded).
+ * Prepaid and COD count non-cancelled orders; cancelled orders are counted once, as cancelled, so
+ * prepaid + COD + cancelled + unclassified = orders. Values use getShopifyOrderValue.
+ */
+const aggregateShopifyOrderBreakdown = (rows = []) => {
+  const b = {
+    orders: 0,
+    prepaidCount: 0,
+    prepaidValue: 0,
+    codCount: 0,
+    codValue: 0,
+    unclassifiedCount: 0,
+    unclassifiedValue: 0,
+    cancelledCount: 0,
+    cancelledValue: 0,
+    codCancelledCount: 0,
+    codOrdersIncludingCancelled: 0,
+  };
+  for (const r of rows || []) {
+    if (isShopifyRefundRow(r)) continue;
+    b.orders += 1;
+    const value = getShopifyOrderValue(r);
+    const type = classifyShopifyPaymentType(r);
+    if (type === "COD") b.codOrdersIncludingCancelled += 1;
+    if (isShopifyOrderCancelled(r)) {
+      b.cancelledCount += 1;
+      b.cancelledValue += Math.abs(value);
+      if (type === "COD") b.codCancelledCount += 1;
+    } else if (type === "PREPAID") {
+      b.prepaidCount += 1;
+      b.prepaidValue += value;
+    } else if (type === "COD") {
+      b.codCount += 1;
+      b.codValue += value;
+    } else {
+      b.unclassifiedCount += 1;
+      b.unclassifiedValue += value;
+    }
+  }
+  for (const k of ["prepaidValue", "codValue", "unclassifiedValue", "cancelledValue"]) b[k] = round2(b[k]);
+  return b;
+};
+
+/**
+ * Store currency of a Shopify dataset (Windsor `order_currency` / `customer_currency`).
+ * Returns { currency, mixed }: currency is null when no row carries one or when rows disagree (never converted).
+ */
+const resolveShopifyCurrency = (rows = []) => {
+  const codes = new Set();
+  for (const r of rows || []) {
+    const c = r?.order_currency || r?.customer_currency || r?.currency;
+    if (c) codes.add(String(c).trim().toUpperCase());
+  }
+  if (codes.size === 1) return { currency: [...codes][0], mixed: false };
+  return { currency: null, mixed: codes.size > 1 };
+};
+
 module.exports = {
+  getShopifyRowOrderCount,
+  isShopifyRefundRow,
+  isShopifyOrderCancelled,
+  getShopifyOrderValue,
+  classifyShopifyPaymentType,
+  aggregateShopifyTotals,
+  aggregateShopifyOrderBreakdown,
+  resolveShopifyCurrency,
   calculateShopifyNetSales,
   calculateShopifyAov,
   calculateCustomerLifetimeAov,

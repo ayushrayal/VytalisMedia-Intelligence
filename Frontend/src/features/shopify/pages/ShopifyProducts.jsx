@@ -10,7 +10,8 @@ import DateFilter from "../../meta/components/DateFilter.jsx";
 import ShopifyAccountSwitcher from "../components/ShopifyAccountSwitcher.jsx";
 import ShopifyLockedState from "../components/ShopifyLockedState.jsx";
 import ShopifyProductTrendChart from "../components/ShopifyProductTrendChart.jsx";
-import { formatCurrencyINR } from "../../../utils/formatCurrency.js";
+import { formatCurrency } from "../../../utils/formatCurrency.js";
+import { resolveShopifyCurrency } from "../utils/shopify-metrics.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { getErrorMessage } from "../../../utils/error.js";
 import { calculateShopifyProductTrends } from "../utils/shopify-calculator.jsx";
@@ -36,6 +37,8 @@ const RupeeIcon = ({ size = 18 }) => (
 export const ShopifyProducts = () => {
   const [productsData, setProductsData] = useState([]);
   const [compareProductsData, setCompareProductsData] = useState([]);
+  // Store currency from the data (Phase 3 - P3.5); INR is only the display default when no currency is present.
+  const storeCurrency = resolveShopifyCurrency(productsData).currency;
   const [loading, setLoading] = useState(true);
   const { isDisplayLoading, handleComplete } = usePageLoading(loading);
   const [error, setError] = useState(null);
@@ -205,7 +208,7 @@ export const ShopifyProducts = () => {
             <MetricCard
               title="Total Product Sales"
               subtitle="Product line-item sales value"
-              value={formatCurrencyINR(trendCalculated.totalValue)}
+              value={formatCurrency(trendCalculated.totalValue, storeCurrency)}
               icon={RupeeIcon}
               accentColor="#0A84FF"
               onClick={() => setProductTab("most_revenue")}
@@ -243,7 +246,7 @@ export const ShopifyProducts = () => {
               }
               subtitle={
                 trendCalculated.topSellingProduct
-                  ? `Sales: ${formatCurrencyINR(trendCalculated.topSellingProduct.value)} (${trendCalculated.topSellingProduct.shareOfSales}%)`
+                  ? `Sales: ${formatCurrency(trendCalculated.topSellingProduct.value, storeCurrency)} (${trendCalculated.topSellingProduct.shareOfSales}%)`
                   : undefined
               }
               icon={Award}
@@ -252,7 +255,7 @@ export const ShopifyProducts = () => {
           </div>
 
           {/* Product Trend Visualization */}
-          <ShopifyProductTrendChart timeline={trendCalculated.timeline} />
+          <ShopifyProductTrendChart timeline={trendCalculated.timeline} currency={storeCurrency} />
 
           {/* Product Performance Segment Filter Bar */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", backgroundColor: "#FFFFFF", padding: "12px 16px", borderRadius: "12px", border: "1px solid #E2E8F0" }}>
@@ -426,13 +429,13 @@ export const ShopifyProducts = () => {
                         {row.quantity}
                       </td>
                       <td style={{ padding: "12px 16px", color: "#475569" }}>
-                        {formatCurrencyINR(row.avgUnitPrice)}
+                        {formatCurrency(row.avgUnitPrice, storeCurrency)}
                       </td>
                       <td style={{ padding: "12px 16px", fontWeight: "600", color: "#64748B", textAlign: "right" }}>
                         {row.shareOfSales}%
                       </td>
                       <td style={{ padding: "12px 16px", fontWeight: "700", color: "#0A84FF", textAlign: "right" }}>
-                        {formatCurrencyINR(row.value)}
+                        {formatCurrency(row.value, storeCurrency)}
                       </td>
                     </tr>
                   ))}

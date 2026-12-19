@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { formatCurrencyINR } from "../../../utils/formatCurrency.js";
+import { formatCurrency } from "../../../utils/formatCurrency.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { BarChart2, TrendingUp, ShoppingCart, Layers } from "lucide-react";
 
@@ -7,7 +7,7 @@ import { BarChart2, TrendingUp, ShoppingCart, Layers } from "lucide-react";
  * Shopify Overview Trend Chart Component.
  * Interactive trend visualizer for Net Sales, Orders, and Quantity Sold over time.
  */
-export const ShopifyOverviewChart = ({ overviewData = [] }) => {
+export const ShopifyOverviewChart = ({ overviewData = [], currency = null }) => {
   const [metricMode, setMetricMode] = useState("netSales"); // "netSales" | "orders" | "quantity"
   const [activeHoverIdx, setActiveHoverIdx] = useState(null);
 
@@ -55,7 +55,7 @@ export const ShopifyOverviewChart = ({ overviewData = [] }) => {
   };
 
   const formatMetricVal = (val) => {
-    if (metricMode === "netSales") return formatCurrencyINR(val);
+    if (metricMode === "netSales") return formatCurrency(val, currency || "INR");
     return formatNumber(val);
   };
 
@@ -227,7 +227,7 @@ export const ShopifyOverviewChart = ({ overviewData = [] }) => {
                     <div style={{ fontWeight: "700", borderBottom: "1px solid #334155", paddingBottom: "4px", marginBottom: "4px" }}>
                       {d.date}
                     </div>
-                    <div>Net Sales: {formatCurrencyINR(d.netSales)}</div>
+                    <div>Net Sales: {formatCurrency(d.netSales, currency || "INR")}</div>
                     <div>Orders: {formatNumber(d.orders)}</div>
                     <div>Qty Sold: {formatNumber(d.quantity)}</div>
                   </div>

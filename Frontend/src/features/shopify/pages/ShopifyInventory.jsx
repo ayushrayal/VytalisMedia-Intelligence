@@ -8,7 +8,8 @@ import ErrorState from "../../../components/ui/ErrorState.jsx";
 import Pagination from "../../../components/ui/Pagination.jsx";
 import ShopifyAccountSwitcher from "../components/ShopifyAccountSwitcher.jsx";
 import ShopifyLockedState from "../components/ShopifyLockedState.jsx";
-import { formatCurrencyINR } from "../../../utils/formatCurrency.js";
+import { formatCurrency } from "../../../utils/formatCurrency.js";
+import { resolveShopifyCurrency } from "../utils/shopify-metrics.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { getErrorMessage } from "../../../utils/error.js";
 import { calculateShopifyInventory } from "../utils/shopify-calculator.jsx";
@@ -43,6 +44,8 @@ const SALES_STATUS_LABELS = {
 
 export const ShopifyInventory = () => {
   const [inventoryData, setInventoryData] = useState([]);
+  // Store currency from the data (Phase 3 - P3.5); INR is only the display default when no currency is present.
+  const storeCurrency = resolveShopifyCurrency(inventoryData).currency;
   const [loading, setLoading] = useState(true);
   const { isDisplayLoading, handleComplete } = usePageLoading(loading);
   const [error, setError] = useState(null);
@@ -242,7 +245,7 @@ export const ShopifyInventory = () => {
             />
             <MetricCard
               title="Sales Value (90 Days)"
-              value={formatCurrencyINR(inventoryMetrics.inventoryRetailValue)}
+              value={formatCurrency(inventoryMetrics.inventoryRetailValue, storeCurrency)}
               subtitle="Units sold × selling price"
               icon={RupeeIcon}
               accentColor="#8B5CF6"
@@ -493,7 +496,7 @@ export const ShopifyInventory = () => {
                           {p.quantity}
                         </td>
                         <td style={{ padding: "12px 16px", color: "#475569" }}>
-                          {formatCurrencyINR(p.price)}
+                          {formatCurrency(p.price, storeCurrency)}
                         </td>
                         <td style={{ padding: "12px 16px" }}>
                           <span style={{ padding: "3px 8px", borderRadius: "4px", fontSize: "11px", fontWeight: "700", backgroundColor: statusBg, color: statusColor }}>
@@ -501,7 +504,7 @@ export const ShopifyInventory = () => {
                           </span>
                         </td>
                         <td style={{ padding: "12px 16px", fontWeight: "700", color: "#0A84FF", textAlign: "right" }}>
-                          {formatCurrencyINR(p.retailValue)}
+                          {formatCurrency(p.retailValue, storeCurrency)}
                         </td>
                       </tr>
                     );

@@ -9,7 +9,8 @@ import Pagination from "../../../components/ui/Pagination.jsx";
 import DateFilter from "../../meta/components/DateFilter.jsx";
 import ShopifyAccountSwitcher from "../components/ShopifyAccountSwitcher.jsx";
 import ShopifyLockedState from "../components/ShopifyLockedState.jsx";
-import { formatCurrencyINR } from "../../../utils/formatCurrency.js";
+import { formatCurrency } from "../../../utils/formatCurrency.js";
+import { resolveShopifyCurrency, isShopifyRefundRow, isShopifyOrderCancelled } from "../utils/shopify-metrics.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { getErrorMessage } from "../../../utils/error.js";
 import {
@@ -23,6 +24,8 @@ import { isAbortError } from "../../../lib/query-client.js";
 
 export const ShopifyOrders = () => {
   const [ordersData, setOrdersData] = useState([]);
+  // Store currency from the data (Phase 3 - P3.5); INR is only the display default when no currency is present.
+  const storeCurrency = resolveShopifyCurrency(ordersData).currency;
   const [loading, setLoading] = useState(true);
   const { isDisplayLoading, handleComplete } = usePageLoading(loading);
   const [error, setError] = useState(null);
@@ -95,10 +98,13 @@ export const ShopifyOrders = () => {
     };
   }, [ordersData]);
 
+  // The order list shows placed orders; refund rows (order_count 0) are adjustments, not orders (Phase 3 - P3.3).
+  const placedOrders = useMemo(() => ordersData.filter((order) => order && !isShopifyRefundRow(order)), [ordersData]);
+
   // Filtered Orders Dataset based on Payment Status
   const filteredOrders = useMemo(() => {
-    if (statusFilter === "all") return ordersData;
-    return ordersData.filter((order) => {
+    if (statusFilter === "all") return placedOrders;
+    return placedOrders.filter((order) => {
       const finStatus = (order.order_financial_status || "").toUpperCase();
       if (statusFilter === "paid") {
         return finStatus === "PAID" || order.order_fully_paid === true;
@@ -107,15 +113,11 @@ export const ShopifyOrders = () => {
         return finStatus === "PENDING" || order.order_unpaid === true;
       }
       if (statusFilter === "cancelled") {
-        return (
-          (order.order_cancelled_at !== null && order.order_cancelled_at !== undefined && String(order.order_cancelled_at).trim() !== "") ||
-          finStatus === "VOIDED" ||
-          finStatus === "CANCELLED"
-        );
+        return isShopifyOrderCancelled(order);
       }
       return true;
     });
-  }, [ordersData, statusFilter]);
+  }, [placedOrders, statusFilter]);
 
   // Paginated List
   const totalItems = filteredOrders.length;
@@ -177,7 +179,7 @@ export const ShopifyOrders = () => {
             />
             <MetricCard
               title="Average Order Value"
-              value={formatCurrencyINR(metrics.aov)}
+              value={formatCurrency(metrics.aov, storeCurrency)}
               subtitle="Net Sales / Total Store Orders"
               icon={Clock3}
               accentColor="#0A84FF"
@@ -198,7 +200,7 @@ export const ShopifyOrders = () => {
             />
             <MetricCard
               title="Prepaid Orders"
-              value={formatCurrencyINR(metrics.prepaidValue)}
+              value={formatCurrency(metrics.prepaidValue, storeCurrency)}
               subtitle={`${metrics.prepaidCount} orders (${metrics.prepaidPct}%)`}
               icon={CreditCard}
               accentColor="#16A34A"
@@ -206,7 +208,7 @@ export const ShopifyOrders = () => {
             />
             <MetricCard
               title="COD Orders"
-              value={formatCurrencyINR(metrics.codValue)}
+              value={formatCurrency(metrics.codValue, storeCurrency)}
               subtitle={
                 metrics.codCancellationRate !== null
                   ? `${metrics.codCount} orders (${metrics.codPct}%) • COD Cancel: ${metrics.codCancellationRate}%`
@@ -218,7 +220,7 @@ export const ShopifyOrders = () => {
             />
             <MetricCard
               title="Cancelled Volume"
-              value={formatCurrencyINR(metrics.cancelledValue)}
+              value={formatCurrency(metrics.cancelledValue, storeCurrency)}
               subtitle={`${metrics.cancelledCount} orders`}
               icon={XCircle}
               accentColor="#DC2626"
@@ -246,7 +248,7 @@ export const ShopifyOrders = () => {
                     cursor: "pointer",
                   }}
                 >
-                  All ({ordersData.length})
+                  All ({placedOrders.length})
                 </button>
                 <button
                   type="button"
@@ -300,7 +302,7 @@ export const ShopifyOrders = () => {
             </div>
 
             <span style={{ fontSize: "12px", color: "#64748B" }}>
-              Showing {filteredOrders.length} of {ordersData.length} total store orders
+              Showing {filteredOrders.length} of {placedOrders.length} total store orders
             </span>
           </div>
 
@@ -370,7 +372,7 @@ export const ShopifyOrders = () => {
                           </span>
                         </td>
                         <td style={{ padding: "12px 16px", fontWeight: "700", color: "#0F172A", textAlign: "right" }}>
-                          {formatCurrencyINR(orderNet)}
+                          {formatCurrency(orderNet, storeCurrency)}
                         </td>
                       </tr>
                     );

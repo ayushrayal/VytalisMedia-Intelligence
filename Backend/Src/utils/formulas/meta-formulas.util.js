@@ -111,6 +111,24 @@ const calculateMetaFrequency = (inputs = {}) => {
 };
 
 /**
+ * Unique outbound CTR (Meta definition): people who performed an outbound click / people reached x 100.
+ * Both inputs must be period-level (de-duplicated) values for the same period; daily ratios must never be averaged.
+ * Required Inputs: unique_outbound_clicks, reach
+ */
+const calculateMetaUniqueOutboundCtr = (inputs = {}) => {
+  const clicks = parseNumericInput(inputs.unique_outbound_clicks ?? inputs["meta.unique_outbound_clicks"]);
+  const reach = parseNumericInput(inputs.reach ?? inputs["meta.reach"]);
+
+  if (clicks === null || reach === null) {
+    return { value: null, status: "invalid_input", reason: "Missing or non-numeric unique_outbound_clicks/reach input" };
+  }
+  if (reach <= 0) {
+    return { value: null, status: "unavailable", reason: "Unavailable because reach equals zero" };
+  }
+  return { value: (clicks / reach) * 100, status: clicks === 0 ? "zero" : "valid", reason: null };
+};
+
+/**
  * formula.meta.cpa
  * Mathematical Definition: Spend / Purchases
  * Required Inputs: spend, purchases
@@ -167,4 +185,5 @@ module.exports = {
   calculateMetaFrequency,
   calculateMetaCpa,
   calculateMetaRoas,
+  calculateMetaUniqueOutboundCtr,
 };

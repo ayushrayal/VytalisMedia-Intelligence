@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import { formatCurrencyINR } from "../../../utils/formatCurrency.js";
+import { formatCurrency } from "../../../utils/formatCurrency.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { TrendingUp, Layers } from "lucide-react";
 
-export const ShopifyProductTrendChart = ({ timeline = [] }) => {
+export const ShopifyProductTrendChart = ({ timeline = [], currency = null }) => {
   const [metricMode, setMetricMode] = useState("sales"); // "sales" | "quantity"
 
   if (!Array.isArray(timeline) || timeline.length === 0) {
@@ -73,7 +73,7 @@ export const ShopifyProductTrendChart = ({ timeline = [] }) => {
         {timeline.map((point, idx) => {
           const val = metricMode === "sales" ? point.sales : point.quantity;
           const heightPct = Math.max(8, (val / maxVal) * 100);
-          const formattedVal = metricMode === "sales" ? formatCurrencyINR(val) : formatNumber(val);
+          const formattedVal = metricMode === "sales" ? formatCurrency(val, currency || "INR") : formatNumber(val);
 
           return (
             <div

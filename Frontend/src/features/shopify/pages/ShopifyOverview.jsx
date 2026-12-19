@@ -16,7 +16,8 @@ import DateFilter from "../../meta/components/DateFilter.jsx";
 import ShopifyAccountSwitcher from "../components/ShopifyAccountSwitcher.jsx";
 import ShopifyLockedState from "../components/ShopifyLockedState.jsx";
 import ShopifyOverviewChart from "../components/ShopifyOverviewChart.jsx";
-import { formatCurrencyINR } from "../../../utils/formatCurrency.js";
+import { formatCurrency } from "../../../utils/formatCurrency.js";
+import { resolveShopifyCurrency } from "../utils/shopify-metrics.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { getErrorMessage } from "../../../utils/error.js";
 import {
@@ -75,6 +76,8 @@ export const ShopifyOverview = () => {
   const [productsData, setProductsData] = useState([]);
   const [customersData, setCustomersData] = useState([]);
   const [locationData, setLocationData] = useState([]);
+  // Store currency from the data (Phase 3 - P3.5); INR is only the display default when no currency is present.
+  const storeCurrency = resolveShopifyCurrency([...overviewData, ...ordersData]).currency;
   const [compareData, setCompareData] = useState(null);
 
   const [meta, setMeta] = useState(null);
@@ -230,8 +233,9 @@ export const ShopifyOverview = () => {
       customerMetrics,
       productMetrics,
       compareData,
+      currency: storeCurrency,
     });
-  }, [totals, orderBreakdown, customerMetrics, productMetrics, compareData]);
+  }, [totals, orderBreakdown, customerMetrics, productMetrics, compareData, storeCurrency]);
 
   // Subtitle Renderer for Period Comparison Badges
   const renderTrendBadge = (metricKey) => {
@@ -266,7 +270,7 @@ export const ShopifyOverview = () => {
       <MetricCard
         key="netSales"
         title="Net Sales"
-        value={formatCurrencyINR(totals.netSales)}
+        value={formatCurrency(totals.netSales, storeCurrency)}
         subtitle={renderTrendBadge("net_sales")}
         icon={RupeeIcon}
         accentColor="#0A84FF"
@@ -291,7 +295,7 @@ export const ShopifyOverview = () => {
       <MetricCard
         key="aov"
         title="Average Order Value"
-        value={formatCurrencyINR(totals.aov)}
+        value={formatCurrency(totals.aov, storeCurrency)}
         subtitle={renderTrendBadge("aov")}
         icon={Clock3}
         accentColor="#0A84FF"
@@ -301,7 +305,7 @@ export const ShopifyOverview = () => {
       <MetricCard
         key="grossSales"
         title="Gross Sales"
-        value={formatCurrencyINR(totals.grossSales)}
+        value={formatCurrency(totals.grossSales, storeCurrency)}
         subtitle={renderTrendBadge("gross_sales")}
         icon={TrendingUp}
         accentColor="#0F172A"
@@ -311,7 +315,7 @@ export const ShopifyOverview = () => {
       <MetricCard
         key="discounts"
         title="Total Discounts"
-        value={formatCurrencyINR(totals.discounts)}
+        value={formatCurrency(totals.discounts, storeCurrency)}
         subtitle={renderTrendBadge("discounts")}
         icon={Tag}
         accentColor="#8B5CF6"
@@ -336,7 +340,7 @@ export const ShopifyOverview = () => {
       <MetricCard
         key="prepaid"
         title="Prepaid Orders"
-        value={formatCurrencyINR(orderBreakdown.prepaidValue)}
+        value={formatCurrency(orderBreakdown.prepaidValue, storeCurrency)}
         subtitle={`${orderBreakdown.prepaidCount} orders (${orderBreakdown.prepaidPct}%)`}
         icon={CreditCard}
         accentColor="#16A34A"
@@ -346,7 +350,7 @@ export const ShopifyOverview = () => {
       <MetricCard
         key="cod"
         title="COD Orders"
-        value={formatCurrencyINR(orderBreakdown.codValue)}
+        value={formatCurrency(orderBreakdown.codValue, storeCurrency)}
         subtitle={
           orderBreakdown.codCancellationRate !== null
             ? `${orderBreakdown.codCount} orders (${orderBreakdown.codPct}%) • COD Cancel: ${orderBreakdown.codCancellationRate}%`
@@ -360,7 +364,7 @@ export const ShopifyOverview = () => {
       <MetricCard
         key="cancelled"
         title="Cancelled Orders"
-        value={formatCurrencyINR(orderBreakdown.cancelledValue)}
+        value={formatCurrency(orderBreakdown.cancelledValue, storeCurrency)}
         subtitle={`${orderBreakdown.cancelledCount} orders (${orderBreakdown.cancelledPct}% rate)`}
         icon={XCircle}
         accentColor="#DC2626"
@@ -508,7 +512,7 @@ export const ShopifyOverview = () => {
           </div>
 
           {/* Sales & Orders Trend Visualization Chart */}
-          <ShopifyOverviewChart overviewData={overviewData} />
+          <ShopifyOverviewChart overviewData={overviewData} currency={storeCurrency} />
 
           {/* Revenue Structure Callout Card */}
           <div
@@ -538,21 +542,21 @@ export const ShopifyOverview = () => {
               <div style={{ textAlign: "center" }}>
                 <span style={{ fontSize: "12px", color: "#64748B", fontWeight: "600" }}>Gross Sales</span>
                 <div style={{ fontSize: "18px", fontWeight: "700", color: "#0F172A", marginTop: "2px" }}>
-                  {formatCurrencyINR(totals.grossSales)}
+                  {formatCurrency(totals.grossSales, storeCurrency)}
                 </div>
               </div>
 
               <div style={{ textAlign: "center" }}>
                 <span style={{ fontSize: "12px", color: "#8B5CF6", fontWeight: "600" }}>Total Discounts</span>
                 <div style={{ fontSize: "18px", fontWeight: "700", color: "#8B5CF6", marginTop: "2px" }}>
-                  {formatCurrencyINR(totals.discounts)}
+                  {formatCurrency(totals.discounts, storeCurrency)}
                 </div>
               </div>
 
               <div style={{ textAlign: "center" }}>
                 <span style={{ fontSize: "12px", color: "#0A84FF", fontWeight: "600" }}>Net Sales (Canonical)</span>
                 <div style={{ fontSize: "18px", fontWeight: "700", color: "#0A84FF", marginTop: "2px" }}>
-                  {formatCurrencyINR(totals.netSales)}
+                  {formatCurrency(totals.netSales, storeCurrency)}
                 </div>
               </div>
             </div>
@@ -583,7 +587,7 @@ export const ShopifyOverview = () => {
                         </td>
                         <td style={{ padding: "10px", color: "#475569" }}>{p.quantity}</td>
                         <td style={{ padding: "10px", fontWeight: "700", color: "#0A84FF", textAlign: "right" }}>
-                          {formatCurrencyINR(p.value)}
+                          {formatCurrency(p.value, storeCurrency)}
                         </td>
                       </tr>
                     ))}
@@ -615,7 +619,7 @@ export const ShopifyOverview = () => {
                         <td style={{ padding: "10px", color: "#475569" }}>{l.province}</td>
                         <td style={{ padding: "10px", color: "#475569" }}>{l.quantity}</td>
                         <td style={{ padding: "10px", fontWeight: "700", color: "#16A34A", textAlign: "right" }}>
-                          {formatCurrencyINR(l.netSales)}
+                          {formatCurrency(l.netSales, storeCurrency)}
                         </td>
                       </tr>
                     ))}

@@ -1,19 +1,19 @@
 import React from "react";
-import { formatCurrencyINR } from "../../utils/formatCurrency.js";
+import { formatCurrency } from "../../utils/formatCurrency.js";
 import { formatNumber } from "../../utils/formatNumber.js";
 
-const formatMetricVal = (val, metricKey, formatType) => {
+const formatMetricVal = (val, metricKey, formatType, currency = null) => {
   if (val === null || val === undefined) return "—";
   const num = Number(val);
   if (isNaN(num)) return "—";
 
   if (formatType === "currency" || ["spend", "purchase_conversion_value", "cost_per_result", "cpc", "cpm", "gross_sales", "net_sales", "discounts", "prepaid_orders", "cod_orders", "cancelled_orders", "aov"].includes(metricKey)) {
-    return formatCurrencyINR(num);
+    return formatCurrency(num, currency || "INR");
   }
   if (formatType === "roas" || metricKey === "purchase_roas") {
     return `${num.toFixed(2)}x`;
   }
-  if (formatType === "percentage" || ["ctr", "cancellation_rate", "cod_share", "prepaid_share"].includes(metricKey)) {
+  if (formatType === "percentage" || ["ctr", "unique_outbound_ctr", "cancellation_rate", "cod_share", "prepaid_share"].includes(metricKey)) {
     return `${num.toFixed(1)}%`;
   }
   if (metricKey === "frequency") {
@@ -22,7 +22,7 @@ const formatMetricVal = (val, metricKey, formatType) => {
   return formatNumber(num);
 };
 
-export const CompareTable = ({ metrics = [] }) => {
+export const CompareTable = ({ metrics = [], currency = null }) => {
   if (!Array.isArray(metrics) || metrics.length === 0) return null;
 
   return (
@@ -62,8 +62,8 @@ export const CompareTable = ({ metrics = [] }) => {
           </thead>
           <tbody>
             {metrics.map((m, idx) => {
-              const valAStr = formatMetricVal(m.valueA, m.metricKey, m.formatType);
-              const valBStr = formatMetricVal(m.valueB, m.metricKey, m.formatType);
+              const valAStr = formatMetricVal(m.valueA, m.metricKey, m.formatType, currency);
+              const valBStr = formatMetricVal(m.valueB, m.metricKey, m.formatType, currency);
 
               // Raw numerical movement calculation (Period A vs Period B)
               let movement = "No Change";

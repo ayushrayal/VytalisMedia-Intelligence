@@ -20,6 +20,7 @@ const SHOPIFY_ENDPOINTS = {
       "order_quantity",
       "order_total_discounts",
       "order_total_price",
+      "order_currency",
     ],
   },
   orders: {
@@ -45,6 +46,10 @@ const SHOPIFY_ENDPOINTS = {
       "order_total_tax_amount",
       "order_quantity",
       "order_cancelled_at",
+      // Phase 3: refund rows (order_count 0) are not orders; store currency; payment gateway for COD/prepaid.
+      "order_count",
+      "order_currency",
+      "order_payment_gateways",
     ],
   },
   products: {
@@ -64,6 +69,7 @@ const SHOPIFY_ENDPOINTS = {
       "line_item__sku",
       "line_item__variant_available_for_sale",
       "sku",
+      "order_currency",
     ],
   },
   customers: {
@@ -78,6 +84,7 @@ const SHOPIFY_ENDPOINTS = {
       "customer_last_name",
       "customer_total_spent",
       "customer_orders_count",
+      "customer_currency",
     ],
   },
   location: {
@@ -94,6 +101,11 @@ const SHOPIFY_ENDPOINTS = {
       "order_shipping_address_city",
       "order_shipping_address_province",
       "order_shipping_address_zip",
+      "order_currency",
+      // Phase 3: refund rows are not orders; AOV = (gross sales - discounts) / orders, as on the Overview
+      "order_count",
+      "order_gross_sales",
+      "order_total_discounts",
     ],
   },
   inventory: {
@@ -110,6 +122,7 @@ const SHOPIFY_ENDPOINTS = {
       "line_item__product_price",
       "line_item__sku",
       "line_item__variant_available_for_sale",
+      "order_currency",
     ],
   },
   refunds: {
@@ -140,6 +153,7 @@ const SHOPIFY_ENDPOINTS = {
       "order_created_at",
       "order_customer_id",
       "order_net_sales",
+      "order_count",
     ],
   },
 };

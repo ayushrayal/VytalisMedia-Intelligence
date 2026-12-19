@@ -1,4 +1,22 @@
-import { formatCurrencyINR } from "../../../utils/formatCurrency.js";
+import { formatCurrency } from "../../../utils/formatCurrency.js";
+import { getReportingDateISO } from "../../../utils/date.js";
+import {
+  getShopifyRowOrderCount,
+  isShopifyRefundRow,
+  isShopifyOrderCancelled,
+  getShopifyOrderValue,
+  classifyShopifyPaymentType,
+  aggregateShopifyTotals,
+  aggregateShopifyOrderBreakdown,
+  resolveShopifyCurrency,
+  computeShopifyCustomerMetrics,
+  groupShopifyProductLineItems,
+} from "./shopify-metrics.js";
+
+// Store currency formatting (Phase 3 - P3.5): values are shown in the store currency found on the data. INR is only the
+// legacy display default when the data carries no currency (values are never converted).
+const formatStoreCurrency = (amount, currency) => formatCurrency(amount, currency || "INR");
+export { resolveShopifyCurrency };
 import { formatNumber } from "../../../utils/formatNumber.js";
 import {
   TrendingUp,
@@ -18,11 +36,9 @@ const RupeeIcon = ({ size = 18 }) => (
 );
 
 import {
-  calculateShopifyAov,
   calculateShopifyCancellationRate,
   calculateShopifyCodCancellationRate,
   calculateShopifyFulfillmentRate as formulaFulfillmentRate,
-  calculateRepeatPurchaseRate,
   calculateShareOfSales,
 } from "../../../config/formulaRegistry.js";
 
@@ -32,103 +48,65 @@ import {
  */
 export const calculateShopifyTotals = (dataRows = []) => {
   if (!Array.isArray(dataRows) || dataRows.length === 0) {
-    return { grossSales: 0, netSales: 0, orders: 0, quantity: 0, discounts: 0, tax: 0, aov: 0 };
+    return { grossSales: 0, netSales: 0, orders: 0, quantity: 0, discounts: 0, tax: 0, aov: null };
   }
 
-  const totals = dataRows.reduce(
-    (acc, row) => {
-      const gross = Number(row.order_gross_sales || row.gross_sales || 0);
-      const net = Number(row.order_net_sales !== undefined && row.order_net_sales !== null ? row.order_net_sales : (row.net_sales !== undefined && row.net_sales !== null ? row.net_sales : row.order_total_price || 0));
-      const count = Number(row.order_count || row.order_total_count || 1);
-
-      acc.grossSales += gross;
-      acc.netSales += net;
-      acc.orders += count;
-      acc.quantity += Number(row.order_quantity || 0);
-      acc.discounts += Number(row.order_total_discounts || 0);
-      acc.tax += Number(row.order_total_tax_amount || 0);
-      return acc;
-    },
-    { grossSales: 0, netSales: 0, orders: 0, quantity: 0, discounts: 0, tax: 0 }
-  );
-
-  // For orders array where each element is a single order row
-  const actualOrdersCount = dataRows[0]?.order_count !== undefined ? totals.orders : dataRows.length;
-  const aovRes = calculateShopifyAov({ net_sales: totals.netSales, orders_count: actualOrdersCount });
-  const aov = aovRes.value !== null ? aovRes.value : 0;
+  // Canonical rules (shopify-metrics.js): orders = sum of order_count (refund rows add 0, previously counted as 1);
+  // net sales include returns; AOV = (gross sales - discounts) / orders (Shopify's definition).
+  const canonical = aggregateShopifyTotals(dataRows);
+  let quantity = 0;
+  let tax = 0;
+  for (const row of dataRows) {
+    if (!row || isShopifyRefundRow(row)) continue;
+    quantity += Number(row.order_quantity || 0);
+    tax += Number(row.order_total_tax_amount || 0);
+  }
 
   return {
-    ...totals,
-    orders: actualOrdersCount,
-    aov,
+    grossSales: canonical.grossSales,
+    netSales: canonical.netSales,
+    discounts: canonical.discounts,
+    orders: canonical.orders,
+    quantity,
+    tax,
+    aov: canonical.aov,
   };
 };
 
 /**
  * Calculates Order Breakdown (Prepaid, COD, Cancelled, and COD Cancellation Rate).
  */
+// eslint-disable-next-line no-unused-vars
 export const calculateShopifyOrderBreakdown = (ordersData = [], totalOrdersCount = 0) => {
-  let prepaidCount = 0;
-  let prepaidValue = 0;
-  let codCount = 0;
-  let codValue = 0;
-  let cancelledCount = 0;
-  let cancelledValue = 0;
-  let codCancelledCount = 0;
+  // Canonical classification (shopify-metrics.js). Shares use the classified orders as denominator, so
+  // prepaid + COD + cancelled + unclassified = 100%. A cancelled order is counted once, as cancelled.
+  const b = aggregateShopifyOrderBreakdown(ordersData);
+  const denominator = b.orders;
 
-  const countDenominator = totalOrdersCount || ordersData.length || 0;
-
-  (ordersData || []).forEach((order) => {
-    const finStatus = (order.order_financial_status || "").toUpperCase();
-    const orderNet = Number(order.order_net_sales !== undefined && order.order_net_sales !== null ? order.order_net_sales : order.order_total_price || 0);
-
-    const isCancelled =
-      (order.order_cancelled_at !== null && order.order_cancelled_at !== undefined && String(order.order_cancelled_at).trim() !== "") ||
-      finStatus === "VOIDED" ||
-      finStatus === "CANCELLED";
-
-    const isCOD = finStatus === "PENDING" || order.order_unpaid === true;
-    const isPrepaid = finStatus === "PAID" || order.order_fully_paid === true;
-
-    if (isCancelled) {
-      cancelledCount += 1;
-      cancelledValue += Math.abs(orderNet);
-      if (isCOD) {
-        codCancelledCount += 1;
-      }
-    }
-
-    if (isPrepaid) {
-      prepaidCount += 1;
-      prepaidValue += orderNet;
-    } else if (isCOD) {
-      codCount += 1;
-      codValue += orderNet;
-    }
+  const cancelRes = calculateShopifyCancellationRate({ cancelled_orders: b.cancelledCount, orders_count: denominator });
+  const prepaidShareRes = calculateShareOfSales({ entity_sales: b.prepaidCount, total_sales: denominator });
+  const codShareRes = calculateShareOfSales({ entity_sales: b.codCount, total_sales: denominator });
+  // COD cancellation rate = cancelled COD orders / all COD orders (including the cancelled ones)
+  const codCancelRes = calculateShopifyCodCancellationRate({
+    cod_cancelled_orders: b.codCancelledCount,
+    cod_orders: b.codOrdersIncludingCancelled,
   });
 
-  const cancelRes = calculateShopifyCancellationRate({ cancelled_orders: cancelledCount, orders_count: countDenominator });
-  const prepaidShareRes = calculateShareOfSales({ entity_sales: prepaidCount, total_sales: countDenominator });
-  const codShareRes = calculateShareOfSales({ entity_sales: codCount, total_sales: countDenominator });
-  const codCancelRes = calculateShopifyCodCancellationRate({ cod_cancelled_orders: codCancelledCount, cod_orders: codCount });
-
-  const cancelledPct = cancelRes.value !== null ? cancelRes.value.toFixed(1) : "0.0";
-  const prepaidPct = prepaidShareRes.value !== null ? prepaidShareRes.value.toFixed(1) : "0.0";
-  const codPct = codShareRes.value !== null ? codShareRes.value.toFixed(1) : "0.0";
-  const codCancellationRate = codCancelRes.value !== null ? codCancelRes.value.toFixed(1) : null;
-
   return {
-    prepaidCount,
-    prepaidValue,
-    prepaidPct,
-    codCount,
-    codValue,
-    codPct,
-    cancelledCount,
-    cancelledValue,
-    cancelledPct,
-    codCancelledCount,
-    codCancellationRate,
+    prepaidCount: b.prepaidCount,
+    prepaidValue: b.prepaidValue,
+    prepaidPct: prepaidShareRes.value !== null ? prepaidShareRes.value.toFixed(1) : "0.0",
+    codCount: b.codCount,
+    codValue: b.codValue,
+    codPct: codShareRes.value !== null ? codShareRes.value.toFixed(1) : "0.0",
+    cancelledCount: b.cancelledCount,
+    cancelledValue: b.cancelledValue,
+    cancelledPct: cancelRes.value !== null ? cancelRes.value.toFixed(1) : "0.0",
+    codCancelledCount: b.codCancelledCount,
+    codCancellationRate: codCancelRes.value !== null ? codCancelRes.value.toFixed(1) : null,
+    unclassifiedCount: b.unclassifiedCount,
+    unclassifiedValue: b.unclassifiedValue,
+    classifiedOrders: b.orders,
   };
 };
 
@@ -145,11 +123,8 @@ export const calculateShopifyFulfillmentRate = (ordersData = []) => {
   let fulfilledCount = 0;
 
   ordersData.forEach((order) => {
-    const finStatus = (order.order_financial_status || "").toUpperCase();
-    const isCancelled =
-      (order.order_cancelled_at !== null && order.order_cancelled_at !== undefined && String(order.order_cancelled_at).trim() !== "") ||
-      finStatus === "VOIDED" ||
-      finStatus === "CANCELLED";
+    if (!order || isShopifyRefundRow(order)) return; // refund rows are not orders
+    const isCancelled = isShopifyOrderCancelled(order);
 
     if (!isCancelled) {
       nonCancelledCount += 1;
@@ -174,52 +149,21 @@ export const calculateShopifyFulfillmentRate = (ordersData = []) => {
  * - High-Value Customers threshold: top 10% by total spent ranking positive spend customers
  */
 export const calculateShopifyCustomerMetrics = (customersData = []) => {
-  if (!Array.isArray(customersData) || customersData.length === 0) {
-    return {
-      totalCustomers: 0,
-      singleOrderCustomers: 0,
-      repeatCustomers: 0,
-      repeatPurchaseRate: null,
-      returningRevenue: 0,
-      highValueThreshold: 0,
-      highValueCount: 0,
-    };
-  }
+  // customer_orders_count / customer_total_spent are LIFETIME values (shopify-metrics.js). A customer with 0 orders is
+  // no longer counted as a single-order customer; "returningRevenue" is the lifetime spend of repeat customers.
+  const m = computeShopifyCustomerMetrics(customersData);
 
-  let singleCount = 0;
-  let repeatCount = 0;
-  let returningRev = 0;
-
-  const validCustomers = customersData.map((c) => {
-    const ordersCount = Number(c.customer_orders_count || 1);
-    const totalSpent = Number(c.customer_total_spent || 0);
-    return { ...c, ordersCount, totalSpent };
-  });
-
-  validCustomers.forEach((c) => {
-    if (c.ordersCount === 1) {
-      singleCount += 1;
-    } else if (c.ordersCount >= 2) {
-      repeatCount += 1;
-      returningRev += c.totalSpent;
-    }
-  });
-
-  const totalCustomers = validCustomers.length;
-  const repeatRateRes = calculateRepeatPurchaseRate({ repeat_customers: repeatCount, total_customers: totalCustomers });
-  const repeatPurchaseRate = repeatRateRes.value !== null ? Number(repeatRateRes.value.toFixed(1)) : null;
-
-  // High-Value Threshold: Top 10% of positive spend customers sorted by Total Spent
-  const positiveSpendCustomers = validCustomers.filter((c) => c.totalSpent > 0).sort((a, b) => b.totalSpent - a.totalSpent);
+  // High-Value Threshold: Top 10% of positive-spend customers by lifetime total spent
+  const positiveSpendCustomers = m.customers.filter((c) => c.totalSpent > 0).sort((a, b) => b.totalSpent - a.totalSpent);
   const highValueCount = positiveSpendCustomers.length > 0 ? Math.max(1, Math.ceil(positiveSpendCustomers.length * 0.10)) : 0;
   const highValueThreshold = highValueCount > 0 ? positiveSpendCustomers[highValueCount - 1]?.totalSpent || 0 : 0;
 
   return {
-    totalCustomers,
-    singleOrderCustomers: singleCount,
-    repeatCustomers: repeatCount,
-    repeatPurchaseRate,
-    returningRevenue: returningRev,
+    totalCustomers: m.totalCustomers,
+    singleOrderCustomers: m.singleOrderCustomers,
+    repeatCustomers: m.repeatCustomers,
+    repeatPurchaseRate: m.repeatPurchaseRate,
+    returningRevenue: m.repeatLifetimeRevenue,
     highValueThreshold,
     highValueCount,
   };
@@ -246,39 +190,22 @@ export const calculateShopifyProductMetrics = (productsData = []) => {
     };
   }
 
-  const map = {};
+  // Grouped by product id (different products with the same title stay separate); orderCount = distinct orders.
+  const rawList = groupShopifyProductLineItems(productsData);
   let totalQty = 0;
   let totalValue = 0;
   const orderIdSet = new Set();
-
   productsData.forEach((p) => {
-    const name = p.line_item__name || p.line_item__title || "Product";
-    const qty = Number(p.line_item__quantity || 1);
-    const price = Number(p.line_item__price || p.line_item__product_price || 0);
-    const rowVal = price * qty;
-
-    totalQty += qty;
-    totalValue += rowVal;
-
-    if (p.order_id !== null && p.order_id !== undefined && String(p.order_id).trim() !== "") {
+    if (p && p.order_id !== null && p.order_id !== undefined && String(p.order_id).trim() !== "") {
       orderIdSet.add(String(p.order_id).trim());
     }
-
-    if (!map[name]) {
-      map[name] = {
-        name,
-        orderCount: 0,
-        quantity: 0,
-        value: 0,
-      };
-    }
-    map[name].orderCount += 1;
-    map[name].quantity += qty;
-    map[name].value += rowVal;
+  });
+  rawList.forEach((p) => {
+    totalQty += p.quantity;
+    totalValue += p.value;
   });
 
   const totalDistinctOrders = orderIdSet.size;
-  const rawList = Object.values(map);
   const maxSales = Math.max(0, ...rawList.map((p) => p.value));
   const maxQty = Math.max(0, ...rawList.map((p) => p.quantity));
 
@@ -338,12 +265,12 @@ export const calculateShopifyProductTrends = (productsData = [], compareProducts
   const compareMap = {};
   if (compareMetrics) {
     compareMetrics.list.forEach((p) => {
-      compareMap[p.name] = p.value;
+      compareMap[p.key || p.name] = p.value;
     });
   }
 
   const enrichedList = currentMetrics.list.map((p) => {
-    const prevValue = compareMap[p.name] || 0;
+    const prevValue = compareMap[p.key || p.name] || 0;
     let growthPct = null;
     let growthStatus = "no_prev";
 
@@ -391,8 +318,9 @@ export const calculateShopifyProductTrends = (productsData = [], compareProducts
   // Daily Trend Timeline
   const dailyMap = {};
   (productsData || []).forEach((row) => {
-    const dateStr = row.order_created_at
-      ? new Date(row.order_created_at).toISOString().split("T")[0]
+    // Calendar day in the reporting timezone (previously the UTC date, which shifted IST evening orders by a day)
+    const dateStr = row.order_created_at && !Number.isNaN(new Date(row.order_created_at).getTime())
+      ? getReportingDateISO(new Date(row.order_created_at))
       : "Unknown";
     const qty = Number(row.line_item__quantity || 1);
     const price = Number(row.line_item__price || row.line_item__product_price || 0);
@@ -442,9 +370,16 @@ export const calculateShopifyLocationMetrics = (locationData = []) => {
   const cityMap = {};
   const provinceMap = {};
 
+  let totalOrdersCount = 0;
+  let totalOrderValue = 0;
   locationData.forEach((l) => {
     const sales = Number(l.order_net_sales !== undefined && l.order_net_sales !== null ? l.order_net_sales : l.order_total_price || 0);
     totalNetSales += sales;
+    // Refund rows (order_count 0) change net sales but are not orders (Phase 3 - P3.3)
+    const orderCount = getShopifyRowOrderCount(l);
+    const orderValue = orderCount > 0 ? getShopifyOrderValue(l) : 0;
+    totalOrdersCount += orderCount;
+    totalOrderValue += orderValue;
 
     const city = (l.order_shipping_address_city || "Unknown City").trim();
     const province = (l.order_shipping_address_province || "—").trim();
@@ -454,34 +389,37 @@ export const calculateShopifyLocationMetrics = (locationData = []) => {
     // City grouping
     const cityKey = `${city}_${province}`;
     if (!cityMap[cityKey]) {
-      cityMap[cityKey] = { city, province, orderCount: 0, quantity: 0, netSales: 0 };
+      cityMap[cityKey] = { city, province, orderCount: 0, quantity: 0, netSales: 0, orderValue: 0 };
     }
-    cityMap[cityKey].orderCount += 1;
-    cityMap[cityKey].quantity += Number(l.order_quantity || 1);
+    cityMap[cityKey].orderCount += orderCount;
+    cityMap[cityKey].quantity += orderCount > 0 ? Number(l.order_quantity || 1) : 0;
     cityMap[cityKey].netSales += sales;
+    cityMap[cityKey].orderValue += orderValue;
 
     // Province/State grouping
     if (!provinceMap[province]) {
-      provinceMap[province] = { province, orderCount: 0, quantity: 0, netSales: 0 };
+      provinceMap[province] = { province, orderCount: 0, quantity: 0, netSales: 0, orderValue: 0 };
     }
-    provinceMap[province].orderCount += 1;
-    provinceMap[province].quantity += Number(l.order_quantity || 1);
+    provinceMap[province].orderCount += orderCount;
+    provinceMap[province].quantity += orderCount > 0 ? Number(l.order_quantity || 1) : 0;
     provinceMap[province].netSales += sales;
+    provinceMap[province].orderValue += orderValue;
   });
 
-  const totalOrders = locationData.length;
-  const locationAov = totalOrders > 0 ? totalNetSales / totalOrders : 0;
+  const totalOrders = totalOrdersCount;
+  // AOV uses the same definition as the Shopify Overview: (gross sales - discounts) / orders
+  const locationAov = totalOrders > 0 ? totalOrderValue / totalOrders : 0;
 
   const cityList = Object.values(cityMap).map((c) => ({
     ...c,
     shareOfSales: totalNetSales > 0 ? Number(((c.netSales / totalNetSales) * 100).toFixed(1)) : 0,
-    aov: c.orderCount > 0 ? c.netSales / c.orderCount : 0,
+    aov: c.orderCount > 0 ? c.orderValue / c.orderCount : 0,
   })).sort((a, b) => b.netSales - a.netSales);
 
   const provinceList = Object.values(provinceMap).map((p) => ({
     ...p,
     shareOfSales: totalNetSales > 0 ? Number(((p.netSales / totalNetSales) * 100).toFixed(1)) : 0,
-    aov: p.orderCount > 0 ? p.netSales / p.orderCount : 0,
+    aov: p.orderCount > 0 ? p.orderValue / p.orderCount : 0,
   })).sort((a, b) => b.netSales - a.netSales);
 
   return {
@@ -498,6 +436,7 @@ export const calculateShopifyLocationMetrics = (locationData = []) => {
  * Generates Deterministic Vytalis Business Insights based strictly on actual data.
  */
 export const generateShopifyBusinessInsights = ({
+  currency = null,
   totals = {},
   breakdown = {},
   customerMetrics = {},
@@ -554,7 +493,7 @@ export const generateShopifyBusinessInsights = ({
         id: "top_product_concentration",
         type: "opportunity",
         title: "Product Sales Concentration",
-        description: `"${topProd.name}" contributes ${topProd.shareOfSales}% of total product sales (${formatCurrencyINR(topProd.value)}).`,
+        description: `"${topProd.name}" contributes ${topProd.shareOfSales}% of total product sales (${formatStoreCurrency(topProd.value, currency)}).`,
       });
     }
   }
@@ -565,7 +504,7 @@ export const generateShopifyBusinessInsights = ({
       id: "repeat_purchase_positive",
       type: "positive",
       title: "Strong Repeat Customer Retention",
-      description: `Repeat purchase rate is ${customerMetrics.repeatPurchaseRate}%, generating ${formatCurrencyINR(customerMetrics.returningRevenue)} in returning customer revenue.`,
+      description: `Repeat purchase rate is ${customerMetrics.repeatPurchaseRate}%, repeat customers account for ${formatStoreCurrency(customerMetrics.returningRevenue, currency)} in lifetime revenue.`,
     });
   }
 
@@ -590,7 +529,7 @@ export const generateShopifyBusinessInsights = ({
         id: "aov_period_shift",
         type: isUp ? "positive" : "opportunity",
         title: isUp ? "AOV Growth" : "AOV Contraction",
-        description: `Average Order Value shifted by ${isUp ? "+" : ""}${aovComp.percentageChange}% vs previous period (now ${formatCurrencyINR(aovComp.valueA)}).`,
+        description: `Average Order Value shifted by ${isUp ? "+" : ""}${aovComp.percentageChange}% vs previous period (now ${formatStoreCurrency(aovComp.valueA, currency)}).`,
       });
     }
   }
@@ -613,9 +552,11 @@ export const generateShopifyBusinessInsights = ({
  */
 export const calculateShopifyMetrics = ({ overviewData = [], ordersData = [], customersData = [] } = {}) => {
   const totals = calculateShopifyTotals(overviewData.length > 0 ? overviewData : ordersData);
-  const totalOrders = totals.orders || ordersData.length || 0;
+  const totalOrders = totals.orders;
   const breakdown = calculateShopifyOrderBreakdown(ordersData, totalOrders);
   const customerMetrics = calculateShopifyCustomerMetrics(customersData);
+  const { currency, mixed: mixedCurrency } = resolveShopifyCurrency([...overviewData, ...ordersData]);
+  const money = (v) => formatStoreCurrency(v, currency);
 
   const hasOverviewData = Array.isArray(overviewData) && overviewData.length > 0;
   const hasOrdersData = Array.isArray(ordersData) && ordersData.length > 0;
@@ -628,12 +569,14 @@ export const calculateShopifyMetrics = ({ overviewData = [], ordersData = [], cu
     breakdown,
     customerMetrics,
     uniqueCustomers: customerMetrics.totalCustomers,
+    currency,
+    mixedCurrency,
     metricsMap: {
       grossSales: {
         id: "grossSales",
         title: "Gross Sales",
         label: "Gross Sales",
-        value: hasAnyData ? formatCurrencyINR(totals.grossSales) : "—",
+        value: hasAnyData ? money(totals.grossSales) : "—",
         rawValue: totals.grossSales,
         icon: TrendingUp,
         accentColor: "#0F172A",
@@ -642,7 +585,7 @@ export const calculateShopifyMetrics = ({ overviewData = [], ordersData = [], cu
         id: "netSales",
         title: "Net Sales",
         label: "Net Sales",
-        value: hasAnyData ? formatCurrencyINR(totals.netSales) : "—",
+        value: hasAnyData ? money(totals.netSales) : "—",
         rawValue: totals.netSales,
         icon: RupeeIcon,
         accentColor: "#0A84FF",
@@ -660,7 +603,7 @@ export const calculateShopifyMetrics = ({ overviewData = [], ordersData = [], cu
         id: "discounts",
         title: "Total Discounts",
         label: "Total Discounts",
-        value: hasAnyData ? formatCurrencyINR(totals.discounts) : "—",
+        value: hasAnyData ? money(totals.discounts) : "—",
         rawValue: totals.discounts,
         icon: Tag,
         accentColor: "#F59E0B",
@@ -678,7 +621,7 @@ export const calculateShopifyMetrics = ({ overviewData = [], ordersData = [], cu
         id: "prepaid",
         title: "Prepaid Orders",
         label: "Prepaid Orders",
-        value: hasAnyData ? formatCurrencyINR(breakdown.prepaidValue) : "—",
+        value: hasAnyData ? money(breakdown.prepaidValue) : "—",
         subtitle: hasAnyData ? `${breakdown.prepaidCount} orders (${breakdown.prepaidPct}%)` : undefined,
         rawValue: breakdown.prepaidValue,
         icon: CreditCard,
@@ -688,7 +631,7 @@ export const calculateShopifyMetrics = ({ overviewData = [], ordersData = [], cu
         id: "cod",
         title: "COD Orders",
         label: "COD Orders",
-        value: hasAnyData ? formatCurrencyINR(breakdown.codValue) : "—",
+        value: hasAnyData ? money(breakdown.codValue) : "—",
         subtitle: hasAnyData
           ? breakdown.codCancellationRate !== null
             ? `${breakdown.codCount} orders (${breakdown.codPct}%) • COD Cancel: ${breakdown.codCancellationRate}%`
@@ -702,7 +645,7 @@ export const calculateShopifyMetrics = ({ overviewData = [], ordersData = [], cu
         id: "cancelled",
         title: "Cancelled Orders",
         label: "Cancelled Orders",
-        value: hasAnyData ? formatCurrencyINR(breakdown.cancelledValue) : "—",
+        value: hasAnyData ? money(breakdown.cancelledValue) : "—",
         subtitle: hasAnyData ? `${breakdown.cancelledCount} orders (${breakdown.cancelledPct}% rate)` : undefined,
         rawValue: breakdown.cancelledValue,
         icon: XCircle,
@@ -712,8 +655,8 @@ export const calculateShopifyMetrics = ({ overviewData = [], ordersData = [], cu
         id: "aov",
         title: "Average Order Value",
         label: "Average Order Value",
-        value: hasAnyData && totals.aov !== null ? formatCurrencyINR(totals.aov) : "—",
-        rawValue: totals.aov || 0,
+        value: hasAnyData && totals.aov !== null ? money(totals.aov) : "—",
+        rawValue: totals.aov,
         icon: Clock3,
         accentColor: "#0A84FF",
       },
@@ -896,20 +839,11 @@ export const calculatePaymentAnalysis = (ordersData = []) => {
   let unclassifiedCancelledCount = 0;
   let unclassifiedCancelledRevenue = 0;
 
-  ordersData.forEach((order) => {
-    const finStatus = (order.order_financial_status || "").toUpperCase();
-    const orderNet = Number(
-      order.order_net_sales !== undefined && order.order_net_sales !== null
-        ? order.order_net_sales
-        : order.order_total_price || 0
-    );
-
-    const isCancelled =
-      (order.order_cancelled_at !== null &&
-        order.order_cancelled_at !== undefined &&
-        String(order.order_cancelled_at).trim() !== "") ||
-      finStatus === "VOIDED" ||
-      finStatus === "CANCELLED";
+  const placedOrders = ordersData.filter((order) => order && !isShopifyRefundRow(order));
+  placedOrders.forEach((order) => {
+    // Same order value, cancellation and payment-type rules as the order breakdown cards (shopify-metrics.js)
+    const orderNet = getShopifyOrderValue(order);
+    const isCancelled = isShopifyOrderCancelled(order);
 
     if (isCancelled) {
       totalCancelledCount += 1;
@@ -917,30 +851,9 @@ export const calculatePaymentAnalysis = (ordersData = []) => {
     }
 
     // Determine Payment Classification
-    let paymentType = "UNCLASSIFIED";
-
-    // 1. Explicit gateway / payment method field if provided
-    const gateway = (order.gateway || order.payment_gateway_names || order.payment_method || "").toLowerCase();
-    if (gateway.includes("cod") || gateway.includes("cash")) {
-      paymentType = "COD";
-    } else if (
-      gateway.includes("razorpay") ||
-      gateway.includes("stripe") ||
-      gateway.includes("prepaid") ||
-      gateway.includes("card") ||
-      gateway.includes("upi") ||
-      gateway.includes("netbanking")
-    ) {
-      paymentType = "PREPAID";
-    } else {
-      // 2. Financial status for non-cancelled orders
-      // Note: VOIDED/Cancelled orders lose financial status; if unclassified by gateway, they fall under UNCLASSIFIED
-      if (finStatus === "PAID" && !isCancelled) {
-        paymentType = "PREPAID";
-      } else if (finStatus === "PENDING" && !isCancelled) {
-        paymentType = "COD";
-      }
-    }
+    // Gateway first (Cash on Delivery / COD vs other gateways), then the financial-status fallback. The previous
+    // inline rule matched any gateway containing "cash" (e.g. Cashfree, an online gateway) as COD.
+    const paymentType = classifyShopifyPaymentType(order);
 
     if (paymentType === "PREPAID") {
       prepaidCount += 1;
@@ -963,7 +876,7 @@ export const calculatePaymentAnalysis = (ordersData = []) => {
     }
   });
 
-  const totalStoreOrders = ordersData.length;
+  const totalStoreOrders = placedOrders.length;
   const overallCancellationRate = totalStoreOrders > 0
     ? Number(((totalCancelledCount / totalStoreOrders) * 100).toFixed(1))
     : 0;
@@ -1000,7 +913,7 @@ export const calculatePaymentAnalysis = (ordersData = []) => {
       id: "insight-unclassified-notice",
       type: "warning",
       title: "Unclassified Cancelled Orders Notice",
-      description: `Payment method classification is unavailable for ${unclassifiedCount} orders (${unclassifiedCancelledCount} cancelled, accounting for ${formatCurrencyINR(unclassifiedCancelledRevenue)}). These orders are grouped under Unclassified Payments to maintain exact mathematical reconciliation.`,
+      description: `Payment method classification is unavailable for ${unclassifiedCount} orders (${unclassifiedCancelledCount} cancelled, accounting for ${formatStoreCurrency(unclassifiedCancelledRevenue, resolveShopifyCurrency(ordersData).currency)}). These orders are grouped under Unclassified Payments to maintain exact mathematical reconciliation.`,
     });
   }
 

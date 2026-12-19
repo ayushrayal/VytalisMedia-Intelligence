@@ -14,7 +14,7 @@ const facebookAdapter = require("../adapters/facebook.adapter");
 const { normalizeDateParams } = require("../utils/date-normalizer.util");
 const { META_ENDPOINTS } = require("../config/meta-endpoints.config");
 const { executeFormula } = require("../config/formula-registry.config");
-const { canonicalRangeKey, buildAnalyticsCacheKey, isRollingDayPreset, getOrFetch } = require("../utils/analytics-cache.util");
+const { canonicalRangeKey, buildAnalyticsCacheKey, getOrFetch } = require("../utils/analytics-cache.util");
 
 const { getEffectiveIntegrationContext } = require("../utils/integration-context.util");
 
@@ -92,6 +92,38 @@ const getAccountDataset = (ctx, endpoint) => {
 };
 
 /**
+ * Period-level (de-duplicated) reach, frequency and unique outbound metrics for the whole range (Phase 3 - P3.1),
+ * cached next to the daily overview rows with the same TTL.
+ */
+const getOverviewPeriodTotals = (ctx) => {
+  const { datePreset, dateFrom, dateTo } = ctx.range;
+  return getOrFetch({
+    key: cacheKeyFor(ctx, "overview_totals"),
+    baseTtl: META_ENDPOINTS.overview.baseTtl || 300,
+    fetcher: () =>
+      facebookAdapter.fetchOverviewPeriodTotals({ activeMetaAccount: ctx.activeMetaAccount, datePreset, dateFrom, dateTo }),
+  });
+};
+
+/**
+ * Overview = daily rows (data, unchanged contract) + `meta.periodTotals` (reach, frequency, unique outbound CTR for
+ * the whole period). If only the period totals fail, the rows are still returned with periodTotals null
+ * (partial-failure behaviour); the browser then shows those metrics as unavailable instead of summing days.
+ */
+const getOverviewWithTotals = async (ctx) => {
+  const [rowsRes, totalsRes] = await Promise.allSettled([getAccountDataset(ctx, "overview"), getOverviewPeriodTotals(ctx)]);
+  if (rowsRes.status === "rejected") throw rowsRes.reason;
+  const meta = { ...rowsRes.value.meta };
+  if (totalsRes.status === "fulfilled") {
+    meta.periodTotals = totalsRes.value.data || null;
+  } else {
+    meta.periodTotals = null;
+    meta.periodTotalsError = "Period-level reach and frequency are temporarily unavailable.";
+  }
+  return { data: rowsRes.value.data, meta };
+};
+
+/**
  * Fetches Meta analytics data for a specific endpoint with Redis caching.
  *
  * @param {Object} options
@@ -107,6 +139,7 @@ const getAnalyticsData = async ({ user, endpoint, query = {} }) => {
     throw error;
   }
   const ctx = await resolveMetaRequest(user, query);
+  if (endpoint === "overview") return getOverviewWithTotals(ctx);
   return getAccountDataset(ctx, endpoint);
 };
 
@@ -171,36 +204,9 @@ const getCampaignDetails = async ({ user, campaignId, query = {} }) => {
 const getMetaComparison = async ({ user, query = {} }) => {
   const compareCalc = require("../utils/compare-calculator.util");
 
-  let pAFrom = query.dateFrom1 || query.date_from1 || query.dateFromA;
-  let pATo = query.dateTo1 || query.date_to1 || query.dateToA;
-  let pBFrom = query.dateFrom2 || query.date_from2 || query.dateFromB;
-  let pBTo = query.dateTo2 || query.date_to2 || query.dateToB;
-  let periodAPreset = null;
-
-  // Handle Preset mode
-  if ((query.datePreset || query.preset) && (!pAFrom || !pATo || !pBFrom || !pBTo)) {
-    const preset = query.datePreset || query.preset;
-    const presetRanges = compareCalc.buildPresetDateRanges(preset);
-    pAFrom = presetRanges.dateFrom1;
-    pATo = presetRanges.dateTo1;
-    pBFrom = presetRanges.dateFrom2;
-    pBTo = presetRanges.dateTo2;
-    if (isRollingDayPreset(preset) && compareCalc.SUPPORTED_ROLLING_PRESETS.includes(preset)) {
-      periodAPreset = preset;
-    }
-  }
-
-  // 1. Normalize date order for each period
-  const normA = compareCalc.normalizeDateOrder(pAFrom, pATo);
-  const normB = compareCalc.normalizeDateOrder(pBFrom, pBTo);
-
-  pAFrom = normA.dateFrom;
-  pATo = normA.dateTo;
-  pBFrom = normB.dateFrom;
-  pBTo = normB.dateTo;
-
-  // 2. Authoritatively validate equal calendar day counts
-  compareCalc.validateEqualPeriodLengths(pAFrom, pATo, pBFrom, pBTo);
+  // 1-2. Period A / Period B (explicit periods, a preset, or a single range compared with the equal-length period
+  //      before it), on calendar dates in the reporting timezone (Phase 3 - P3.4). Validated equal length.
+  const { pAFrom, pATo, pBFrom, pBTo, periodAPreset } = compareCalc.resolveComparisonPeriods(query);
 
   // 3. Fetch Period A and Period B overview data concurrently (organisation context preserved)
   const periodAQuery = periodAPreset
@@ -214,17 +220,12 @@ const getMetaComparison = async ({ user, query = {} }) => {
   const rowsA = Array.isArray(resA?.data) ? resA.data : [];
   const rowsB = Array.isArray(resB?.data) ? resB.data : [];
 
-  // Helper to aggregate Meta overview rows using exact same overview rules
-  const aggregateMetaRows = (rows) => {
-    let rawUniqueCtr = null;
-    let rawCpm = null;
-    let currency = "INR";
-
-    // Reach across overlapping breakdown rows is non-additive and cannot be summed or Math.max'd.
-    // If a single row exists, use its reach; if multiple breakdown rows exist, reach is set to null (unavailable).
-    const singleRowReach = rows.length === 1 && rows[0].reach !== undefined && rows[0].reach !== null
-      ? Number(rows[0].reach)
-      : null;
+  // Aggregates one period with the same rules as the Meta Overview (Phase 3 - P3.1):
+  // additive metrics are summed over the daily rows; ratios are computed from those sums (CPM = spend / impressions
+  // x 1000, never the last day's CPM); reach, frequency and unique outbound CTR come from the period-level totals
+  // (people cannot be added up across days).
+  const aggregateMetaRows = (rows, periodTotals) => {
+    let currency = periodTotals?.currency || null;
 
     const sums = rows.reduce(
       (acc, row) => {
@@ -235,27 +236,26 @@ const getMetaComparison = async ({ user, query = {} }) => {
         acc.purchaseValue += Number(row.purchase_conversion_value ?? row.action_values_omni_purchase ?? 0);
         acc.addToCart += Number(row.actions_add_to_cart ?? row.add_to_cart ?? 0);
         acc.checkoutInitiated += Number(row.actions_initiate_checkout ?? row.initiate_checkout ?? 0);
-
-        if (row.unique_outbound_clicks_ctr_outbound_click !== undefined && row.unique_outbound_clicks_ctr_outbound_click !== null) {
-          rawUniqueCtr = Number(row.unique_outbound_clicks_ctr_outbound_click);
-        }
-        if (row.cpm !== undefined && row.cpm !== null) {
-          rawCpm = Number(row.cpm);
-        }
-
-        if (row.currency) currency = row.currency;
+        if (!currency && row.currency) currency = row.currency;
         return acc;
       },
       { spend: 0, impressions: 0, clicks: 0, purchases: 0, purchaseValue: 0, addToCart: 0, checkoutInitiated: 0 }
     );
 
-    const effectiveReach = singleRowReach;
+    const effectiveReach = periodTotals && periodTotals.reach !== null && periodTotals.reach !== undefined ? Number(periodTotals.reach) : null;
     const roasRes = executeFormula("formula.meta.roas", { purchase_value: sums.purchaseValue, spend: sums.spend });
     const cpaRes = executeFormula("formula.meta.cpa", { spend: sums.spend, purchases: sums.purchases });
     const ctrRes = executeFormula("formula.meta.ctr", { clicks: sums.clicks, impressions: sums.impressions });
     const cpcRes = executeFormula("formula.meta.cpc", { spend: sums.spend, clicks: sums.clicks });
-    const cpmRes = rawCpm !== null ? { value: rawCpm } : executeFormula("formula.meta.cpm", { spend: sums.spend, impressions: sums.impressions });
-    const freqRes = executeFormula("formula.meta.frequency", { impressions: sums.impressions, reach: effectiveReach });
+    const cpmRes = executeFormula("formula.meta.cpm", { spend: sums.spend, impressions: sums.impressions });
+    const freqRes =
+      periodTotals && periodTotals.frequency !== null && periodTotals.frequency !== undefined
+        ? { value: Number(periodTotals.frequency) }
+        : executeFormula("formula.meta.frequency", { impressions: sums.impressions, reach: effectiveReach });
+    const uniqueOutboundCtr =
+      periodTotals && periodTotals.unique_outbound_ctr !== null && periodTotals.unique_outbound_ctr !== undefined
+        ? Number(periodTotals.unique_outbound_ctr)
+        : null;
 
     return {
       spend: sums.spend,
@@ -272,12 +272,13 @@ const getMetaComparison = async ({ user, query = {} }) => {
       addToCart: sums.addToCart,
       checkoutInitiated: sums.checkoutInitiated,
       frequency: freqRes.value,
+      uniqueOutboundCtr,
       currency,
     };
   };
 
-  const totalsA = aggregateMetaRows(rowsA);
-  const totalsB = aggregateMetaRows(rowsB);
+  const totalsA = aggregateMetaRows(rowsA, resA?.meta?.periodTotals);
+  const totalsB = aggregateMetaRows(rowsB, resB?.meta?.periodTotals);
 
   // Compute 7-status metric comparison map
   const metricsMap = {
@@ -295,6 +296,7 @@ const getMetaComparison = async ({ user, query = {} }) => {
     actions_add_to_cart: compareCalc.computeMetricComparison({ metricKey: "actions_add_to_cart", label: "Add to Cart", valueA: totalsA.addToCart, valueB: totalsB.addToCart, formatType: "number" }),
     actions_initiate_checkout: compareCalc.computeMetricComparison({ metricKey: "actions_initiate_checkout", label: "Checkout Initiated", valueA: totalsA.checkoutInitiated, valueB: totalsB.checkoutInitiated, formatType: "number" }),
     frequency: compareCalc.computeMetricComparison({ metricKey: "frequency", label: "Frequency", valueA: totalsA.frequency, valueB: totalsB.frequency, formatType: "decimal" }),
+    unique_outbound_ctr: compareCalc.computeMetricComparison({ metricKey: "unique_outbound_ctr", label: "Unique Outbound CTR", valueA: totalsA.uniqueOutboundCtr, valueB: totalsB.uniqueOutboundCtr, formatType: "percentage" }),
   };
 
   const metricsList = Object.values(metricsMap);
@@ -305,6 +307,7 @@ const getMetaComparison = async ({ user, query = {} }) => {
   return {
     periodA: { dateFrom: pAFrom, dateTo: pATo },
     periodB: { dateFrom: pBFrom, dateTo: pBTo },
+    currency: totalsA.currency || totalsB.currency || null,
     summary: summaryText,
     keyChanges,
     insights,

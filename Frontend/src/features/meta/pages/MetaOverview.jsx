@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { getMetaOverview, getCampaigns, getAdsets, getPlaces } from "../services/meta.api.js";
+import { getMetaOverview, getCampaigns, getAdsets, getPlaces, getMetaCompare } from "../services/meta.api.js";
+import { computeMetaOverviewTotals, pickPercentageChange } from "../utils/metaTotals.js";
 import PageHeader from "../../../components/shared/PageHeader.jsx";
 import AccountSwitcher from "../components/AccountSwitcher.jsx";
 import DateFilter from "../components/DateFilter.jsx";
@@ -74,6 +75,8 @@ export const MetaOverview = () => {
   const [adsetsData, setAdsetsData] = useState([]);
   const [placesData, setPlacesData] = useState([]);
   const [meta, setMeta] = useState(null);
+  // Current period vs the equal-length previous period (same comparison the Shopify Overview uses)
+  const [compareMetrics, setCompareMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
   const { isDisplayLoading, handleComplete } = usePageLoading(loading);
   const [refreshing, setRefreshing] = useState(false);
@@ -108,13 +111,19 @@ export const MetaOverview = () => {
         else if (request.needsLoader) setLoading(true);
         setError(null);
 
-        const [overviewRes, campaignsRes, adsetsRes, placesRes] = await Promise.allSettled([
+        const [overviewRes, campaignsRes, adsetsRes, placesRes, compareRes] = await Promise.allSettled([
           getMetaOverview(dateParams, { signal: request.signal, fresh: isManualRefresh }),
           getCampaigns(dateParams, { signal: request.signal, fresh: isManualRefresh }),
           getAdsets(dateParams, { signal: request.signal, fresh: isManualRefresh }),
           getPlaces(dateParams, { signal: request.signal, fresh: isManualRefresh }),
+          getMetaCompare(dateParams, { signal: request.signal, fresh: isManualRefresh }),
         ]);
         if (!request.isCurrent()) return;
+
+        // A failed comparison only hides the "vs prev period" badges (partial failure).
+        setCompareMetrics(
+          compareRes.status === "fulfilled" && compareRes.value?.data?.metricsMap ? compareRes.value.data.metricsMap : null
+        );
 
         if (overviewRes.status === "fulfilled" && overviewRes.value?.data) {
           setOverviewData(Array.isArray(overviewRes.value.data) ? overviewRes.value.data : []);
@@ -165,63 +174,22 @@ export const MetaOverview = () => {
     return [...filteredOverviewData].sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
   }, [filteredOverviewData]);
 
-  // Total Aggregations
+  // Total Aggregations (Phase 3 - P3.1): canonical helper shared with the Business dashboard. Additive metrics are
+  // summed over days, ratios come from those sums (CPM = spend / impressions x 1000, not the last day's CPM), and
+  // reach / frequency / unique outbound CTR come from the period-level totals (people are not added up across days).
   const totals = useMemo(() => {
-    let rawUniqueCtr = null;
-    let rawCpm = null;
-    let hasAddToCart = false;
-    let hasCheckoutInit = false;
+    const t = computeMetaOverviewTotals(overviewData, meta?.periodTotals);
+    // Currency comes from the ad account; INR is only the legacy display default when Meta returns none.
+    return { ...t, currency: t.currency || "INR" };
+  }, [overviewData, meta]);
 
-    const sumTotals = overviewData.reduce(
-      (acc, row) => {
-        acc.spend += Number(row.spend || 0);
-        acc.impressions += Number(row.impressions || 0);
-        acc.reach += Number(row.reach || 0);
-        acc.clicks += Number(row.clicks || 0);
-        acc.purchases += Number(row.purchases ?? row.actions_omni_purchase ?? 0);
-        acc.purchaseValue += Number(row.purchase_conversion_value ?? row.action_values_omni_purchase ?? 0);
-
-        const cartVal = row.actions_add_to_cart ?? row.add_to_cart;
-        if (cartVal !== null && cartVal !== undefined) {
-          hasAddToCart = true;
-          acc.addToCart += Number(cartVal);
-        }
-
-        const checkoutVal = row.actions_initiate_checkout ?? row.initiate_checkout;
-        if (checkoutVal !== null && checkoutVal !== undefined) {
-          hasCheckoutInit = true;
-          acc.checkoutInitiated += Number(checkoutVal);
-        }
-
-        if (row.unique_outbound_clicks_ctr_outbound_click !== undefined && row.unique_outbound_clicks_ctr_outbound_click !== null) {
-          rawUniqueCtr = row.unique_outbound_clicks_ctr_outbound_click;
-        }
-        if (row.cpm !== undefined && row.cpm !== null) {
-          rawCpm = row.cpm;
-        }
-
-        acc.currency = row.currency || acc.currency;
-        return acc;
-      },
-      { spend: 0, impressions: 0, reach: 0, clicks: 0, purchases: 0, purchaseValue: 0, addToCart: 0, checkoutInitiated: 0, currency: "INR" }
-    );
-
-    return {
-      ...sumTotals,
-      addToCart: hasAddToCart ? sumTotals.addToCart : null,
-      checkoutInitiated: hasCheckoutInit ? sumTotals.checkoutInitiated : null,
-      uniqueOutboundCtr: rawUniqueCtr,
-      cpm: rawCpm,
-    };
-  }, [overviewData]);
-
-  const currency = totals.currency || "INR";
+  const currency = totals.currency;
 
   // Derived Ratios
-  const overallCostPerResult = totals.purchases > 0 ? totals.spend / totals.purchases : null;
-  const overallPurchaseRoas = totals.spend > 0 ? totals.purchaseValue / totals.spend : null;
-  const avgCtr = totals.impressions > 0 ? (totals.clicks / totals.impressions) * 100 : 0;
-  const avgCpc = totals.clicks > 0 ? totals.spend / totals.clicks : 0;
+  const overallCostPerResult = totals.costPerPurchase;
+  const overallPurchaseRoas = totals.purchaseRoas;
+  const avgCtr = totals.ctr ?? 0;
+  const avgCpc = totals.cpc ?? 0;
 
   // Trend Sparklines Data
   const sparklines = useMemo(() => {
@@ -234,27 +202,18 @@ export const MetaOverview = () => {
     return { spends, imps, purchs, vals, reach, clicks };
   }, [sortedTrendData]);
 
-  // Calculated Period Change (% comparison between first half and second half)
-  const calcTrendChange = useCallback((arr = []) => {
-    if (arr.length < 4) return null;
-    const mid = Math.floor(arr.length / 2);
-    const firstHalf = arr.slice(0, mid).reduce((a, b) => a + b, 0);
-    const secondHalf = arr.slice(mid).reduce((a, b) => a + b, 0);
-    if (firstHalf === 0) return null;
-    const pct = ((secondHalf - firstHalf) / firstHalf) * 100;
-    return Number(pct.toFixed(1));
-  }, []);
-
+  // "% vs prev period" (Phase 3): the selected period vs the equal-length period immediately before it, from the
+  // comparison endpoint. (Previously this compared the second half of the selected range with its first half.)
   const trendChanges = useMemo(
     () => ({
-      spend: calcTrendChange(sparklines.spends),
-      impressions: calcTrendChange(sparklines.imps),
-      purchases: calcTrendChange(sparklines.purchs),
-      value: calcTrendChange(sparklines.vals),
-      reach: calcTrendChange(sparklines.reach),
-      clicks: calcTrendChange(sparklines.clicks),
+      spend: pickPercentageChange(compareMetrics, "spend"),
+      impressions: pickPercentageChange(compareMetrics, "impressions"),
+      purchases: pickPercentageChange(compareMetrics, "purchases"),
+      value: pickPercentageChange(compareMetrics, "purchase_conversion_value"),
+      reach: pickPercentageChange(compareMetrics, "reach"),
+      clicks: pickPercentageChange(compareMetrics, "clicks"),
     }),
-    [sparklines, calcTrendChange]
+    [compareMetrics]
   );
 
   // Trend Chart Point Calculations

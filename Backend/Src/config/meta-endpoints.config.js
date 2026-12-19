@@ -20,7 +20,8 @@ const META_ENDPOINTS = {
     baseTtl: 300, // 5 minutes
   },
   creatives: {
-    adapterMethod: "fetchCreatives",
+    // Daily rows + per-ad period-level reach / frequency / unique outbound metrics (Phase 3 - P3.1)
+    adapterMethod: "fetchCreativesWithPeriodTotals",
     baseTtl: 600, // 10 minutes
   },
   audience: {

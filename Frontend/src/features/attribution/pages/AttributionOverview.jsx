@@ -166,6 +166,8 @@ export const AttributionOverview = () => {
   }
 
   const overall = overviewData?.overall || {};
+  // Store currency reported by the backend (Phase 3 - P3.5); INR only when unknown.
+  const storeCurrency = overall?.currency || "INR";
   const groups = overviewData?.groups || {};
   const channels = overviewData?.channels || [];
   const daily = overviewData?.daily || [];
@@ -240,7 +242,7 @@ export const AttributionOverview = () => {
       ) : (
         <>
           {/* Top KPI Metrics Row */}
-          <AttributionSummary overall={overall} groups={groups} currency="INR" />
+          <AttributionSummary overall={overall} groups={groups} currency={storeCurrency} />
 
           {/* Top-Level Attribution Split Cards (META, GOOGLE, NOT ATTRIBUTION) */}
           <div
@@ -251,19 +253,19 @@ export const AttributionOverview = () => {
               marginBottom: "24px",
             }}
           >
-            <AttributionGroupCard groupKey="meta" data={groups.meta} currency="INR" />
-            <AttributionGroupCard groupKey="google" data={groups.google} currency="INR" />
-            <AttributionGroupCard groupKey="not_attribution" data={groups.not_attribution} currency="INR" />
+            <AttributionGroupCard groupKey="meta" data={groups.meta} currency={storeCurrency} />
+            <AttributionGroupCard groupKey="google" data={groups.google} currency={storeCurrency} />
+            <AttributionGroupCard groupKey="not_attribution" data={groups.not_attribution} currency={storeCurrency} />
           </div>
 
           {/* Visual Channel Distribution Horizontal Stacked Bar */}
           <AttributionDistribution groups={groups} totalOrders={overall.totalOrders || 0} />
 
           {/* 7 Channels Analytical Breakdown Table */}
-          <AttributionChannelTable channels={channels} currency="INR" />
+          <AttributionChannelTable channels={channels} currency={storeCurrency} />
 
           {/* Daily Attribution Performance Chart */}
-          <AttributionDailyChart dailyData={daily} currency="INR" />
+          <AttributionDailyChart dailyData={daily} currency={storeCurrency} />
         </>
       )}
 
@@ -297,7 +299,7 @@ export const AttributionOverview = () => {
               setPage(1);
             }}
             onSelectOrder={handleRowClick}
-            currency="INR"
+            currency={storeCurrency}
           />
         )}
       </div>
@@ -307,7 +309,7 @@ export const AttributionOverview = () => {
         order={selectedOrder}
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
-        currency="INR"
+        currency={storeCurrency}
       />
     </div>
   );

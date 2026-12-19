@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import Button from "../ui/Button.jsx";
 import Input from "../ui/Input.jsx";
 import { Calendar, ArrowRight, AlertCircle, RefreshCw } from "lucide-react";
+import { getReportingDateISO, shiftDateISO } from "../../utils/date.js";
 
 /**
  * Format Date object to YYYY-MM-DD string strictly.
@@ -33,75 +34,17 @@ const calculateDays = (fromStr, toStr) => {
 };
 
 /**
- * Generates equal-length preset ranges.
+ * Generates equal-length preset ranges (Phase 3 - P3.4): calendar dates in the reporting timezone, the same rule the
+ * backend comparison uses (Period A = N complete days ending yesterday, Period B = the N days before it).
  */
 const getPresetRanges = (presetKey) => {
-  const now = new Date();
-  const formatDate = (d) => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
-  };
-
-  if (presetKey === "last_7d") {
-    const pAEnd = new Date(now);
-    pAEnd.setDate(pAEnd.getDate() - 1);
-    const pAStart = new Date(pAEnd);
-    pAStart.setDate(pAStart.getDate() - 6);
-
-    const pBEnd = new Date(pAStart);
-    pBEnd.setDate(pBEnd.getDate() - 1);
-    const pBStart = new Date(pBEnd);
-    pBStart.setDate(pBStart.getDate() - 6);
-
-    return {
-      pAFrom: formatDate(pAStart),
-      pATo: formatDate(pAEnd),
-      pBFrom: formatDate(pBStart),
-      pBTo: formatDate(pBEnd),
-    };
-  }
-
-  if (presetKey === "last_14d") {
-    const pAEnd = new Date(now);
-    pAEnd.setDate(pAEnd.getDate() - 1);
-    const pAStart = new Date(pAEnd);
-    pAStart.setDate(pAStart.getDate() - 13);
-
-    const pBEnd = new Date(pAStart);
-    pBEnd.setDate(pBEnd.getDate() - 1);
-    const pBStart = new Date(pBEnd);
-    pBStart.setDate(pBStart.getDate() - 13);
-
-    return {
-      pAFrom: formatDate(pAStart),
-      pATo: formatDate(pAEnd),
-      pBFrom: formatDate(pBStart),
-      pBTo: formatDate(pBEnd),
-    };
-  }
-
-  if (presetKey === "last_30d") {
-    const pAEnd = new Date(now);
-    pAEnd.setDate(pAEnd.getDate() - 1);
-    const pAStart = new Date(pAEnd);
-    pAStart.setDate(pAStart.getDate() - 29);
-
-    const pBEnd = new Date(pAStart);
-    pBEnd.setDate(pBEnd.getDate() - 1);
-    const pBStart = new Date(pBEnd);
-    pBStart.setDate(pBStart.getDate() - 29);
-
-    return {
-      pAFrom: formatDate(pAStart),
-      pATo: formatDate(pAEnd),
-      pBFrom: formatDate(pBStart),
-      pBTo: formatDate(pBEnd),
-    };
-  }
-
-  return getPresetRanges("last_7d");
+  const match = /^last_(\d+)d$/.exec(String(presetKey || ""));
+  const days = match ? Number(match[1]) : 7;
+  const pATo = shiftDateISO(getReportingDateISO(), -1);
+  const pAFrom = shiftDateISO(pATo, -(days - 1));
+  const pBTo = shiftDateISO(pAFrom, -1);
+  const pBFrom = shiftDateISO(pBTo, -(days - 1));
+  return { pAFrom, pATo, pBFrom, pBTo };
 };
 
 export const DateRangeCompareSelector = ({ onCompare, loading = false, initialPreset = "last_7d" }) => {

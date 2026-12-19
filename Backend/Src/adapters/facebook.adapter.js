@@ -7,6 +7,8 @@
 
 const windsorProvider = require("../providers/windsor.provider");
 const WINDSOR_CONSTANTS = require("../config/meta-constants.config");
+const { calculateMetaFrequency, calculateMetaUniqueOutboundCtr } = require("../utils/formulas/meta-formulas.util");
+const logger = require("../utils/logger.util");
 
 /**
  * Builds standard equality filter array for activeMetaAccount.
@@ -120,6 +122,120 @@ const fetchOverview = async ({ activeMetaAccount, datePreset, dateFrom, dateTo }
   });
 
   return normalizeOverviewData(rawData);
+};
+
+/**
+ * Period-level (de-duplicated) delivery metrics for the whole date range (Phase 3 - P3.1).
+ *
+ * Reach, frequency and unique outbound clicks count PEOPLE, so they cannot be added up across days: a person reached
+ * on 7 days is one person. They are therefore requested WITHOUT the `date` dimension, which returns one aggregated
+ * row for the range (Windsor: non-additive fields must be read again without the breakdown to get their total).
+ *
+ * Returns null when Windsor returns no row. If Windsor unexpectedly returns several rows, additive fields are summed
+ * and the non-additive ones are left null rather than estimated.
+ *
+ * @returns {Promise<Object|null>} { spend, impressions, clicks, reach, frequency, unique_outbound_clicks,
+ *   unique_outbound_ctr, currency, rows }
+ */
+const summarizePeriodRows = (rows) => {
+  const list = Array.isArray(rows) ? rows.filter((r) => r && typeof r === "object") : [];
+  if (list.length === 0) return null;
+  const sum = (field) => {
+    const vals = list.map((r) => getNumericOrNull(r[field])).filter((v) => v !== null);
+    return vals.length > 0 ? vals.reduce((a, b) => a + b, 0) : null;
+  };
+  const single = list.length === 1 ? list[0] : null;
+  const reach = single ? getNumericOrNull(single.reach) : null;
+  const impressions = sum("impressions");
+  const uniqueOutboundClicks = single ? getNumericOrNull(single.unique_outbound_clicks_outbound_click) : null;
+
+  // Prefer Meta's own period values; derive from the same period's totals only when Meta omits them.
+  let frequency = single ? getNumericOrNull(single.frequency) : null;
+  if (frequency === null) frequency = calculateMetaFrequency({ impressions, reach }).value;
+  let uniqueOutboundCtr = single ? getNumericOrNull(single.unique_outbound_clicks_ctr_outbound_click) : null;
+  if (uniqueOutboundCtr === null) {
+    uniqueOutboundCtr = calculateMetaUniqueOutboundCtr({ unique_outbound_clicks: uniqueOutboundClicks, reach }).value;
+  }
+
+  return {
+    spend: sum("spend"),
+    impressions,
+    clicks: sum("clicks"),
+    reach,
+    frequency,
+    unique_outbound_clicks: uniqueOutboundClicks,
+    unique_outbound_ctr: uniqueOutboundCtr,
+    currency: list.find((r) => r.currency)?.currency || null,
+    rows: list.length,
+  };
+};
+
+const PERIOD_TOTAL_FIELDS = [
+  "currency",
+  "spend",
+  "impressions",
+  "clicks",
+  "reach",
+  "frequency",
+  "unique_outbound_clicks_outbound_click",
+  "unique_outbound_clicks_ctr_outbound_click",
+];
+
+const fetchOverviewPeriodTotals = async ({ activeMetaAccount, datePreset, dateFrom, dateTo }) => {
+  const rawData = await windsorProvider.fetchData({
+    connector: WINDSOR_CONSTANTS.CONNECTOR_FACEBOOK,
+    fields: PERIOD_TOTAL_FIELDS,
+    datePreset,
+    dateFrom,
+    dateTo,
+    filters: buildAccountFilter(activeMetaAccount),
+  });
+  return summarizePeriodRows(rawData);
+};
+
+/**
+ * Period-level reach / frequency / unique outbound metrics per ad for the whole range (no `date` dimension).
+ * @returns {Promise<Map<string, Object>>} ad_id -> summarizePeriodRows() result
+ */
+const fetchCreativePeriodTotals = async ({ activeMetaAccount, datePreset, dateFrom, dateTo }) => {
+  const rawData = await windsorProvider.fetchData({
+    connector: WINDSOR_CONSTANTS.CONNECTOR_FACEBOOK,
+    fields: ["ad_id", ...PERIOD_TOTAL_FIELDS],
+    datePreset,
+    dateFrom,
+    dateTo,
+    filters: buildAccountFilter(activeMetaAccount),
+  });
+  const byAd = new Map();
+  for (const row of rawData || []) {
+    const adId = row && row.ad_id !== undefined && row.ad_id !== null ? String(row.ad_id) : "";
+    if (!adId) continue;
+    if (!byAd.has(adId)) byAd.set(adId, []);
+    byAd.get(adId).push(row);
+  }
+  const result = new Map();
+  for (const [adId, rows] of byAd.entries()) result.set(adId, summarizePeriodRows(rows));
+  return result;
+};
+
+/**
+ * Attaches an ad's period-level values to each of its daily rows as `period_*` fields, so multi-day creative views
+ * use de-duplicated reach / frequency / unique outbound CTR instead of adding up daily values.
+ */
+const attachCreativePeriodTotals = (rows, totalsByAd) => {
+  if (!(totalsByAd instanceof Map) || totalsByAd.size === 0) return rows;
+  return rows.map((row) => {
+    const adId = row && row.ad_id !== undefined && row.ad_id !== null ? String(row.ad_id) : "";
+    const t = adId ? totalsByAd.get(adId) : null;
+    if (!t) return row;
+    return {
+      ...row,
+      period_reach: t.reach,
+      period_frequency: t.frequency,
+      period_unique_outbound_clicks: t.unique_outbound_clicks,
+      period_unique_outbound_ctr: t.unique_outbound_ctr,
+    };
+  });
 };
 
 /**
@@ -279,6 +395,21 @@ const fetchCreatives = async ({ activeMetaAccount, datePreset, dateFrom, dateTo,
 };
 
 /**
+ * Creatives dataset: daily rows (unchanged) plus each ad's period-level reach / frequency / unique outbound values
+ * (Phase 3 - P3.1). If the period request fails, the daily rows are still returned without `period_*` fields
+ * (partial-failure behaviour) and the browser shows those metrics as unavailable instead of summing days.
+ */
+const fetchCreativesWithPeriodTotals = async (params) => {
+  const [dailyRes, totalsRes] = await Promise.allSettled([fetchCreatives(params), fetchCreativePeriodTotals(params)]);
+  if (dailyRes.status === "rejected") throw dailyRes.reason;
+  if (totalsRes.status === "rejected") {
+    logger.warn(`[Meta] Creative period totals unavailable: ${totalsRes.reason && totalsRes.reason.message}`);
+    return dailyRes.value;
+  }
+  return attachCreativePeriodTotals(dailyRes.value, totalsRes.value);
+};
+
+/**
  * Returns the identity used to group creative rows (same order as the frontend creative aggregator:
  * creative_id, then ad_id). normalizeRowMetrics always derives creative_id from the ad id.
  */
@@ -327,6 +458,10 @@ const fetchAudience = async ({ activeMetaAccount, datePreset, dateFrom, dateTo }
     "currency",
     "actions_add_to_cart",
     "actions_initiate_checkout",
+    // Phase 3 - P3.2: same purchase definition as Overview / Campaigns / Ad sets / Creatives (omni purchase).
+    // The plain pixel fields stay as a fallback for rows where Meta returns no omni value.
+    "actions_omni_purchase",
+    "action_values_omni_purchase",
     "actions_purchase",
     "action_values_purchase",
   ];
@@ -636,6 +771,11 @@ const buildCampaignDetails = ({ campaignId, campaignsList, adsetsList, creatives
     purchase_conversion_value: getNumericOrNull(cr.purchase_conversion_value ?? cr.action_values_omni_purchase),
     cost_per_result: getNumericOrNull(cr.cost_per_result ?? cr.cost_per_action_type_omni_purchase),
     purchase_roas: getNumericOrNull(cr.purchase_roas ?? cr.purchase_roas_omni_purchase),
+    // Period-level (de-duplicated) values of the ad for the whole range (Phase 3 - P3.1)
+    period_reach: getNumericOrNull(cr.period_reach),
+    period_frequency: getNumericOrNull(cr.period_frequency),
+    period_unique_outbound_clicks: getNumericOrNull(cr.period_unique_outbound_clicks),
+    period_unique_outbound_ctr: getNumericOrNull(cr.period_unique_outbound_ctr),
     currency: cr.currency || targetCampaign.currency || "INR",
     video_id: cr.video_id || null,
     actions_video_view: getNumericOrNull(cr.actions_video_view ?? cr.video_3_sec_watched_actions),
@@ -792,6 +932,8 @@ const fetchCampaignBreakdowns = async ({
       "reach",
       "clicks",
       "currency",
+      "actions_omni_purchase",
+      "action_values_omni_purchase",
       "actions_purchase",
       "action_values_purchase",
     ],
@@ -802,6 +944,8 @@ const fetchCampaignBreakdowns = async ({
       "reach",
       "clicks",
       "currency",
+      "actions_omni_purchase",
+      "action_values_omni_purchase",
       "actions_purchase",
       "action_values_purchase",
     ],
@@ -813,6 +957,8 @@ const fetchCampaignBreakdowns = async ({
       "reach",
       "clicks",
       "currency",
+      "actions_omni_purchase",
+      "action_values_omni_purchase",
       "actions_purchase",
       "action_values_purchase",
     ],
@@ -858,6 +1004,8 @@ const fetchAdSetBreakdowns = async ({
       "reach",
       "clicks",
       "currency",
+      "actions_omni_purchase",
+      "action_values_omni_purchase",
       "actions_purchase",
       "action_values_purchase",
     ],
@@ -868,6 +1016,8 @@ const fetchAdSetBreakdowns = async ({
       "reach",
       "clicks",
       "currency",
+      "actions_omni_purchase",
+      "action_values_omni_purchase",
       "actions_purchase",
       "action_values_purchase",
     ],
@@ -879,6 +1029,8 @@ const fetchAdSetBreakdowns = async ({
       "reach",
       "clicks",
       "currency",
+      "actions_omni_purchase",
+      "action_values_omni_purchase",
       "actions_purchase",
       "action_values_purchase",
     ],
@@ -924,6 +1076,8 @@ const fetchAdBreakdowns = async ({
       "reach",
       "clicks",
       "currency",
+      "actions_omni_purchase",
+      "action_values_omni_purchase",
       "actions_purchase",
       "action_values_purchase",
     ],
@@ -934,6 +1088,8 @@ const fetchAdBreakdowns = async ({
       "reach",
       "clicks",
       "currency",
+      "actions_omni_purchase",
+      "action_values_omni_purchase",
       "actions_purchase",
       "action_values_purchase",
     ],
@@ -945,6 +1101,8 @@ const fetchAdBreakdowns = async ({
       "reach",
       "clicks",
       "currency",
+      "actions_omni_purchase",
+      "action_values_omni_purchase",
       "actions_purchase",
       "action_values_purchase",
     ],
@@ -1028,8 +1186,9 @@ const normalizeAndAggregateBreakdowns = (rawData, breakdown) => {
     const reach = reachVals.length > 0 ? Math.max(...reachVals) : null;
 
     // ROAS: Must NEVER be summed. Always calculated from aggregated totals: purchaseValue / spend.
+    // Same rule as every other view (Phase 3): 0 when there was spend but no purchase value, null only without spend.
     const roas =
-      spend !== null && spend > 0 && purchaseValue !== null && purchaseValue > 0
+      spend !== null && spend > 0 && purchaseValue !== null
         ? purchaseValue / spend
         : null;
 
@@ -1052,9 +1211,14 @@ const normalizeAndAggregateBreakdowns = (rawData, breakdown) => {
 
 module.exports = {
   fetchOverview,
+  fetchOverviewPeriodTotals,
+  summarizePeriodRows,
   fetchCampaigns,
   fetchAdsets,
   fetchCreatives,
+  fetchCreativesWithPeriodTotals,
+  fetchCreativePeriodTotals,
+  attachCreativePeriodTotals,
   fetchAudience,
   fetchPlaces,
   fetchCampaignDetails,

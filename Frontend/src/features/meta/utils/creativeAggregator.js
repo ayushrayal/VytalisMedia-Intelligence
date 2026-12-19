@@ -165,7 +165,7 @@ export const aggregateCreativesData = (records, isSingleDay) => {
     "actions_omni_purchase",
     "purchase_conversion_value",
     "action_values_omni_purchase",
-    "reach",
+    // "reach" is NOT additive across days (Phase 3 - P3.1): the period-level value is used instead (see below).
     "impressions",
     "clicks",
     "link_clicks",
@@ -361,7 +361,13 @@ export const aggregateCreativesData = (records, isSingleDay) => {
     const totalClicks = extractNumericValue(aggregated.clicks);
     const totalPurchases = extractNumericValue(aggregated.purchases ?? aggregated.actions_omni_purchase);
     const totalPurchaseValue = extractNumericValue(aggregated.purchase_conversion_value ?? aggregated.action_values_omni_purchase);
-    const totalReach = extractNumericValue(aggregated.reach);
+    // Reach counts people, so daily reach cannot be added up. The backend attaches each ad's period-level
+    // (de-duplicated) reach as `period_reach`; without it, reach and frequency are unavailable rather than estimated.
+    // Period values are per ad: they only apply when every row of the group belongs to the same ad.
+    const groupAdIds = new Set(groupRecords.map((r) => String(r.ad_id ?? r.adId ?? r.id ?? "")));
+    const singleAd = groupAdIds.size === 1;
+    const totalReach = singleAd ? extractNumericValue(primaryRecord.period_reach) : null;
+    aggregated.reach = totalReach;
 
     // Verified Windsor 3-sec plays (actions_video_view)
     const total3SecPlays = extractNumericValue(
@@ -410,11 +416,20 @@ export const aggregateCreativesData = (records, isSingleDay) => {
         ? totalSpend / totalPurchases
         : null;
 
-    // Frequency
+    // Frequency: Meta's period-level frequency for the ad, else impressions / period reach
+    const periodFrequency = singleAd ? extractNumericValue(primaryRecord.period_frequency) : null;
     aggregated.frequency =
-      totalReach !== null && totalReach > 0 && totalImpressions !== null
-        ? totalImpressions / totalReach
-        : null;
+      periodFrequency !== null
+        ? periodFrequency
+        : totalReach !== null && totalReach > 0 && totalImpressions !== null
+          ? totalImpressions / totalReach
+          : null;
+
+    // Unique outbound CTR: period-level value only (unique people / reach for the whole range). Previously the first
+    // day's value was shown for multi-day ranges.
+    const periodUniqueCtr = singleAd ? extractNumericValue(primaryRecord.period_unique_outbound_ctr) : null;
+    aggregated.unique_outbound_clicks_ctr_outbound_click = periodUniqueCtr;
+    if ("unique_outbound_clicks_ctr" in aggregated) aggregated.unique_outbound_clicks_ctr = periodUniqueCtr;
 
     // Hook Rate = (3-Second Video Plays / Impressions) * 100
     if (total3SecPlays !== null && total3SecPlays > 0 && totalImpressions !== null && totalImpressions > 0) {

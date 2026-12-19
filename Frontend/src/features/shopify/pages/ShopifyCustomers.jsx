@@ -12,7 +12,8 @@ import Pagination from "../../../components/ui/Pagination.jsx";
 import DateFilter from "../../meta/components/DateFilter.jsx";
 import ShopifyAccountSwitcher from "../components/ShopifyAccountSwitcher.jsx";
 import ShopifyLockedState from "../components/ShopifyLockedState.jsx";
-import { formatCurrencyINR } from "../../../utils/formatCurrency.js";
+import { formatCurrency } from "../../../utils/formatCurrency.js";
+import { resolveShopifyCurrency } from "../utils/shopify-metrics.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { getErrorMessage } from "../../../utils/error.js";
 import { calculateShopifyCustomerMetrics } from "../utils/shopify-calculator.jsx";
@@ -64,6 +65,8 @@ export const ShopifyCustomers = () => {
   // DIRECTORY VIEW STATE
   // ----------------------------------------------------
   const [customersData, setCustomersData] = useState([]);
+  // Store currency from the data (Phase 3 - P3.5); INR is only the display default when no currency is present.
+  const storeCurrency = resolveShopifyCurrency(customersData).currency;
   const [customersLoading, setCustomersLoading] = useState(true);
   const { isDisplayLoading: isCustomersDisplayLoading, handleComplete: handleCustomersComplete } = usePageLoading(customersLoading);
   const [customersError, setCustomersError] = useState(null);
@@ -326,8 +329,8 @@ export const ShopifyCustomers = () => {
                   accentColor="#8B5CF6"
                 />
                 <MetricCard
-                  title="Returning Revenue"
-                  value={formatCurrencyINR(customerMetrics.returningRevenue)}
+                  title="Repeat Customers' Lifetime Revenue"
+                  value={formatCurrency(customerMetrics.returningRevenue, storeCurrency)}
                   subtitle="Revenue from 2+ order customers"
                   icon={RupeeIcon}
                   accentColor="#16A34A"
@@ -467,10 +470,10 @@ export const ShopifyCustomers = () => {
                               {ordersCount}
                             </td>
                             <td style={{ padding: "12px 16px", color: "#475569" }}>
-                              {formatCurrencyINR(aov)}
+                              {formatCurrency(aov, storeCurrency)}
                             </td>
                             <td style={{ padding: "12px 16px", fontWeight: "700", color: "#0A84FF", textAlign: "right" }}>
-                              {formatCurrencyINR(totalSpent)}
+                              {formatCurrency(totalSpent, storeCurrency)}
                             </td>
                           </tr>
                         );
@@ -751,7 +754,7 @@ export const ShopifyCustomers = () => {
                             return (
                               <td key={p.periodIndex} style={{ padding: "8px" }}>
                                 <div
-                                  title={`${cohort.cohortLabel} ${p.periodLabel}: ${p.retainedCustomers} retained of ${cohort.cohortSize} buyers (${rate}% retention) • Net Sales: ${formatCurrencyINR(p.revenue)}`}
+                                  title={`${cohort.cohortLabel} ${p.periodLabel}: ${p.retainedCustomers} retained of ${cohort.cohortSize} buyers (${rate}% retention) • Net Sales: ${formatCurrency(p.revenue, storeCurrency)}`}
                                   style={{
                                     display: "inline-block",
                                     padding: "6px 12px",
@@ -817,7 +820,7 @@ export const ShopifyCustomers = () => {
                             }
                             return (
                               <td key={p.periodIndex} style={{ padding: "12px 16px", fontWeight: p.revenue > 0 ? "600" : "400", color: p.revenue > 0 ? "#0F172A" : "#64748B" }}>
-                                {formatCurrencyINR(p.revenue)}
+                                {formatCurrency(p.revenue, storeCurrency)}
                               </td>
                             );
                           })}

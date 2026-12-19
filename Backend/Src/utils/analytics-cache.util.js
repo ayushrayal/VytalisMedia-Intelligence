@@ -14,7 +14,7 @@
 const cacheUtil = require("./cache.util");
 const { executeSingleFlight } = require("./request-dedup.util");
 const { calculateJitteredTtl } = require("../config/cache.config");
-const { getLocalDateString } = require("./date-normalizer.util");
+const { getLocalDateString, getReportingTimezone } = require("./date-normalizer.util");
 const logger = require("./logger.util");
 
 const KEY_VERSION = "v2";
@@ -36,13 +36,13 @@ const ROLLING_PRESET = /^last_(\d+)d$/;
  * @param {string|null} range.datePreset
  * @param {string|null} range.dateFrom
  * @param {string|null} range.dateTo
- * @param {string} [range.timezone="Asia/Kolkata"]
+ * @param {string} [range.timezone] - Defaults to the reporting timezone (date-normalizer.util)
  * @returns {string}
  */
-const canonicalRangeKey = ({ datePreset, dateFrom, dateTo, timezone = "Asia/Kolkata" }) => {
+const canonicalRangeKey = ({ datePreset, dateFrom, dateTo, timezone }) => {
   if (dateFrom && dateTo) return `${dateFrom}_${dateTo}`;
   const preset = String(datePreset || "last_7d").trim();
-  return `${preset}@${getLocalDateString(new Date(), timezone)}`;
+  return `${preset}@${getLocalDateString(new Date(), timezone || getReportingTimezone())}`;
 };
 
 /**

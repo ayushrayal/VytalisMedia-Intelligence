@@ -9,7 +9,8 @@ import Pagination from "../../../components/ui/Pagination.jsx";
 import DateFilter from "../../meta/components/DateFilter.jsx";
 import ShopifyAccountSwitcher from "../components/ShopifyAccountSwitcher.jsx";
 import ShopifyLockedState from "../components/ShopifyLockedState.jsx";
-import { formatCurrencyINR } from "../../../utils/formatCurrency.js";
+import { formatCurrency } from "../../../utils/formatCurrency.js";
+import { resolveShopifyCurrency } from "../utils/shopify-metrics.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { getErrorMessage } from "../../../utils/error.js";
 import { calculateShopifyLocationMetrics } from "../utils/shopify-calculator.jsx";
@@ -24,6 +25,8 @@ const RupeeIcon = ({ size = 18 }) => (
 
 export const ShopifyLocation = () => {
   const [locationData, setLocationData] = useState([]);
+  // Store currency from the data (Phase 3 - P3.5); INR is only the display default when no currency is present.
+  const storeCurrency = resolveShopifyCurrency(locationData).currency;
   const [loading, setLoading] = useState(true);
   const { isDisplayLoading, handleComplete } = usePageLoading(loading);
   const [error, setError] = useState(null);
@@ -165,7 +168,7 @@ export const ShopifyLocation = () => {
             />
             <MetricCard
               title="Net Sales"
-              value={formatCurrencyINR(locationMetrics.totalNetSales)}
+              value={formatCurrency(locationMetrics.totalNetSales, storeCurrency)}
               icon={RupeeIcon}
               accentColor="#16A34A"
             />
@@ -178,7 +181,7 @@ export const ShopifyLocation = () => {
             />
             <MetricCard
               title="Location AOV"
-              value={formatCurrencyINR(locationMetrics.locationAov)}
+              value={formatCurrency(locationMetrics.locationAov, storeCurrency)}
               subtitle="Net sales per store order"
               icon={Clock3}
               accentColor="#8B5CF6"
@@ -256,12 +259,12 @@ export const ShopifyLocation = () => {
                       {viewTab === "city" && <td style={{ padding: "10px", color: "#475569" }}>{l.province}</td>}
                       <td style={{ padding: "10px", color: "#475569" }}>{l.orderCount}</td>
                       <td style={{ padding: "10px", color: "#475569" }}>{l.quantity}</td>
-                      <td style={{ padding: "10px", color: "#475569" }}>{formatCurrencyINR(l.aov)}</td>
+                      <td style={{ padding: "10px", color: "#475569" }}>{formatCurrency(l.aov, storeCurrency)}</td>
                       <td style={{ padding: "10px", fontWeight: "600", color: "#64748B", textAlign: "right" }}>
                         {l.shareOfSales}%
                       </td>
                       <td style={{ padding: "10px", fontWeight: "700", color: "#16A34A", textAlign: "right" }}>
-                        {formatCurrencyINR(l.netSales)}
+                        {formatCurrency(l.netSales, storeCurrency)}
                       </td>
                     </tr>
                   ))}
@@ -335,7 +338,7 @@ export const ShopifyLocation = () => {
                           {row.order_quantity || 1}
                         </td>
                         <td style={{ padding: "12px 16px", fontWeight: "700", color: "#0A84FF", textAlign: "right" }}>
-                          {formatCurrencyINR(rowNet)}
+                          {formatCurrency(rowNet, storeCurrency)}
                         </td>
                       </tr>
                     );

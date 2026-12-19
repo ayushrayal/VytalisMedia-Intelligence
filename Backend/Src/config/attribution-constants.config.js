@@ -16,6 +16,9 @@ const ATTRIBUTION_CONSTANTS = {
     "order_total_price",
     "order_financial_status",
     "order_custom_attributes",
+    // Phase 3: refund rows (order_count 0) are not orders; store currency.
+    "order_count",
+    "order_currency",
   ],
 
   // 7 Canonical Raw Channels

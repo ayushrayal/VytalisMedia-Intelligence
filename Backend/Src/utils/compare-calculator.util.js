@@ -5,6 +5,12 @@
  */
 
 const { executeFormula } = require("../config/formula-registry.config");
+const {
+  getReportingTimezone,
+  getLocalDateString,
+  shiftDateString,
+  countDaysInclusive,
+} = require("./date-normalizer.util");
 
 /**
  * Normalizes date parameters so dateFrom <= dateTo.
@@ -65,109 +71,123 @@ const validateEqualPeriodLengths = (pAFrom, pATo, pBFrom, pBTo) => {
 };
 
 /**
- * Generates equal-duration date ranges for predefined presets.
- * For "this_month" (Month-to-Date):
- * e.g., if today is Aug 20: Period A = Aug 1 → Aug 20 (20d), Period B = Jul 1 → Jul 20 (20d).
- */
-/**
  * Rolling-day presets whose Period A (N complete days ending yesterday) is identical to the Windsor preset of the
  * same name (Windsor presets exclude today unless suffixed with "T"). Services may read Period A through the
  * preset's cache entry for these presets (Phase 2 - P2.3).
  */
 const SUPPORTED_ROLLING_PRESETS = ["last_7d", "last_14d", "last_30d"];
 
-const buildPresetDateRanges = (preset) => {
-  const now = new Date();
-  const formatDate = (d) => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
-  };
+const ROLLING_DAY_PRESET = /^last_(\d+)d$/;
+const MAX_COMPARE_DAYS = 366;
 
-  if (preset === "last_7d") {
-    const pAEnd = new Date(now);
-    pAEnd.setDate(pAEnd.getDate() - 1);
-    const pAStart = new Date(pAEnd);
-    pAStart.setDate(pAStart.getDate() - 6);
+const badRequest = (message) => {
+  const error = new Error(message);
+  error.statusCode = 400;
+  return error;
+};
 
-    const pBEnd = new Date(pAStart);
-    pBEnd.setDate(pBEnd.getDate() - 1);
-    const pBStart = new Date(pBEnd);
-    pBStart.setDate(pBStart.getDate() - 6);
+/**
+ * The equal-length period that ends the day before `dateFrom` (Phase 3 - P3.3 / P3.4).
+ */
+const buildPreviousPeriod = (dateFrom, dateTo) => {
+  const days = countDaysInclusive(dateFrom, dateTo);
+  const prevTo = shiftDateString(dateFrom, -1);
+  return { dateFrom: shiftDateString(prevTo, -(days - 1)), dateTo: prevTo };
+};
 
-    return {
-      dateFrom1: formatDate(pAStart),
-      dateTo1: formatDate(pAEnd),
-      dateFrom2: formatDate(pBStart),
-      dateTo2: formatDate(pBEnd),
-    };
+/**
+ * Period A / Period B for a preset, computed on calendar dates in the reporting timezone (not the server clock).
+ *
+ * - "last_Nd": Period A = N complete days ending yesterday (identical to the Windsor preset), Period B = the N days
+ *   before it.
+ * - "today" / "yesterday": that day vs the day before it.
+ * - "this_month": Period A = 1st of the month through today; Period B = the same number of days from the 1st of the
+ *   previous month, or (when the previous month is too short and the periods would overlap) the equal-length period
+ *   immediately before Period A.
+ * - Any other preset is rejected (previously it was silently compared as last_7d).
+ *
+ * @param {string} preset
+ * @param {Object} [options]
+ * @param {string} [options.timezone] - Defaults to the reporting timezone
+ * @param {Date} [options.now] - Injectable clock (tests)
+ */
+const buildPresetDateRanges = (preset, { timezone, now = new Date() } = {}) => {
+  const today = getLocalDateString(now, timezone || getReportingTimezone());
+  const toResult = (a, b) => ({ dateFrom1: a.dateFrom, dateTo1: a.dateTo, dateFrom2: b.dateFrom, dateTo2: b.dateTo });
+
+  const rolling = ROLLING_DAY_PRESET.exec(String(preset || ""));
+  if (rolling) {
+    const days = Number(rolling[1]);
+    if (!(days >= 1 && days <= MAX_COMPARE_DAYS)) throw badRequest(`Comparison is not supported for preset '${preset}'.`);
+    const a = { dateFrom: shiftDateString(today, -days), dateTo: shiftDateString(today, -1) };
+    return toResult(a, buildPreviousPeriod(a.dateFrom, a.dateTo));
   }
 
-  if (preset === "last_14d") {
-    const pAEnd = new Date(now);
-    pAEnd.setDate(pAEnd.getDate() - 1);
-    const pAStart = new Date(pAEnd);
-    pAStart.setDate(pAStart.getDate() - 13);
-
-    const pBEnd = new Date(pAStart);
-    pBEnd.setDate(pBEnd.getDate() - 1);
-    const pBStart = new Date(pBEnd);
-    pBStart.setDate(pBStart.getDate() - 13);
-
-    return {
-      dateFrom1: formatDate(pAStart),
-      dateTo1: formatDate(pAEnd),
-      dateFrom2: formatDate(pBStart),
-      dateTo2: formatDate(pBEnd),
-    };
-  }
-
-  if (preset === "last_30d") {
-    const pAEnd = new Date(now);
-    pAEnd.setDate(pAEnd.getDate() - 1);
-    const pAStart = new Date(pAEnd);
-    pAStart.setDate(pAStart.getDate() - 29);
-
-    const pBEnd = new Date(pAStart);
-    pBEnd.setDate(pBEnd.getDate() - 1);
-    const pBStart = new Date(pBEnd);
-    pBStart.setDate(pBStart.getDate() - 29);
-
-    return {
-      dateFrom1: formatDate(pAStart),
-      dateTo1: formatDate(pAEnd),
-      dateFrom2: formatDate(pBStart),
-      dateTo2: formatDate(pBEnd),
-    };
+  if (preset === "today" || preset === "yesterday") {
+    const day = preset === "today" ? today : shiftDateString(today, -1);
+    const a = { dateFrom: day, dateTo: day };
+    return toResult(a, buildPreviousPeriod(day, day));
   }
 
   if (preset === "this_month") {
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth(); // 0-based
-    const currentDay = now.getDate();
-
-    const pAStart = new Date(currentYear, currentMonth, 1);
-    const pAEnd = new Date(currentYear, currentMonth, currentDay);
-    const dayCount = Math.round((pAEnd - pAStart) / (1000 * 60 * 60 * 24)) + 1;
-
-    // Previous month start
-    const pBStart = new Date(currentYear, currentMonth - 1, 1);
-
-    // Ensure exact equal day count matching Period A
-    const pBEnd = new Date(pBStart);
-    pBEnd.setDate(pBStart.getDate() + dayCount - 1);
-
-    return {
-      dateFrom1: formatDate(pAStart),
-      dateTo1: formatDate(pAEnd),
-      dateFrom2: formatDate(pBStart),
-      dateTo2: formatDate(pBEnd),
-    };
+    const a = { dateFrom: `${today.slice(0, 7)}-01`, dateTo: today };
+    const days = countDaysInclusive(a.dateFrom, a.dateTo);
+    const prevMonthStart = `${shiftDateString(a.dateFrom, -1).slice(0, 7)}-01`;
+    let b = { dateFrom: prevMonthStart, dateTo: shiftDateString(prevMonthStart, days - 1) };
+    if (b.dateTo >= a.dateFrom) b = buildPreviousPeriod(a.dateFrom, a.dateTo);
+    return toResult(a, b);
   }
 
-  // Fallback default: last 7 days
-  return buildPresetDateRanges("last_7d");
+  throw badRequest(`Comparison is not supported for preset '${preset}'.`);
+};
+
+/**
+ * Resolves Period A and Period B from a comparison query (shared by the Meta and Shopify comparison services).
+ *
+ * Accepted forms, in priority order:
+ * 1. dateFrom1/dateTo1 + dateFrom2/dateTo2 (explicit periods),
+ * 2. datePreset (see buildPresetDateRanges),
+ * 3. dateFrom/dateTo (a single range, e.g. Today, Yesterday or Custom on the overview pages) -> compared with the
+ *    equal-length period immediately before it.
+ *
+ * @returns {{ pAFrom, pATo, pBFrom, pBTo, periodAPreset: string|null }}
+ */
+const resolveComparisonPeriods = (query = {}, { timezone } = {}) => {
+  let pAFrom = query.dateFrom1 || query.date_from1 || query.dateFromA;
+  let pATo = query.dateTo1 || query.date_to1 || query.dateToA;
+  let pBFrom = query.dateFrom2 || query.date_from2 || query.dateFromB;
+  let pBTo = query.dateTo2 || query.date_to2 || query.dateToB;
+  let periodAPreset = null;
+
+  if (!(pAFrom && pATo && pBFrom && pBTo)) {
+    const preset = query.datePreset || query.preset || query.date_preset;
+    const singleFrom = query.dateFrom || query.date_from;
+    const singleTo = query.dateTo || query.date_to;
+
+    if (preset) {
+      const r = buildPresetDateRanges(preset, { timezone });
+      ({ dateFrom1: pAFrom, dateTo1: pATo, dateFrom2: pBFrom, dateTo2: pBTo } = r);
+      // Period A of these presets is exactly the Windsor preset, so services may read it through the page's own
+      // cache entry (Phase 2 - P2.3).
+      if (SUPPORTED_ROLLING_PRESETS.includes(preset)) periodAPreset = preset;
+    } else if (singleFrom && singleTo) {
+      const a = normalizeDateOrder(singleFrom, singleTo);
+      const b = buildPreviousPeriod(a.dateFrom, a.dateTo);
+      pAFrom = a.dateFrom;
+      pATo = a.dateTo;
+      pBFrom = b.dateFrom;
+      pBTo = b.dateTo;
+    }
+  }
+
+  const normA = normalizeDateOrder(pAFrom, pATo);
+  const normB = normalizeDateOrder(pBFrom, pBTo);
+  validateEqualPeriodLengths(normA.dateFrom, normA.dateTo, normB.dateFrom, normB.dateTo);
+  if (countDaysInclusive(normA.dateFrom, normA.dateTo) > MAX_COMPARE_DAYS) {
+    throw badRequest(`Comparison periods cannot exceed ${MAX_COMPARE_DAYS} days.`);
+  }
+
+  return { pAFrom: normA.dateFrom, pATo: normA.dateTo, pBFrom: normB.dateFrom, pBTo: normB.dateTo, periodAPreset };
 };
 
 // ==========================================
@@ -183,6 +203,7 @@ const METRIC_DIRECTIONS = {
   purchase_conversion_value: "HIGHER_IS_BETTER",
   purchase_value: "HIGHER_IS_BETTER",
   ctr: "HIGHER_IS_BETTER",
+  unique_outbound_ctr: "HIGHER_IS_BETTER",
   reach: "HIGHER_IS_BETTER",
   impressions: "HIGHER_IS_BETTER",
   clicks: "HIGHER_IS_BETTER",
@@ -571,6 +592,8 @@ module.exports = {
   calculateDaysBetween,
   validateEqualPeriodLengths,
   buildPresetDateRanges,
+  buildPreviousPeriod,
+  resolveComparisonPeriods,
   SUPPORTED_ROLLING_PRESETS,
   METRIC_DIRECTIONS,
   computeMetricComparison,

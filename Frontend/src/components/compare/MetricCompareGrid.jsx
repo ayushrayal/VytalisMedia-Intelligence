@@ -5,7 +5,7 @@ import MetricCompareCard from "./MetricCompareCard.jsx";
  * MetricCompareGrid Component.
  * Responsive grid wrapper for MetricCompareCards (4 cols desktop, 2 cols tablet, 1 col mobile).
  */
-export const MetricCompareGrid = ({ metrics = [] }) => {
+export const MetricCompareGrid = ({ metrics = [], currency = null }) => {
   if (!Array.isArray(metrics) || metrics.length === 0) return null;
 
   return (
@@ -19,7 +19,7 @@ export const MetricCompareGrid = ({ metrics = [] }) => {
       }}
     >
       {metrics.map((metric) => (
-        <MetricCompareCard key={metric.metricKey || metric.label} metric={metric} />
+        <MetricCompareCard key={metric.metricKey || metric.label} metric={metric} currency={currency} />
       ))}
       <style>{`
         @media (min-width: 1024px) {

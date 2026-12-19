@@ -15,6 +15,7 @@ const { executeFormula } = require("../config/formula-registry.config");
  * 6. Canonical Revenue: Uses order_net_sales per order.
  */
 
+const { isShopifyRefundRow } = require("./formulas/shopify-formulas.util");
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /**
@@ -163,6 +164,8 @@ const calculateShopifyCohorts = ({ ordersData = [], periodType = "monthly", rete
   let maxOrderDateMs = 0;
 
   ordersData.forEach((row) => {
+    // Refund/adjustment rows (Windsor order_count 0) share the order id but are not purchases (Phase 3 - P3.3).
+    if (!row || isShopifyRefundRow(row)) return;
     const oId = row.order_id || row.order_name;
     if (oId !== null && oId !== undefined && String(oId).trim() !== "") {
       const cleanId = String(oId).trim();
