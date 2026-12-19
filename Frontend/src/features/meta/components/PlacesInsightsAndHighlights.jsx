@@ -33,57 +33,57 @@ export const PlacesInsightsAndHighlights = ({
         {/* 1. Best Performing Region Card */}
         <div
           style={{
-            backgroundColor: "#FFFFFF",
-            borderRadius: "var(--radius-card, 12px)",
-            border: "1px solid var(--color-border, #E5E7EB)",
+            backgroundColor: "var(--vi-surface)",
+            borderRadius: "var(--vi-r-lg)",
+            border: "1px solid var(--color-border, var(--vi-border))",
             padding: "20px 24px",
             display: "flex",
             flexDirection: "column",
             gap: "12px",
-            boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))",
+            boxShadow: "var(--vi-shadow-card)",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ fontSize: "0.78rem", fontWeight: "700", color: "#0A84FF", textTransform: "uppercase", letterSpacing: "0.5px", display: "inline-flex", alignItems: "center", gap: "6px" }}>
+            <span style={{ fontSize: "0.78rem", fontWeight: "700", color: "var(--vi-blue)", textTransform: "uppercase", letterSpacing: "0.5px", display: "inline-flex", alignItems: "center", gap: "6px" }}>
               <Award size={16} /> Best Performing Region
             </span>
-            <span style={{ fontSize: "0.75rem", backgroundColor: "rgba(10, 132, 255, 0.08)", color: "#0A84FF", padding: "2px 8px", borderRadius: "999px", fontWeight: "600" }}>
+            <span style={{ fontSize: "0.75rem", backgroundColor: "rgba(10, 132, 255, 0.08)", color: "var(--vi-blue)", padding: "2px 8px", borderRadius: "999px", fontWeight: "600" }}>
               Highest CTR
             </span>
           </div>
 
           {bestRegion ? (
             <>
-              <div style={{ fontSize: "1.35rem", fontWeight: "700", color: "var(--color-text-primary, #0F172A)" }}>
+              <div style={{ fontSize: "1.35rem", fontWeight: "700", color: "var(--color-text-primary, var(--vi-text))" }}>
                 {bestRegion.region}
                 {bestRegion.country && (
-                  <span style={{ fontSize: "0.8rem", color: "var(--color-text-muted, #94A3B8)", fontWeight: "normal", marginLeft: "8px" }}>
+                  <span style={{ fontSize: "0.8rem", color: "var(--color-text-muted, var(--vi-text-3))", fontWeight: "normal", marginLeft: "8px" }}>
                     ({bestRegion.country})
                   </span>
                 )}
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginTop: "4px", backgroundColor: "var(--color-surface-subtle, #F1F5F9)", padding: "12px", borderRadius: "8px", border: "1px solid var(--color-border, #E5E7EB)" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginTop: "4px", backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))", padding: "12px", borderRadius: "var(--vi-r-sm)", border: "1px solid var(--color-border, var(--vi-border))" }}>
                 <div>
-                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, #94A3B8)", display: "block" }}>CTR</span>
-                  <strong style={{ fontSize: "1rem", color: "#0A84FF", fontWeight: "700" }}>{formatPercentage(bestRegion.ctr)}</strong>
+                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, var(--vi-text-3))", display: "block" }}>CTR</span>
+                  <strong style={{ fontSize: "1rem", color: "var(--vi-blue)", fontWeight: "700" }}>{formatPercentage(bestRegion.ctr)}</strong>
                 </div>
                 <div>
-                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, #94A3B8)", display: "block" }}>CPC</span>
-                  <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary, #0F172A)" }}>{formatCurrency(bestRegion.cpc, currency)}</strong>
+                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, var(--vi-text-3))", display: "block" }}>CPC</span>
+                  <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary, var(--vi-text))" }}>{formatCurrency(bestRegion.cpc, currency)}</strong>
                 </div>
                 <div>
-                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, #94A3B8)", display: "block" }}>Clicks</span>
-                  <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary, #0F172A)" }}>{formatNumber(bestRegion.clicks)}</strong>
+                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, var(--vi-text-3))", display: "block" }}>Clicks</span>
+                  <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary, var(--vi-text))" }}>{formatNumber(bestRegion.clicks)}</strong>
                 </div>
                 <div>
-                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, #94A3B8)", display: "block" }}>Spend</span>
-                  <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary, #0F172A)" }}>{formatCurrency(bestRegion.spend, currency)}</strong>
+                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, var(--vi-text-3))", display: "block" }}>Spend</span>
+                  <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary, var(--vi-text))" }}>{formatCurrency(bestRegion.spend, currency)}</strong>
                 </div>
               </div>
             </>
           ) : (
-            <div style={{ fontSize: "0.88rem", color: "var(--color-text-muted, #94A3B8)" }}>
+            <div style={{ fontSize: "0.88rem", color: "var(--color-text-muted, var(--vi-text-3))" }}>
               No regional data available.
             </div>
           )}
@@ -92,57 +92,57 @@ export const PlacesInsightsAndHighlights = ({
         {/* 2. Most Efficient Region Card */}
         <div
           style={{
-            backgroundColor: "#FFFFFF",
-            borderRadius: "var(--radius-card, 12px)",
-            border: "1px solid var(--color-border, #E5E7EB)",
+            backgroundColor: "var(--vi-surface)",
+            borderRadius: "var(--vi-r-lg)",
+            border: "1px solid var(--color-border, var(--vi-border))",
             padding: "20px 24px",
             display: "flex",
             flexDirection: "column",
             gap: "12px",
-            boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))",
+            boxShadow: "var(--vi-shadow-card)",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span style={{ fontSize: "0.78rem", fontWeight: "700", color: "#16A34A", textTransform: "uppercase", letterSpacing: "0.5px", display: "inline-flex", alignItems: "center", gap: "6px" }}>
+            <span style={{ fontSize: "0.78rem", fontWeight: "700", color: "var(--vi-positive)", textTransform: "uppercase", letterSpacing: "0.5px", display: "inline-flex", alignItems: "center", gap: "6px" }}>
               <Zap size={16} /> Most Efficient Region
             </span>
-            <span style={{ fontSize: "0.75rem", backgroundColor: "rgba(22, 163, 74, 0.08)", color: "#16A34A", padding: "2px 8px", borderRadius: "999px", fontWeight: "600" }}>
+            <span style={{ fontSize: "0.75rem", backgroundColor: "rgba(22, 163, 74, 0.08)", color: "var(--vi-positive)", padding: "2px 8px", borderRadius: "999px", fontWeight: "600" }}>
               Lowest CPC
             </span>
           </div>
 
           {efficientRegion ? (
             <>
-              <div style={{ fontSize: "1.35rem", fontWeight: "700", color: "var(--color-text-primary, #0F172A)" }}>
+              <div style={{ fontSize: "1.35rem", fontWeight: "700", color: "var(--color-text-primary, var(--vi-text))" }}>
                 {efficientRegion.region}
                 {efficientRegion.country && (
-                  <span style={{ fontSize: "0.8rem", color: "var(--color-text-muted, #94A3B8)", fontWeight: "normal", marginLeft: "8px" }}>
+                  <span style={{ fontSize: "0.8rem", color: "var(--color-text-muted, var(--vi-text-3))", fontWeight: "normal", marginLeft: "8px" }}>
                     ({efficientRegion.country})
                   </span>
                 )}
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginTop: "4px", backgroundColor: "var(--color-surface-subtle, #F1F5F9)", padding: "12px", borderRadius: "8px", border: "1px solid var(--color-border, #E5E7EB)" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginTop: "4px", backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))", padding: "12px", borderRadius: "var(--vi-r-sm)", border: "1px solid var(--color-border, var(--vi-border))" }}>
                 <div>
-                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, #94A3B8)", display: "block" }}>CPC</span>
-                  <strong style={{ fontSize: "1rem", color: "#16A34A", fontWeight: "700" }}>{formatCurrency(efficientRegion.cpc, currency)}</strong>
+                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, var(--vi-text-3))", display: "block" }}>CPC</span>
+                  <strong style={{ fontSize: "1rem", color: "var(--vi-positive)", fontWeight: "700" }}>{formatCurrency(efficientRegion.cpc, currency)}</strong>
                 </div>
                 <div>
-                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, #94A3B8)", display: "block" }}>CTR</span>
-                  <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary, #0F172A)" }}>{formatPercentage(efficientRegion.ctr)}</strong>
+                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, var(--vi-text-3))", display: "block" }}>CTR</span>
+                  <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary, var(--vi-text))" }}>{formatPercentage(efficientRegion.ctr)}</strong>
                 </div>
                 <div>
-                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, #94A3B8)", display: "block" }}>Clicks</span>
-                  <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary, #0F172A)" }}>{formatNumber(efficientRegion.clicks)}</strong>
+                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, var(--vi-text-3))", display: "block" }}>Clicks</span>
+                  <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary, var(--vi-text))" }}>{formatNumber(efficientRegion.clicks)}</strong>
                 </div>
                 <div>
-                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, #94A3B8)", display: "block" }}>Spend</span>
-                  <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary, #0F172A)" }}>{formatCurrency(efficientRegion.spend, currency)}</strong>
+                  <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, var(--vi-text-3))", display: "block" }}>Spend</span>
+                  <strong style={{ fontSize: "0.95rem", color: "var(--color-text-primary, var(--vi-text))" }}>{formatCurrency(efficientRegion.spend, currency)}</strong>
                 </div>
               </div>
             </>
           ) : (
-            <div style={{ fontSize: "0.88rem", color: "var(--color-text-muted, #94A3B8)" }}>
+            <div style={{ fontSize: "0.88rem", color: "var(--color-text-muted, var(--vi-text-3))" }}>
               No efficiency data available.
             </div>
           )}
@@ -151,26 +151,26 @@ export const PlacesInsightsAndHighlights = ({
         {/* 3. Geographic Insights Card */}
         <div
           style={{
-            backgroundColor: "#FFFFFF",
-            borderRadius: "var(--radius-card, 12px)",
-            border: "1px solid var(--color-border, #E5E7EB)",
+            backgroundColor: "var(--vi-surface)",
+            borderRadius: "var(--vi-r-lg)",
+            border: "1px solid var(--color-border, var(--vi-border))",
             padding: "20px 24px",
             display: "flex",
             flexDirection: "column",
             gap: "14px",
-            boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))",
+            boxShadow: "var(--vi-shadow-card)",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <Lightbulb size={18} color="#0A84FF" />
-            <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--color-text-primary, #0F172A)" }}>
+            <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--color-text-primary, var(--vi-text))" }}>
               Geographic Insights
             </h4>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             {insights.length === 0 ? (
-              <div style={{ fontSize: "0.85rem", color: "var(--color-text-muted, #94A3B8)" }}>
+              <div style={{ fontSize: "0.85rem", color: "var(--color-text-muted, var(--vi-text-3))" }}>
                 No insights available.
               </div>
             ) : (
@@ -179,11 +179,11 @@ export const PlacesInsightsAndHighlights = ({
                   key={idx}
                   style={{
                     padding: "10px 14px",
-                    borderRadius: "8px",
-                    backgroundColor: "var(--color-surface-subtle, #F1F5F9)",
-                    borderLeft: "3px solid #0A84FF",
+                    borderRadius: "var(--vi-r-sm)",
+                    backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))",
+                    borderLeft: "3px solid var(--vi-blue)",
                     fontSize: "0.825rem",
-                    color: "var(--color-text-primary, #0F172A)",
+                    color: "var(--color-text-primary, var(--vi-text))",
                     fontWeight: "500",
                     lineHeight: "1.4",
                   }}
@@ -207,26 +207,26 @@ export const PlacesInsightsAndHighlights = ({
         {/* Top Regions */}
         <div
           style={{
-            backgroundColor: "#FFFFFF",
-            borderRadius: "var(--radius-card, 12px)",
-            border: "1px solid var(--color-border, #E5E7EB)",
+            backgroundColor: "var(--vi-surface)",
+            borderRadius: "var(--vi-r-lg)",
+            border: "1px solid var(--color-border, var(--vi-border))",
             padding: "20px 24px",
             display: "flex",
             flexDirection: "column",
             gap: "14px",
-            boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))",
+            boxShadow: "var(--vi-shadow-card)",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <TrendingUp size={18} color="#16A34A" />
-            <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "#16A34A" }}>
+            <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--vi-positive)" }}>
               Top Performing Regions
             </h4>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             {topRegionsList.length === 0 ? (
-              <div style={{ fontSize: "0.85rem", color: "var(--color-text-muted, #94A3B8)" }}>
+              <div style={{ fontSize: "0.85rem", color: "var(--color-text-muted, var(--vi-text-3))" }}>
                 No data available.
               </div>
             ) : (
@@ -238,24 +238,24 @@ export const PlacesInsightsAndHighlights = ({
                     alignItems: "center",
                     justifyContent: "space-between",
                     padding: "10px 14px",
-                    borderRadius: "8px",
+                    borderRadius: "var(--vi-r-sm)",
                     backgroundColor: "rgba(22, 163, 74, 0.05)",
                     border: "1px solid rgba(22, 163, 74, 0.15)",
                   }}
                 >
                   <div>
-                    <span style={{ fontWeight: "650", color: "var(--color-text-primary, #0F172A)", fontSize: "0.875rem" }}>
+                    <span style={{ fontWeight: "650", color: "var(--color-text-primary, var(--vi-text))", fontSize: "0.875rem" }}>
                       {r.region}
                     </span>
-                    <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted, #94A3B8)", display: "block" }}>
+                    <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted, var(--vi-text-3))", display: "block" }}>
                       Spend: {formatCurrency(r.spend, currency)}
                     </span>
                   </div>
                   <div style={{ textAlign: "right" }}>
-                    <span style={{ fontWeight: "700", color: "#16A34A", fontSize: "0.875rem", display: "block" }}>
+                    <span style={{ fontWeight: "700", color: "var(--vi-positive)", fontSize: "0.875rem", display: "block" }}>
                       {formatPercentage(r.ctr)} CTR
                     </span>
-                    <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted, #94A3B8)" }}>
+                    <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted, var(--vi-text-3))" }}>
                       CPC: {formatCurrency(r.cpc, currency)}
                     </span>
                   </div>
@@ -268,14 +268,14 @@ export const PlacesInsightsAndHighlights = ({
         {/* Needs Attention */}
         <div
           style={{
-            backgroundColor: "#FFFFFF",
-            borderRadius: "var(--radius-card, 12px)",
-            border: "1px solid var(--color-border, #E5E7EB)",
+            backgroundColor: "var(--vi-surface)",
+            borderRadius: "var(--vi-r-lg)",
+            border: "1px solid var(--color-border, var(--vi-border))",
             padding: "20px 24px",
             display: "flex",
             flexDirection: "column",
             gap: "14px",
-            boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))",
+            boxShadow: "var(--vi-shadow-card)",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -287,7 +287,7 @@ export const PlacesInsightsAndHighlights = ({
 
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
             {needsAttentionList.length === 0 ? (
-              <div style={{ fontSize: "0.85rem", color: "var(--color-text-muted, #94A3B8)", padding: "10px 0" }}>
+              <div style={{ fontSize: "0.85rem", color: "var(--color-text-muted, var(--vi-text-3))", padding: "10px 0" }}>
                 All high-spend regions are delivering healthy performance!
               </div>
             ) : (
@@ -299,24 +299,24 @@ export const PlacesInsightsAndHighlights = ({
                     alignItems: "center",
                     justifyContent: "space-between",
                     padding: "10px 14px",
-                    borderRadius: "8px",
+                    borderRadius: "var(--vi-r-sm)",
                     backgroundColor: "rgba(245, 158, 11, 0.05)",
                     border: "1px solid rgba(245, 158, 11, 0.2)",
                   }}
                 >
                   <div>
-                    <span style={{ fontWeight: "650", color: "var(--color-text-primary, #0F172A)", fontSize: "0.875rem" }}>
+                    <span style={{ fontWeight: "650", color: "var(--color-text-primary, var(--vi-text))", fontSize: "0.875rem" }}>
                       {r.region}
                     </span>
-                    <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted, #94A3B8)", display: "block" }}>
+                    <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted, var(--vi-text-3))", display: "block" }}>
                       Spend: {formatCurrency(r.spend, currency)}
                     </span>
                   </div>
                   <div style={{ textAlign: "right" }}>
-                    <span style={{ fontWeight: "700", color: "#DC2626", fontSize: "0.875rem", display: "block" }}>
+                    <span style={{ fontWeight: "700", color: "var(--vi-negative)", fontSize: "0.875rem", display: "block" }}>
                       {formatPercentage(r.ctr)} CTR
                     </span>
-                    <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted, #94A3B8)" }}>
+                    <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted, var(--vi-text-3))" }}>
                       CPC: {formatCurrency(r.cpc, currency)}
                     </span>
                   </div>

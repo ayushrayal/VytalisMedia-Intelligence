@@ -1,4 +1,5 @@
 import React from "react";
+import { ExternalLink, Link2 } from "lucide-react";
 
 /**
  * Checks if a creative has valid external/destination links.
@@ -42,86 +43,30 @@ export const CreativeLinksSection = ({ creative }) => {
 
   if (!fbUrl && !igUrl && !webUrl) return null;
 
+  const links = [
+    fbUrl && { label: "Facebook post", url: fbUrl },
+    igUrl && { label: "Instagram post", url: igUrl },
+    webUrl && { label: "Landing page", url: webUrl },
+  ].filter(Boolean);
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-      <h4 style={{ margin: 0, fontSize: "0.95rem", fontWeight: "700", color: "var(--color-text-primary, #111827)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-        External Links & Destination
-      </h4>
-
-      <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-        {fbUrl && (
-          <a
-            href={fbUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "12px 18px",
-              borderRadius: "10px",
-              backgroundColor: "var(--color-primary-light, #EAF3FF)",
-              color: "var(--color-primary-hover, #0060DF)",
-              fontSize: "0.9rem",
-              fontWeight: "600",
-              textDecoration: "none",
-              border: "1px solid rgba(10, 132, 255, 0.2)",
-              transition: "all 0.15s ease",
-            }}
-          >
-            Open on Facebook →
+    <section className="vi-group">
+      <h3 className="vi-group__title">Links</h3>
+      <div className="vi-list">
+        {links.map((l) => (
+          <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="vi-list__row vi-list__row--link">
+            <span className="vi-list__icon">
+              <Link2 size={16} />
+            </span>
+            <span className="vi-list__text">
+              <span className="vi-list__title">{l.label}</span>
+              <span className="vi-list__desc vi-truncate">{l.url}</span>
+            </span>
+            <ExternalLink size={15} style={{ color: "var(--vi-text-3)", flexShrink: 0 }} />
           </a>
-        )}
-
-        {igUrl && (
-          <a
-            href={igUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "12px 18px",
-              borderRadius: "10px",
-              backgroundColor: "var(--color-primary-light, #EAF3FF)",
-              color: "var(--color-primary-hover, #0060DF)",
-              fontSize: "0.9rem",
-              fontWeight: "600",
-              textDecoration: "none",
-              border: "1px solid rgba(10, 132, 255, 0.2)",
-              transition: "all 0.15s ease",
-            }}
-          >
-            Open on Instagram →
-          </a>
-        )}
-
-        {webUrl && (
-          <a
-            href={webUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "12px 18px",
-              borderRadius: "10px",
-              backgroundColor: "var(--color-primary-light, #EAF3FF)",
-              color: "var(--color-primary-hover, #0060DF)",
-              fontSize: "0.9rem",
-              fontWeight: "600",
-              textDecoration: "none",
-              border: "1px solid rgba(10, 132, 255, 0.2)",
-              transition: "all 0.15s ease",
-            }}
-          >
-            Open Destination Link →
-          </a>
-        )}
+        ))}
       </div>
-    </div>
+    </section>
   );
 };
 

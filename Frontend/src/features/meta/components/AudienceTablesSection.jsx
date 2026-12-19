@@ -140,7 +140,7 @@ export const AudienceTablesSection = ({
 
   const renderSortIndicator = (currentField, activeField, activeOrder) => {
     if (activeField !== currentField) return <span style={{ opacity: 0.3, marginLeft: "4px" }}>↕</span>;
-    return <span style={{ marginLeft: "4px", color: "#0A84FF" }}>{activeOrder === "asc" ? "▲" : "▼"}</span>;
+    return <span style={{ marginLeft: "4px", color: "var(--vi-blue)" }}>{activeOrder === "asc" ? "▲" : "▼"}</span>;
   };
 
   return (
@@ -148,28 +148,28 @@ export const AudienceTablesSection = ({
       {/* 1. AGE GROUP SUMMARY TABLE */}
       <div
         style={{
-          backgroundColor: "#FFFFFF",
-          borderRadius: "var(--radius-card, 12px)",
-          border: "1px solid var(--color-border, #E5E7EB)",
+          backgroundColor: "var(--vi-surface)",
+          borderRadius: "var(--vi-r-lg)",
+          border: "1px solid var(--color-border, var(--vi-border))",
           overflow: "hidden",
-          boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))",
+          boxShadow: "var(--vi-shadow-card)",
         }}
       >
-        <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--color-border, #E5E7EB)", backgroundColor: "var(--color-surface-subtle, #F1F5F9)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--color-border, var(--vi-border))", backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div>
-            <h4 style={{ margin: 0, fontSize: "0.95rem", fontWeight: "700", color: "var(--color-text-primary, #0F172A)" }}>
+            <h4 style={{ margin: 0, fontSize: "0.95rem", fontWeight: "700", color: "var(--color-text-primary, var(--vi-text))" }}>
               Age Group Summary
             </h4>
-            <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, #64748B)" }}>
+            <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, var(--vi-text-2))" }}>
               Aggregated overview by age group (Male + Female + Unknown combined)
             </span>
           </div>
         </div>
 
         <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", color: "var(--color-text-primary, #0F172A)", fontSize: "0.85rem" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", color: "var(--color-text-primary, var(--vi-text))", fontSize: "0.85rem" }}>
             <thead>
-              <tr style={{ borderBottom: "1px solid var(--color-border, #E5E7EB)", textAlign: "left", backgroundColor: "#FFFFFF", color: "var(--color-text-secondary, #64748B)" }}>
+              <tr style={{ borderBottom: "1px solid var(--color-border, var(--vi-border))", textAlign: "left", backgroundColor: "var(--vi-surface)", color: "var(--color-text-secondary, var(--vi-text-2))" }}>
                 <th
                   onClick={() => handleSummarySort("age")}
                   style={{
@@ -177,7 +177,7 @@ export const AudienceTablesSection = ({
                     cursor: "pointer",
                     userSelect: "none",
                     fontWeight: summarySortField === "age" ? "700" : "600",
-                    color: summarySortField === "age" ? "#0A84FF" : "var(--color-text-secondary, #64748B)",
+                    color: summarySortField === "age" ? "#0A84FF" : "var(--vi-text-2)",
                   }}
                 >
                   Age Group
@@ -194,7 +194,7 @@ export const AudienceTablesSection = ({
                       userSelect: "none",
                       whiteSpace: "nowrap",
                       fontWeight: summarySortField === col.key ? "700" : "600",
-                      color: summarySortField === col.key ? "#0A84FF" : "var(--color-text-secondary, #64748B)",
+                      color: summarySortField === col.key ? "#0A84FF" : "var(--vi-text-2)",
                     }}
                   >
                     {col.label}
@@ -206,13 +206,13 @@ export const AudienceTablesSection = ({
             <tbody>
               {sortedSummaryData.length === 0 ? (
                 <tr>
-                  <td colSpan={tableMetrics.length + 1} style={{ padding: "20px", textAlign: "center", color: "var(--color-text-muted, #94A3B8)" }}>
+                  <td colSpan={tableMetrics.length + 1} style={{ padding: "20px", textAlign: "center", color: "var(--color-text-muted, var(--vi-text-3))" }}>
                     No age group data available.
                   </td>
                 </tr>
               ) : (
                 sortedSummaryData.map((row, idx) => (
-                  <tr key={idx} style={{ borderBottom: "1px solid var(--color-border, #E5E7EB)", transition: "background-color 0.15s ease" }}>
+                  <tr key={idx} style={{ borderBottom: "1px solid var(--color-border, var(--vi-border))", transition: "background-color 0.15s ease" }}>
                     <td style={{ padding: "12px 18px", fontWeight: "650" }}>{row.age}</td>
                     {tableMetrics.map((col) => {
                       const val = getMetricRawVal(row, col.key);
@@ -234,19 +234,19 @@ export const AudienceTablesSection = ({
       {/* 2. DETAILED DEMOGRAPHICS TABLE */}
       <div
         style={{
-          backgroundColor: "#FFFFFF",
-          borderRadius: "var(--radius-card, 12px)",
-          border: "1px solid var(--color-border, #E5E7EB)",
+          backgroundColor: "var(--vi-surface)",
+          borderRadius: "var(--vi-r-lg)",
+          border: "1px solid var(--color-border, var(--vi-border))",
           overflow: "hidden",
-          boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))",
+          boxShadow: "var(--vi-shadow-card)",
         }}
       >
-        <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--color-border, #E5E7EB)", backgroundColor: "var(--color-surface-subtle, #F1F5F9)", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
+        <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--color-border, var(--vi-border))", backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
           <div>
-            <h4 style={{ margin: 0, fontSize: "0.95rem", fontWeight: "700", color: "var(--color-text-primary, #0F172A)" }}>
+            <h4 style={{ margin: 0, fontSize: "0.95rem", fontWeight: "700", color: "var(--color-text-primary, var(--vi-text))" }}>
               Detailed Demographics Data
             </h4>
-            <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, #64748B)" }}>
+            <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, var(--vi-text-2))" }}>
               Exact demographic breakdown ({sortedDetailedData.length} records) · Click header to sort
             </span>
           </div>
@@ -269,7 +269,7 @@ export const AudienceTablesSection = ({
                   style={{
                     padding: "4px 10px",
                     borderRadius: "6px",
-                    border: active ? "1px solid #0A84FF" : "1px solid var(--color-border, #CBD5E1)",
+                    border: active ? "1px solid #0A84FF" : "1px solid var(--vi-border)",
                     backgroundColor: active ? "rgba(10, 132, 255, 0.08)" : "#FFFFFF",
                     color: active ? "#0A84FF" : "#64748B",
                     fontSize: "12px",
@@ -286,9 +286,9 @@ export const AudienceTablesSection = ({
         </div>
 
         <div style={{ overflowX: "auto", maxHeight: "600px" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", color: "var(--color-text-primary, #0F172A)", fontSize: "0.85rem" }}>
-            <thead style={{ position: "sticky", top: 0, zIndex: 5, backgroundColor: "#FFFFFF" }}>
-              <tr style={{ borderBottom: "1px solid var(--color-border, #E5E7EB)", textAlign: "left", color: "var(--color-text-secondary, #64748B)" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", color: "var(--color-text-primary, var(--vi-text))", fontSize: "0.85rem" }}>
+            <thead style={{ position: "sticky", top: 0, zIndex: 5, backgroundColor: "var(--vi-surface)" }}>
+              <tr style={{ borderBottom: "1px solid var(--color-border, var(--vi-border))", textAlign: "left", color: "var(--color-text-secondary, var(--vi-text-2))" }}>
                 <th
                   onClick={() => handleDetailedSort("age")}
                   style={{
@@ -297,7 +297,7 @@ export const AudienceTablesSection = ({
                     userSelect: "none",
                     whiteSpace: "nowrap",
                     fontWeight: detailedSortField === "age" ? "700" : "600",
-                    color: detailedSortField === "age" ? "#0A84FF" : "var(--color-text-secondary, #64748B)",
+                    color: detailedSortField === "age" ? "#0A84FF" : "var(--vi-text-2)",
                   }}
                 >
                   Age Group
@@ -311,7 +311,7 @@ export const AudienceTablesSection = ({
                     userSelect: "none",
                     whiteSpace: "nowrap",
                     fontWeight: detailedSortField === "gender" ? "700" : "600",
-                    color: detailedSortField === "gender" ? "#0A84FF" : "var(--color-text-secondary, #64748B)",
+                    color: detailedSortField === "gender" ? "#0A84FF" : "var(--vi-text-2)",
                   }}
                 >
                   Gender
@@ -330,7 +330,7 @@ export const AudienceTablesSection = ({
                       userSelect: "none",
                       whiteSpace: "nowrap",
                       fontWeight: detailedSortField === col.key ? "700" : "600",
-                      color: detailedSortField === col.key ? "#0A84FF" : "var(--color-text-secondary, #64748B)",
+                      color: detailedSortField === col.key ? "#0A84FF" : "var(--vi-text-2)",
                     }}
                   >
                     {col.label}
@@ -342,7 +342,7 @@ export const AudienceTablesSection = ({
             <tbody>
               {sortedDetailedData.length === 0 ? (
                 <tr>
-                  <td colSpan={tableMetrics.length + 2} style={{ padding: "24px", textAlign: "center", color: "var(--color-text-muted, #94A3B8)" }}>
+                  <td colSpan={tableMetrics.length + 2} style={{ padding: "24px", textAlign: "center", color: "var(--color-text-muted, var(--vi-text-3))" }}>
                     No demographic records match your current filters.
                   </td>
                 </tr>
@@ -353,7 +353,7 @@ export const AudienceTablesSection = ({
                     <tr
                       key={idx}
                       style={{
-                        borderBottom: "1px solid var(--color-border, #E5E7EB)",
+                        borderBottom: "1px solid var(--color-border, var(--vi-border))",
                         transition: "background-color 0.15s ease",
                       }}
                       onMouseEnter={(e) => {
@@ -378,13 +378,13 @@ export const AudienceTablesSection = ({
                                 ? "rgba(10, 132, 255, 0.08)"
                                 : gStr === "female"
                                 ? "rgba(236, 72, 153, 0.08)"
-                                : "var(--color-surface-subtle, #F1F5F9)",
+                                : "var(--vi-surface-muted)",
                             color:
                               gStr === "male"
                                 ? "#0A84FF"
                                 : gStr === "female"
                                 ? "#EC4899"
-                                : "var(--color-text-secondary, #64748B)",
+                                : "var(--vi-text-2)",
                           }}
                         >
                           {gStr === "male" ? "Male" : gStr === "female" ? "Female" : row.gender || "Unknown"}

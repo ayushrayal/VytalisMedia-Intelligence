@@ -17,12 +17,12 @@ export const AttributionDistribution = ({ groups = {}, totalOrders = 0 }) => {
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "16px",
-        border: "1px solid #E5E7EB",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px solid var(--vi-border)",
         padding: "20px 24px",
         marginBottom: "24px",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.03)",
+        boxShadow: "var(--vi-shadow-card)",
       }}
     >
       <div
@@ -36,10 +36,10 @@ export const AttributionDistribution = ({ groups = {}, totalOrders = 0 }) => {
         }}
       >
         <div>
-          <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+          <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
             Visual Channel Distribution
           </h3>
-          <p style={{ margin: "2px 0 0 0", fontSize: "13px", color: "#64748B" }}>
+          <p style={{ margin: "2px 0 0 0", fontSize: "13px", color: "var(--vi-text-2)" }}>
             Order share distribution across top-level attribution groups
           </p>
         </div>
@@ -48,26 +48,26 @@ export const AttributionDistribution = ({ groups = {}, totalOrders = 0 }) => {
         <div style={{ display: "flex", alignItems: "center", gap: "16px", fontSize: "12px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <div style={{ width: "10px", height: "10px", borderRadius: "3px", backgroundColor: GROUP_COLORS.meta.primary }} />
-            <span style={{ color: "#0F172A", fontWeight: "600" }}>Meta</span>
-            <span style={{ color: "#64748B" }}>({metaPct.toFixed(1)}%)</span>
+            <span style={{ color: "var(--vi-text)", fontWeight: "600" }}>Meta</span>
+            <span style={{ color: "var(--vi-text-2)" }}>({metaPct.toFixed(1)}%)</span>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <div style={{ width: "10px", height: "10px", borderRadius: "3px", backgroundColor: GROUP_COLORS.google.primary }} />
-            <span style={{ color: "#0F172A", fontWeight: "600" }}>Google</span>
-            <span style={{ color: "#64748B" }}>({googlePct.toFixed(1)}%)</span>
+            <span style={{ color: "var(--vi-text)", fontWeight: "600" }}>Google</span>
+            <span style={{ color: "var(--vi-text-2)" }}>({googlePct.toFixed(1)}%)</span>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <div style={{ width: "10px", height: "10px", borderRadius: "3px", backgroundColor: GROUP_COLORS.not_attribution.primary }} />
-            <span style={{ color: "#0F172A", fontWeight: "600" }}>Not Attribution</span>
-            <span style={{ color: "#64748B" }}>({notAttrPct.toFixed(1)}%)</span>
+            <span style={{ color: "var(--vi-text)", fontWeight: "600" }}>Not Attribution</span>
+            <span style={{ color: "var(--vi-text-2)" }}>({notAttrPct.toFixed(1)}%)</span>
           </div>
         </div>
       </div>
 
       {/* Horizontal Stacked Bar */}
-      <div style={{ width: "100%", height: "14px", backgroundColor: "#F1F5F9", borderRadius: "7px", overflow: "hidden", display: "flex" }}>
+      <div style={{ width: "100%", height: "14px", backgroundColor: "var(--vi-surface-muted)", borderRadius: "7px", overflow: "hidden", display: "flex" }}>
         {totalOrders > 0 ? (
           <>
             <div
@@ -99,11 +99,11 @@ export const AttributionDistribution = ({ groups = {}, totalOrders = 0 }) => {
             />
           </>
         ) : (
-          <div style={{ width: "100%", height: "100%", backgroundColor: "#E2E8F0" }} />
+          <div style={{ width: "100%", height: "100%", backgroundColor: "var(--vi-border-strong)" }} />
         )}
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: "10px", fontSize: "12px", color: "#64748B" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: "10px", fontSize: "12px", color: "var(--vi-text-2)" }}>
         <span>Meta: {formatMetric(metaOrders, "number")} orders</span>
         <span>Google: {formatMetric(googleOrders, "number")} orders</span>
         <span>Not Attribution: {formatMetric(notAttrOrders, "number")} orders</span>

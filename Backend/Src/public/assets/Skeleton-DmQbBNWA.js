@@ -1,0 +1,1 @@
+import{n as e,t}from"./jsx-runtime-Cltr0gcK.js";e();var n=t(),r=({width:e=`100%`,height:t=`20px`,borderRadius:r,style:i={}})=>(0,n.jsx)(`div`,{className:`vi-skeleton`,"aria-hidden":`true`,style:{width:e,height:t,...r?{borderRadius:r}:null,...i}});export{r as t};

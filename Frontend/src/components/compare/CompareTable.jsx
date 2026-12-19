@@ -28,15 +28,15 @@ export const CompareTable = ({ metrics = [], currency = null }) => {
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "12px",
-        border: "1px solid var(--color-border, #E8ECF2)",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px solid var(--color-border, var(--vi-border))",
         padding: "20px 24px",
         marginBottom: "28px",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
+        boxShadow: "var(--vi-shadow-card)",
       }}
     >
-      <h3 style={{ margin: "0 0 16px 0", fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+      <h3 style={{ margin: "0 0 16px 0", fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
         Detailed Comparison Breakdown
       </h3>
 
@@ -51,8 +51,8 @@ export const CompareTable = ({ metrics = [], currency = null }) => {
           }}
         >
           {/* Sticky Header */}
-          <thead style={{ position: "sticky", top: 0, zIndex: 10, backgroundColor: "#FFFFFF" }}>
-            <tr style={{ borderBottom: "2px solid var(--color-border, #E8ECF2)", color: "#64748B" }}>
+          <thead style={{ position: "sticky", top: 0, zIndex: 10, backgroundColor: "var(--vi-surface)" }}>
+            <tr style={{ borderBottom: "2px solid var(--color-border, var(--vi-border))", color: "var(--vi-text-2)" }}>
               <th style={{ padding: "12px 14px", fontWeight: "600", textAlign: "left" }}>Metric</th>
               <th style={{ padding: "12px 14px", fontWeight: "600", textAlign: "right" }}>Period A</th>
               <th style={{ padding: "12px 14px", fontWeight: "600", textAlign: "right" }}>Period B</th>
@@ -104,19 +104,19 @@ export const CompareTable = ({ metrics = [], currency = null }) => {
                 <tr
                   key={m.metricKey || idx}
                   style={{
-                    borderBottom: "1px solid var(--color-border, #F1F5F9)",
+                    borderBottom: "1px solid var(--color-border, var(--vi-surface-muted))",
                     transition: "background-color 0.15s ease",
                   }}
                   onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "var(--color-background, #F8FAFC)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}
                 >
-                  <td style={{ padding: "12px 14px", fontWeight: "600", color: "#0F172A", textAlign: "left" }}>
+                  <td style={{ padding: "12px 14px", fontWeight: "600", color: "var(--vi-text)", textAlign: "left" }}>
                     {m.label}
                   </td>
-                  <td style={{ padding: "12px 14px", fontWeight: "700", color: "#0F172A", textAlign: "right" }}>
+                  <td style={{ padding: "12px 14px", fontWeight: "700", color: "var(--vi-text)", textAlign: "right" }}>
                     {valAStr}
                   </td>
-                  <td style={{ padding: "12px 14px", color: "#475569", textAlign: "right" }}>
+                  <td style={{ padding: "12px 14px", color: "var(--vi-text-2)", textAlign: "right" }}>
                     {valBStr}
                   </td>
                   <td style={{ padding: "12px 14px", fontWeight: "600", color: badgeColor, textAlign: "right" }}>

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { getMetaOverview, getCampaigns, getAdsets, getPlaces, getMetaCompare } from "../services/meta.api.js";
 import { computeMetaOverviewTotals, pickPercentageChange } from "../utils/metaTotals.js";
-import PageHeader from "../../../components/shared/PageHeader.jsx";
+import PageHeader, { CachedChip } from "../../../components/shared/PageHeader.jsx";
 import AccountSwitcher from "../components/AccountSwitcher.jsx";
 import DateFilter from "../components/DateFilter.jsx";
 import SpendFilter from "../components/SpendFilter.jsx";
@@ -216,6 +216,19 @@ export const MetaOverview = () => {
     [compareMetrics]
   );
 
+  // Backend verdict per metric ("Improved" / "Declined") so cost-type increases are not shown as good news.
+  const trendPerformance = useMemo(
+    () => ({
+      spend: compareMetrics?.spend?.performance,
+      impressions: compareMetrics?.impressions?.performance,
+      purchases: compareMetrics?.purchases?.performance,
+      value: compareMetrics?.purchase_conversion_value?.performance,
+      reach: compareMetrics?.reach?.performance,
+      clicks: compareMetrics?.clicks?.performance,
+    }),
+    [compareMetrics]
+  );
+
   // Trend Chart Point Calculations
   const trendPoints = useMemo(() => {
     if (sortedTrendData.length === 0) return [];
@@ -309,125 +322,41 @@ export const MetaOverview = () => {
     return [...top3, { name: "Other Placements", spend: othersSpend, pct: othersPct }];
   }, [placesData]);
 
-  const placementColors = ["#0A84FF", "#16A34A", "#6366F1", "#F59E0B"];
+  const placementColors = ["#0A84FF", "#16A34A", "#8B5CF6", "#F59E0B"];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-      {/* 1. PAGE HEADER & TOOLBAR */}
-      <div>
-        <div>
-          <h1 style={{ margin: 0, fontSize: "26px", fontWeight: "700", color: "#0F172A", letterSpacing: "-0.4px", lineHeight: "1.2" }}>
-            Meta Overview
-          </h1>
-          <p style={{ margin: "4px 0 0 0", fontSize: "14px", color: "#64748B" }}>
-            Track and analyze your Meta (Facebook & Instagram) ad performance.
-          </p>
-        </div>
-
-        {/* Toolbar Container */}
-        <div
-          style={{
-            marginTop: "20px",
-            display: "flex",
-            alignItems: "flex-end",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "12px",
-          }}
-        >
-          {/* Left Filters Group */}
-          <div style={{ display: "flex", alignItems: "flex-end", gap: "12px", flexWrap: "wrap" }}>
+    <div className="vi-page">
+      <PageHeader
+        title="Meta Overview"
+        subtitle="Facebook and Instagram ad performance for the selected account and period."
+        actions={
+          <>
+            <CachedChip cachedAt={meta?.cachedAt} icon={<Clock3 size={14} />} />
+            <Button variant="secondary" onClick={openCustomizer} aria-label="Customize dashboard">
+              <SlidersHorizontal size={15} /> Customize
+            </Button>
+          </>
+        }
+        filters={
+          <>
             <DateFilter onChange={(params) => setDateParams(params)} />
             <AccountSwitcher onAccountSwitched={() => fetchData(false)} />
             <SpendFilter value={spendFilter} onChange={setSpendFilter} />
-          </div>
-
-          {/* Right Actions Group: Customize (20px gap) Refresh (8px gap) Cached */}
-          <div style={{ display: "flex", alignItems: "flex-end", gap: "8px" }}>
-            {/* Customize Button */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginRight: "12px" }}>
-              <label style={{ fontSize: "12px", color: "transparent", userSelect: "none", lineHeight: 1 }}>
-                Action
-              </label>
-              <button
-                type="button"
-                onClick={openCustomizer}
-                aria-label="Customize Dashboard"
-                style={{
-                  height: "44px",
-                  padding: "0 14px",
-                  borderRadius: "9px",
-                  backgroundColor: "#FFFFFF",
-                  border: "1px solid #0A84FF",
-                  color: "#0A84FF",
-                  fontSize: "13.5px",
-                  fontWeight: "600",
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  transition: "all 0.15s ease",
-                  boxShadow: "0 1px 2px rgba(15, 23, 42, 0.03)",
-                  outline: "none",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = "rgba(10, 132, 255, 0.06)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = "#FFFFFF";
-                }}
-              >
-                <SlidersHorizontal size={16} color="#0A84FF" />
-                Customize
-              </button>
-            </div>
-
-            {/* Cached Status Indicator */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              <label style={{ fontSize: "12px", color: "transparent", userSelect: "none", lineHeight: 1 }}>
-                Status
-              </label>
-              <div
-                style={{
-                  height: "44px",
-                  padding: "0 12px",
-                  borderRadius: "9px",
-                  backgroundColor: "#F8FAFC",
-                  border: "1px solid #E2E8F0",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  color: "#64748B",
-                  fontSize: "12.5px",
-                  fontWeight: "600",
-                  boxShadow: "0 1px 2px rgba(15, 23, 42, 0.02)",
-                  userSelect: "none",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <Clock3 size={15} color="#64748B" />
-                <span>
-                  {meta && meta.cachedAt
-                    ? `Cached ${new Date(meta.cachedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                    : "Cached"}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {isDisplayLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className="vi-stack vi-stack--lg">
           <ContextualLoader isLoading={loading} onComplete={handleComplete} section="meta-overview" minHeight="auto" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
+          <div className="vi-grid vi-grid--kpi">
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
           </div>
           <Skeleton height="320px" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "16px" }}>
+          <div className="vi-grid vi-grid--3">
             <Skeleton height="260px" />
             <Skeleton height="260px" />
             <Skeleton height="260px" />
@@ -452,6 +381,7 @@ export const MetaOverview = () => {
             avgCpc={avgCpc}
             sparklines={sparklines}
             trendChanges={trendChanges}
+            trendPerformance={trendPerformance}
             trendPoints={trendPoints}
             maxTrendVal={maxTrendVal}
             trendMetric={trendMetric}

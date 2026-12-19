@@ -54,7 +54,7 @@ export const PermissionRouteGuard = ({ permissionKey, user: directUser, children
           height: "64px",
           borderRadius: "18px",
           backgroundColor: "rgba(239, 68, 68, 0.1)",
-          color: "#EF4444",
+          color: "var(--vi-negative)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -69,7 +69,7 @@ export const PermissionRouteGuard = ({ permissionKey, user: directUser, children
         style={{
           fontSize: "22px",
           fontWeight: "800",
-          color: "#0F2742",
+          color: "var(--vi-text)",
           margin: "0 0 8px 0",
           letterSpacing: "-0.4px",
         }}
@@ -80,7 +80,7 @@ export const PermissionRouteGuard = ({ permissionKey, user: directUser, children
       <p
         style={{
           fontSize: "14px",
-          color: "#64748B",
+          color: "var(--vi-text-2)",
           maxWidth: "420px",
           margin: "0 0 24px 0",
           lineHeight: "1.5",
@@ -95,10 +95,10 @@ export const PermissionRouteGuard = ({ permissionKey, user: directUser, children
         style={{
           height: "40px",
           padding: "0 20px",
-          borderRadius: "10px",
-          backgroundColor: "#0A84FF",
+          borderRadius: "var(--vi-r-sm)",
+          backgroundColor: "var(--vi-blue)",
           border: "none",
-          color: "#FFFFFF",
+          color: "var(--vi-surface)",
           fontSize: "13.5px",
           fontWeight: "600",
           cursor: "pointer",

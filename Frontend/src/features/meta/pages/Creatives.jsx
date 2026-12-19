@@ -182,114 +182,82 @@ export const Creatives = () => {
   };
 
   return (
-    <div>
+    <div className="vi-page">
       <PageHeader
-        title="Meta Ad All Creatives"
-        subtitle="Visual ad creative performance & engagement metrics"
+        title="Creatives"
+        subtitle="Every ad creative with its spend, results and engagement for the selected period."
         actions={
-          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
-            <button
-              type="button"
-              onClick={() => setIsCustomizeModalOpen(true)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "8px 14px",
-                borderRadius: "8px",
-                border: "1px solid var(--color-border, #E5E7EB)",
-                backgroundColor: "#FFFFFF",
-                color: "var(--color-text-primary, #0F172A)",
-                fontSize: "0.825rem",
-                fontWeight: "600",
-                cursor: "pointer",
-                boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05)",
-                transition: "all 0.15s ease",
-              }}
-            >
-              <Sliders size={14} color="#0A84FF" />
-              <span>Customize Cards</span>
-            </button>
-            <AccountSwitcher onAccountSwitched={fetchData} />
+          <Button variant="secondary" onClick={() => setIsCustomizeModalOpen(true)}>
+            <Sliders size={15} /> Customize cards
+          </Button>
+        }
+        filters={
+          <>
             <DateFilter onChange={(params) => setDateParams(params)} />
+            <AccountSwitcher onAccountSwitched={fetchData} />
             <SpendFilter value={spendFilter} onChange={setSpendFilter} />
             <StatusFilter value={statusFilter} onChange={setStatusFilter} />
-          </div>
+          </>
         }
       />
 
       {isDisplayLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className="vi-stack vi-stack--lg">
           <ContextualLoader isLoading={loading} onComplete={handleComplete} section="meta-creatives" minHeight="auto" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "20px" }}>
-            <Skeleton height="360px" />
-            <Skeleton height="360px" />
-            <Skeleton height="360px" />
-            <Skeleton height="360px" />
+          <div className="vi-grid vi-grid--creatives">
+            {Array.from({ length: 8 }, (_, i) => (
+              <Skeleton key={i} height="372px" />
+            ))}
           </div>
         </div>
       ) : error ? (
         <ErrorState message={error} onRetry={fetchData} />
       ) : data.length === 0 ? (
-        <EmptyState title="No Ad Creatives Found" description="No ad creative performance records were found for the selected date range." />
+        <EmptyState title="No creatives yet" description="No ad creative performance was found for the selected period." />
       ) : filteredData.length === 0 ? (
         <EmptyState
-          title="No creatives found"
-          description="Try changing your filters."
+          title="No creatives match these filters"
+          description="Try a different spend or status filter."
           action={
-            <Button variant="outline" onClick={handleClearFilters}>
-              Clear Filters
+            <Button variant="secondary" onClick={handleClearFilters}>
+              Clear filters
             </Button>
           }
         />
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "32px" }}>
-          {/* SECTION 1: CREATIVE GALLERY */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <LayoutGrid size={18} color="#0A84FF" />
-                <h3 style={{ margin: 0, fontSize: "1.1rem", fontWeight: "700", color: "#0F172A" }}>
-                  Creative Gallery
-                </h3>
-              </div>
-              <span style={{ fontSize: "0.8rem", color: "#64748B" }}>
-                Showing {paginatedData.length} of {filteredData.length} Creatives
+        <section className="vi-section">
+          <div className="vi-section__head">
+            <h2 className="vi-section-title">
+              <LayoutGrid size={17} style={{ color: "var(--vi-text-3)" }} />
+              Gallery
+              <span className="vi-section-title__count">
+                {paginatedData.length} of {filteredData.length}
               </span>
-            </div>
-
-            {/* Creative Cards Grid (4 columns desktop, 2 tablet, 1 mobile) */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "20px" }}>
-              {paginatedData.map((row, idx) => {
-                const creativeKey = `gallery-${row.ad_id || row.id || "creative"}-${row.date || ""}-${idx}`;
-                return (
-                  <CreativeCard
-                    key={creativeKey}
-                    creative={row}
-                    preferences={cardPreferences}
-                    onClick={() => handleCardClick(row)}
-                  />
-                );
-              })}
-            </div>
-
-            {/* Creative Grid Pagination Controls Container */}
-            <div style={{ backgroundColor: "#FFFFFF", borderRadius: "var(--radius-card, 12px)", border: "1px solid var(--color-border, #E5E7EB)", overflow: "hidden", boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))" }}>
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                pageSize={pageSize}
-                totalItems={filteredData.length}
-                onPageChange={setCurrentPage}
-                onPageSizeChange={(newSize) => {
-                  setPageSize(newSize);
-                  setCurrentPage(1);
-                }}
-                pageSizeOptions={[12, 24, 48]}
-              />
-            </div>
+            </h2>
           </div>
-        </div>
+
+          <div className="vi-grid vi-grid--creatives">
+            {paginatedData.map((row, idx) => {
+              const creativeKey = `gallery-${row.ad_id || row.id || "creative"}-${row.date || ""}-${idx}`;
+              return <CreativeCard key={creativeKey} creative={row} preferences={cardPreferences} onClick={() => handleCardClick(row)} />;
+            })}
+          </div>
+
+          <div className="vi-card vi-card--flush">
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              pageSize={pageSize}
+              totalItems={filteredData.length}
+              onPageChange={setCurrentPage}
+              onPageSizeChange={(newSize) => {
+                setPageSize(newSize);
+                setCurrentPage(1);
+              }}
+              pageSizeOptions={[12, 24, 48]}
+            />
+          </div>
+        </section>
       )}
 
       {/* Customize Cards Preference Modal */}

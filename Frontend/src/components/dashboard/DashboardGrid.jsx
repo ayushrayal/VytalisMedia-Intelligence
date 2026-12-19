@@ -16,6 +16,7 @@ export const DashboardGrid = ({
   avgCpc,
   sparklines,
   trendChanges,
+  trendPerformance,
   trendPoints,
   maxTrendVal,
   trendMetric,
@@ -55,6 +56,7 @@ export const DashboardGrid = ({
     avgCpc,
     sparklines,
     trendChanges,
+    trendPerformance,
     trendPoints,
     maxTrendVal,
     trendMetric,
@@ -70,40 +72,21 @@ export const DashboardGrid = ({
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-      {/* 1. KPI Metric Cards Grid (Desktop: 4 columns, Tablet: 2 columns, Mobile: 1 column) */}
+    <div className="vi-stack vi-stack--lg">
       {metricWidgets.length > 0 && (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-            gap: "16px",
-          }}
-        >
+        <div className="vi-grid vi-grid--kpi">
           {metricWidgets.map((widget) => (
             <DashboardWidget key={widget.id} widget={widget} {...sharedProps} />
           ))}
         </div>
       )}
 
-      {/* 2. Full-Width Charts (Performance Trend) */}
-      {chartWidgets.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-          {chartWidgets.map((widget) => (
-            <DashboardWidget key={widget.id} widget={widget} {...sharedProps} />
-          ))}
-        </div>
-      )}
+      {chartWidgets.map((widget) => (
+        <DashboardWidget key={widget.id} widget={widget} {...sharedProps} />
+      ))}
 
-      {/* 3. Lower Analytics Cards (Desktop: 3 columns, Tablet: 2 columns, Mobile: 1 column) */}
       {lowerAnalyticsWidgets.length > 0 && (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-            gap: "20px",
-          }}
-        >
+        <div className="vi-grid vi-grid--3">
           {lowerAnalyticsWidgets.map((widget) => (
             <DashboardWidget key={widget.id} widget={widget} {...sharedProps} />
           ))}

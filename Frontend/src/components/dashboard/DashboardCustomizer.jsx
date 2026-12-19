@@ -54,10 +54,10 @@ const CustomizerRow = ({ widget, isVisible, onToggle }) => {
         alignItems: "center",
         justifyContent: "space-between",
         padding: "10px 12px",
-        borderRadius: "8px",
-        border: "1px solid #E5E7EB",
+        borderRadius: "var(--vi-r-sm)",
+        border: "1px solid var(--vi-border)",
         marginBottom: "8px",
-        boxShadow: "0 1px 2px rgba(15, 23, 42, 0.03)",
+        boxShadow: "var(--vi-shadow-card)",
         transition: "border-color 0.15s ease, background-color 0.15s ease",
       }}
     >
@@ -74,7 +74,7 @@ const CustomizerRow = ({ widget, isVisible, onToggle }) => {
               border: "none",
               padding: "2px",
               cursor: "grab",
-              color: "#94A3B8",
+              color: "var(--vi-text-3)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -93,12 +93,12 @@ const CustomizerRow = ({ widget, isVisible, onToggle }) => {
             width: "28px",
             height: "28px",
             borderRadius: "6px",
-            backgroundColor: "#F8FAFC",
-            border: "1px solid #F1F5F9",
+            backgroundColor: "var(--vi-surface-hover)",
+            border: "1px solid var(--vi-surface-muted)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            color: "#0F172A",
+            color: "var(--vi-text)",
             flexShrink: 0,
           }}
         >
@@ -106,10 +106,10 @@ const CustomizerRow = ({ widget, isVisible, onToggle }) => {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
-          <span style={{ fontSize: "13px", fontWeight: "600", color: "#0F172A", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--vi-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {widget.title}
           </span>
-          <span style={{ fontSize: "11px", color: "#64748B" }}>
+          <span style={{ fontSize: "11px", color: "var(--vi-text-2)" }}>
             {widget.category}
           </span>
         </div>
@@ -212,8 +212,8 @@ export const DashboardCustomizer = ({
           width: "100%",
           maxWidth: "400px",
           height: "100vh",
-          backgroundColor: "#FFFFFF",
-          borderLeft: "1px solid #E5E7EB",
+          backgroundColor: "var(--vi-surface)",
+          borderLeft: "1px solid var(--vi-border)",
           display: "flex",
           flexDirection: "column",
           boxShadow: "-10px 0 25px -5px rgba(15, 23, 42, 0.1)",
@@ -225,7 +225,7 @@ export const DashboardCustomizer = ({
         <div
           style={{
             padding: "20px 24px",
-            borderBottom: "1px solid #E5E7EB",
+            borderBottom: "1px solid var(--vi-border)",
             display: "flex",
             alignItems: "flex-start",
             justifyContent: "space-between",
@@ -234,7 +234,7 @@ export const DashboardCustomizer = ({
         >
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <h3 style={{ margin: 0, fontSize: "17px", fontWeight: "700", color: "#0F172A" }}>
+              <h3 style={{ margin: 0, fontSize: "17px", fontWeight: "700", color: "var(--vi-text)" }}>
                 Customize Dashboard
               </h3>
               {savedBadge && (
@@ -242,11 +242,11 @@ export const DashboardCustomizer = ({
                   style={{
                     fontSize: "11px",
                     fontWeight: "600",
-                    color: "#16A34A",
+                    color: "var(--vi-positive)",
                     backgroundColor: "#F0FDF4",
                     border: "1px solid #DCFCE7",
                     padding: "2px 8px",
-                    borderRadius: "12px",
+                    borderRadius: "var(--vi-r-lg)",
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "4px",
@@ -256,7 +256,7 @@ export const DashboardCustomizer = ({
                 </span>
               )}
             </div>
-            <p style={{ margin: "4px 0 0 0", fontSize: "13px", color: "#64748B", lineHeight: 1.4 }}>
+            <p style={{ margin: "4px 0 0 0", fontSize: "13px", color: "var(--vi-text-2)", lineHeight: 1.4 }}>
               Choose and reorder the metrics and sections you want to see.
             </p>
           </div>
@@ -268,7 +268,7 @@ export const DashboardCustomizer = ({
             style={{
               background: "none",
               border: "none",
-              color: "#94A3B8",
+              color: "var(--vi-text-3)",
               cursor: "pointer",
               padding: "4px",
               borderRadius: "6px",
@@ -287,14 +287,14 @@ export const DashboardCustomizer = ({
           {/* Section 1: VISIBLE WIDGETS */}
           <div style={{ marginBottom: "24px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
-              <span style={{ fontSize: "12px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.5px", color: "#64748B" }}>
+              <span style={{ fontSize: "12px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.5px", color: "var(--vi-text-2)" }}>
                 Visible Widgets ({visibleWidgets.length})
               </span>
-              <span style={{ fontSize: "11px", color: "#94A3B8" }}>Drag handles to reorder</span>
+              <span style={{ fontSize: "11px", color: "var(--vi-text-3)" }}>Drag handles to reorder</span>
             </div>
 
             {visibleWidgets.length === 0 ? (
-              <div style={{ padding: "16px", borderRadius: "8px", backgroundColor: "#F8FAFC", border: "1px stroke #E5E7EB", textAlign: "center", fontSize: "13px", color: "#64748B" }}>
+              <div style={{ padding: "16px", borderRadius: "var(--vi-r-sm)", backgroundColor: "var(--vi-surface-hover)", border: "1px stroke var(--vi-border)", textAlign: "center", fontSize: "13px", color: "var(--vi-text-2)" }}>
                 No active widgets. Add from available metrics below.
               </div>
             ) : (
@@ -317,7 +317,7 @@ export const DashboardCustomizer = ({
           {availableWidgets.length > 0 && (
             <div>
               <div style={{ marginBottom: "10px" }}>
-                <span style={{ fontSize: "12px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.5px", color: "#64748B" }}>
+                <span style={{ fontSize: "12px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.5px", color: "var(--vi-text-2)" }}>
                   Available Metrics ({availableWidgets.length})
                 </span>
               </div>
@@ -340,8 +340,8 @@ export const DashboardCustomizer = ({
         <div
           style={{
             padding: "16px 24px",
-            borderTop: "1px solid #E5E7EB",
-            backgroundColor: "#F8FAFC",
+            borderTop: "1px solid var(--vi-border)",
+            backgroundColor: "var(--vi-surface-hover)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -354,7 +354,7 @@ export const DashboardCustomizer = ({
             style={{
               background: "none",
               border: "none",
-              color: "#64748B",
+              color: "var(--vi-text-2)",
               fontSize: "13px",
               fontWeight: "600",
               cursor: "pointer",
@@ -376,9 +376,9 @@ export const DashboardCustomizer = ({
             style={{
               height: "36px",
               padding: "0 18px",
-              borderRadius: "8px",
-              backgroundColor: "#0F172A",
-              color: "#FFFFFF",
+              borderRadius: "var(--vi-r-sm)",
+              backgroundColor: "var(--vi-text)",
+              color: "var(--vi-surface)",
               border: "none",
               fontSize: "13px",
               fontWeight: "600",

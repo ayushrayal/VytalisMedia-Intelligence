@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from "react";
 import { getShopifyCompare } from "../services/shopify.api.js";
-import CompareHeader from "../../../components/compare/CompareHeader.jsx";
+import PageHeader from "../../../components/shared/PageHeader.jsx";
 import DateRangeCompareSelector from "../../../components/compare/DateRangeCompareSelector.jsx";
 import MetricFilterBar from "../../../components/compare/MetricFilterBar.jsx";
 import PerformanceSummaryCard from "../../../components/compare/PerformanceSummaryCard.jsx";
@@ -120,14 +120,9 @@ export const ShopifyCompare = () => {
   };
 
   return (
-    <div style={{ maxWidth: "1280px", margin: "0 auto" }}>
-      {/* Account Switcher Header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "16px", marginBottom: "20px" }}>
-        <CompareHeader
-          title="Shopify Performance Compare"
-          subtitle="Compare Shopify store sales, order volume, cancellation rates, and customer payment mix across two periods."
-        />
-        <ShopifyAccountSwitcher onAccountChanged={handleAccountChanged} onAccountsLoaded={handleAccountsLoaded} />
+    <div>
+      <div style={{ marginBottom: 20 }}>
+        <PageHeader title="Compare" subtitle="See how store sales, orders and payment mix changed between two equal-length periods." filters={<ShopifyAccountSwitcher onAccountChanged={handleAccountChanged} onAccountsLoaded={handleAccountsLoaded} />} />
       </div>
 
       {isLocked ? (
@@ -158,8 +153,8 @@ export const ShopifyCompare = () => {
             </div>
           ) : !hasData ? (
             <EmptyState
-              title="Ready to Compare"
-              description="Select your preferred comparison date ranges or a quick preset above and click Compare to analyze Shopify store performance changes."
+              title="Pick two periods to compare"
+              description="Choose a preset or two custom ranges of the same length, then press Compare."
             />
           ) : (
             <>
@@ -190,19 +185,19 @@ export const ShopifyCompare = () => {
               {filteredMetrics.length === 0 ? (
                 <div
                   style={{
-                    backgroundColor: "#FFFFFF",
-                    borderRadius: "12px",
-                    border: "1px solid var(--color-border, #E8ECF2)",
+                    backgroundColor: "var(--vi-surface)",
+                    borderRadius: "var(--vi-r-lg)",
+                    border: "1px solid var(--color-border, var(--vi-border))",
                     padding: "36px 24px",
                     textAlign: "center",
-                    color: "#64748B",
+                    color: "var(--vi-text-2)",
                     marginBottom: "28px",
                   }}
                 >
                   <p style={{ margin: "0 0 12px 0", fontSize: "14px", fontWeight: "600" }}>
                     No metrics match your current filters.
                   </p>
-                  <Button type="button" variant="outline" size="sm" onClick={handleClearFilters}>
+                  <Button type="button" variant="secondary" size="sm" onClick={handleClearFilters}>
                     Clear filters
                   </Button>
                 </div>
@@ -212,7 +207,7 @@ export const ShopifyCompare = () => {
                   <CompareChart metrics={filteredMetrics} isFiltered={isFiltered} />
 
                   {/* Metric Comparison Cards Grid */}
-                  <h3 style={{ margin: "0 0 14px 0", fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+                  <h3 style={{ margin: "0 0 14px 0", fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
                     Metric Comparison Cards
                   </h3>
                   <MetricCompareGrid metrics={filteredMetrics} currency={compareData?.currency} />

@@ -231,7 +231,7 @@ export const ColumnCustomizer = ({
       <div
         style={{
           padding: "12px 16px",
-          borderBottom: "1px solid #F1F5F9",
+          borderBottom: "1px solid var(--vi-surface-muted)",
           display: "flex",
           alignItems: "flex-start",
           justifyContent: "space-between",
@@ -239,10 +239,10 @@ export const ColumnCustomizer = ({
         }}
       >
         <div>
-          <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "650", color: "#0F172A" }}>
+          <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "650", color: "var(--vi-text)" }}>
             Customize Columns
           </h3>
-          <p style={{ margin: "2px 0 0 0", fontSize: "12px", color: "#64748B", fontWeight: "400" }}>
+          <p style={{ margin: "2px 0 0 0", fontSize: "12px", color: "var(--vi-text-2)", fontWeight: "400" }}>
             Choose and arrange the fields shown in your table.
           </p>
         </div>
@@ -254,7 +254,7 @@ export const ColumnCustomizer = ({
             background: "none",
             padding: "4px",
             cursor: "pointer",
-            color: "#94A3B8",
+            color: "var(--vi-text-3)",
             borderRadius: "6px",
             display: "flex",
             alignItems: "center",
@@ -283,7 +283,7 @@ export const ColumnCustomizer = ({
             alignItems: "center",
           }}
         >
-          <Search size={14} style={{ position: "absolute", left: "10px", color: "#94A3B8" }} />
+          <Search size={14} style={{ position: "absolute", left: "10px", color: "var(--vi-text-3)" }} />
           <input
             type="text"
             placeholder="Search fields..."
@@ -294,11 +294,11 @@ export const ColumnCustomizer = ({
               height: "36px",
               padding: "0 10px 0 32px",
               borderRadius: "6px",
-              border: "1px solid #E5E7EB",
+              border: "1px solid var(--vi-border)",
               fontSize: "13px",
               outline: "none",
-              backgroundColor: "#F8FAFC",
-              color: "#0F172A",
+              backgroundColor: "var(--vi-surface-hover)",
+              color: "var(--vi-text)",
               boxSizing: "border-box",
             }}
           />
@@ -309,7 +309,7 @@ export const ColumnCustomizer = ({
           style={{
             border: "none",
             background: "none",
-            color: "#0A84FF",
+            color: "var(--vi-blue)",
             fontSize: "13px",
             fontWeight: "600",
             cursor: "pointer",
@@ -341,7 +341,7 @@ export const ColumnCustomizer = ({
         }}
       >
         {groupedCategories.length === 0 ? (
-          <div style={{ padding: "20px", textAlign: "center", fontSize: "12.5px", color: "#94A3B8" }}>
+          <div style={{ padding: "20px", textAlign: "center", fontSize: "12.5px", color: "var(--vi-text-3)" }}>
             No matching fields found.
           </div>
         ) : (
@@ -351,7 +351,7 @@ export const ColumnCustomizer = ({
                 style={{
                   fontSize: "10px",
                   fontWeight: "700",
-                  color: "#64748B",
+                  color: "var(--vi-text-2)",
                   letterSpacing: "0.5px",
                   textTransform: "uppercase",
                   marginTop: "8px",
@@ -380,7 +380,7 @@ export const ColumnCustomizer = ({
                         height: "34px",
                         padding: "0 8px",
                         borderRadius: "6px",
-                        backgroundColor: "#FFFFFF",
+                        backgroundColor: "var(--vi-surface)",
                         border: "1px solid transparent",
                         transition: "background-color 0.15s ease",
                         userSelect: "none",
@@ -397,7 +397,7 @@ export const ColumnCustomizer = ({
                       <div
                         style={{
                           cursor: col.required ? "not-allowed" : "grab",
-                          color: "#94A3B8",
+                          color: "var(--vi-text-3)",
                           display: "flex",
                           alignItems: "center",
                         }}
@@ -454,8 +454,8 @@ export const ColumnCustomizer = ({
         style={{
           height: "56px",
           padding: "10px 16px",
-          borderTop: "1px solid #E5E7EB",
-          backgroundColor: "#FFFFFF",
+          borderTop: "1px solid var(--vi-border)",
+          backgroundColor: "var(--vi-surface)",
           display: "flex",
           alignItems: "center",
           justifyContent: "flex-end",
@@ -470,10 +470,10 @@ export const ColumnCustomizer = ({
           style={{
             height: "36px",
             padding: "0 14px",
-            borderRadius: "8px",
-            border: "1px solid #E5E7EB",
-            backgroundColor: "#FFFFFF",
-            color: "#0F172A",
+            borderRadius: "var(--vi-r-sm)",
+            border: "1px solid var(--vi-border)",
+            backgroundColor: "var(--vi-surface)",
+            color: "var(--vi-text)",
             fontSize: "13px",
             fontWeight: "600",
             cursor: "pointer",
@@ -490,10 +490,10 @@ export const ColumnCustomizer = ({
           style={{
             height: "36px",
             padding: "0 16px",
-            borderRadius: "8px",
+            borderRadius: "var(--vi-r-sm)",
             border: "none",
-            backgroundColor: "#0A84FF",
-            color: "#FFFFFF",
+            backgroundColor: "var(--vi-blue)",
+            color: "var(--vi-surface)",
             fontSize: "13px",
             fontWeight: "600",
             cursor: "pointer",
@@ -515,28 +515,12 @@ export const ColumnCustomizer = ({
         ref={buttonRef}
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: "6px",
-          height: "36px",
-          padding: "0 12px",
-          borderRadius: "8px",
-          backgroundColor: isOpen ? "#F1F5F9" : "#FFFFFF",
-          border: isOpen ? "1px solid #0A84FF" : "1px solid #E5E7EB",
-          color: isOpen ? "#0A84FF" : "#0F172A",
-          fontSize: "13px",
-          fontWeight: "600",
-          cursor: "pointer",
-          boxShadow: isOpen
-            ? "0 0 0 2px rgba(10, 132, 255, 0.12)"
-            : "0 1px 2px rgba(15, 23, 42, 0.03)",
-          transition: "all 0.15s ease",
-          outline: "none",
-        }}
+        className={`vi-btn vi-btn--secondary${isOpen ? " is-pressed" : ""}`}
+        aria-expanded={isOpen}
+        style={{ height: 36 }}
       >
-        <SlidersHorizontal size={15} color={isOpen ? "#0A84FF" : "#64748B"} />
-        <span>Customize</span>
+        <SlidersHorizontal size={15} />
+        <span>Columns</span>
       </button>
 
       {/* Render Floating Panel via React Portal */}
@@ -564,9 +548,9 @@ export const ColumnCustomizer = ({
                   right: "16px",
                   bottom: "16px",
                   maxHeight: "80vh",
-                  backgroundColor: "#FFFFFF",
-                  borderRadius: "16px",
-                  border: "1px solid #E5E7EB",
+                  backgroundColor: "var(--vi-surface)",
+                  borderRadius: "var(--vi-r-lg)",
+                  border: "1px solid var(--vi-border)",
                   boxShadow: "0 20px 40px rgba(0, 0, 0, 0.2)",
                   zIndex: 1000,
                   display: "flex",
@@ -590,9 +574,9 @@ export const ColumnCustomizer = ({
                 maxWidth: "calc(100vw - 32px)",
                 height: "min(520px, calc(100vh - 120px))",
                 maxHeight: "calc(100vh - 120px)",
-                backgroundColor: "#FFFFFF",
-                borderRadius: "12px",
-                border: "1px solid #E5E7EB",
+                backgroundColor: "var(--vi-surface)",
+                borderRadius: "var(--vi-r-lg)",
+                border: "1px solid var(--vi-border)",
                 boxShadow: "0 12px 30px rgba(15, 23, 42, 0.12)",
                 zIndex: 1000,
                 display: "flex",

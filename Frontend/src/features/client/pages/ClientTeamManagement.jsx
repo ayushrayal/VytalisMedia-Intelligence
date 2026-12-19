@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import PageHeader from "../../../components/shared/PageHeader.jsx";
 import { useOutletContext, Navigate } from "react-router-dom";
 import { http } from "../../../lib/http.js";
 import { getErrorMessage } from "../../../utils/error.js";
@@ -179,141 +180,47 @@ export const ClientTeamManagement = ({ currentUser }) => {
   const isQuotaFull = quota.activeMembersCount >= quota.memberLimit;
 
   return (
-    <div style={{ maxWidth: "1160px", margin: "0 auto", paddingBottom: "48px" }}>
-      {/* Header Section */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: "24px",
-          flexWrap: "wrap",
-          gap: "16px",
-        }}
-      >
-        <div>
-          <h1 style={{ fontSize: "24px", fontWeight: "800", color: "#0F2742", margin: 0 }}>Team Management</h1>
-          <p style={{ fontSize: "14px", color: "#64748B", margin: "4px 0 0 0" }}>
-            Manage the members of your organization.
-          </p>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          {/* Quota Pill */}
-          <span
-            style={{
-              padding: "6px 14px",
-              backgroundColor: isQuotaFull ? "rgba(239, 68, 68, 0.1)" : "rgba(10, 132, 255, 0.1)",
-              color: isQuotaFull ? "#DC2626" : "#0A84FF",
-              fontSize: "13px",
-              fontWeight: "700",
-              borderRadius: "10px",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-            }}
-          >
-            Members: {quota.activeMembersCount || 0} / {quota.memberLimit || 5} {isQuotaFull ? "(Limit Reached)" : ""}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => { setModalError(""); setIsAddMemberModalOpen(true); }}
-            disabled={isQuotaFull}
-            style={{
-              height: "40px",
-              padding: "0 18px",
-              borderRadius: "10px",
-              backgroundColor: isQuotaFull ? "#CBD5E1" : "#0A84FF",
-              color: "#FFFFFF",
-              fontSize: "13.5px",
-              fontWeight: "700",
-              border: "none",
-              cursor: isQuotaFull ? "not-allowed" : "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "8px",
-            }}
-          >
-            <UserPlus size={16} />
-            <span>Add Member</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={fetchTeamData}
-            disabled={loading}
-            style={{
-              height: "40px",
-              padding: "0 14px",
-              borderRadius: "10px",
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #E2E8F0",
-              color: "#0F172A",
-              fontSize: "13px",
-              fontWeight: "600",
-              cursor: loading ? "wait" : "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-            }}
-          >
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-            <span>Refresh</span>
-          </button>
-        </div>
-      </div>
+    <div className="vi-page">
+      <PageHeader
+        title="Team"
+        subtitle="Manage the members of your organization."
+        actions={
+          <>
+            <span className={`vi-chip-note${isQuotaFull ? " is-full" : ""}`}>
+              {quota.activeMembersCount || 0} of {quota.memberLimit || 5} members{isQuotaFull ? " · limit reached" : ""}
+            </span>
+            <Button variant="secondary" onClick={fetchTeamData} disabled={loading} aria-label="Refresh">
+              <RefreshCw size={15} className={loading ? "vi-spin" : ""} /> Refresh
+            </Button>
+            <Button
+              onClick={() => {
+                setModalError("");
+                setIsAddMemberModalOpen(true);
+              }}
+              disabled={isQuotaFull}
+            >
+              <UserPlus size={16} /> Add member
+            </Button>
+          </>
+        }
+      />
 
       {/* Toast Feedback Banner */}
       {feedbackMessage && (
-        <div
-          style={{
-            padding: "12px 18px",
-            backgroundColor: "rgba(16, 185, 129, 0.08)",
-            border: "1px solid rgba(16, 185, 129, 0.25)",
-            borderRadius: "12px",
-            color: "#059669",
-            fontSize: "14px",
-            fontWeight: "600",
-            marginBottom: "20px",
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-          }}
-        >
-          <CheckCircle2 size={18} />
+        <div className="vi-alert vi-alert--info" role="status">
+          <CheckCircle2 size={16} />
           <span>{feedbackMessage}</span>
         </div>
       )}
 
-      {/* Toolbar (Search) */}
-      <div style={{ marginBottom: "20px" }}>
-        <div style={{ position: "relative", maxWidth: "400px" }}>
-          <Search size={16} color="#94A3B8" style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)" }} />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search team members..."
-            style={{
-              width: "100%",
-              height: "40px",
-              paddingLeft: "40px",
-              paddingRight: "14px",
-              borderRadius: "10px",
-              border: "1px solid #E2E8F0",
-              backgroundColor: "#FFFFFF",
-              fontSize: "13.5px",
-              color: "#0F172A",
-              outline: "none",
-            }}
-          />
-        </div>
+      <div className="vi-search" style={{ maxWidth: 360 }}>
+        <Search size={16} />
+        <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search team members…" aria-label="Search team members" />
       </div>
 
       {/* Table Content */}
       {isDisplayLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+        <div className="vi-stack vi-stack--sm">
           <ContextualLoader isLoading={loading} onComplete={handleComplete} section="user-management" minHeight="auto" />
           <Skeleton height="60px" />
           <Skeleton height="60px" />
@@ -321,38 +228,31 @@ export const ClientTeamManagement = ({ currentUser }) => {
       ) : error ? (
         <ErrorState message={error} onRetry={fetchTeamData} />
       ) : (
-        <div
-          style={{
-            backgroundColor: "#FFFFFF",
-            border: "1px solid #E2E8F0",
-            borderRadius: "16px",
-            overflow: "hidden",
-            boxShadow: "0 2px 4px rgba(15, 23, 42, 0.03)",
-          }}
-        >
-          <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
+        <div className="vi-card vi-card--flush">
+          <div className="vi-table-wrap vi-table-wrap--flat">
+          <table className="vi-table" style={{ minWidth: 680 }}>
             <thead>
-              <tr style={{ backgroundColor: "#F8FAFC", borderBottom: "1px solid #E2E8F0", color: "#475569", fontWeight: "700", textTransform: "uppercase", fontSize: "11px", letterSpacing: "0.5px" }}>
-                <th style={{ padding: "14px 20px" }}>Member / Name</th>
+              <tr>
+                <th>Member / Name</th>
                 <th style={{ padding: "14px 16px" }}>Status</th>
                 <th style={{ padding: "14px 16px" }}>Last Active</th>
-                <th style={{ padding: "14px 20px", textAlign: "right" }}>Actions</th>
+                <th className="is-num">Actions</th>
               </tr>
             </thead>
 
             <tbody>
               {members.length === 0 ? (
                 <tr>
-                  <td colSpan={4} style={{ padding: "32px", textAlign: "center", color: "#64748B" }}>
+                  <td colSpan={4} style={{ padding: "32px", textAlign: "center", color: "var(--vi-text-2)" }}>
                     No team members found. Click <strong>+ Add Member</strong> to add a member.
                   </td>
                 </tr>
               ) : (
                 members.map((member) => (
-                  <tr key={member._id} style={{ borderBottom: "1px solid #F1F5F9" }}>
-                    <td style={{ padding: "14px 20px" }}>
-                      <div style={{ fontWeight: "700", color: "#0F2742" }}>{member.name}</div>
-                      <div style={{ fontSize: "12px", color: "#64748B" }}>{member.email}</div>
+                  <tr key={member._id}>
+                    <td>
+                      <div style={{ fontWeight: "700", color: "var(--vi-text)" }}>{member.name}</div>
+                      <div style={{ fontSize: "12px", color: "var(--vi-text-2)" }}>{member.email}</div>
                     </td>
 
                     <td style={{ padding: "14px 16px" }}>
@@ -370,9 +270,9 @@ export const ClientTeamManagement = ({ currentUser }) => {
                       </span>
                     </td>
 
-                    <td style={{ padding: "14px 16px", color: "#64748B" }}>{formatLastActive(member.lastActiveAt)}</td>
+                    <td style={{ color: "var(--vi-text-2)" }}>{formatLastActive(member.lastActiveAt)}</td>
 
-                    <td style={{ padding: "14px 20px", textAlign: "right" }}>
+                    <td className="is-num">
                       <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
                         <button
                           type="button"
@@ -381,7 +281,7 @@ export const ClientTeamManagement = ({ currentUser }) => {
                             padding: "6px 12px",
                             borderRadius: "6px",
                             backgroundColor: "rgba(10, 132, 255, 0.1)",
-                            color: "#0A84FF",
+                            color: "var(--vi-blue)",
                             border: "none",
                             fontWeight: "600",
                             fontSize: "12px",
@@ -418,7 +318,7 @@ export const ClientTeamManagement = ({ currentUser }) => {
                             padding: "6px 10px",
                             borderRadius: "6px",
                             backgroundColor: "rgba(239, 68, 68, 0.1)",
-                            color: "#DC2626",
+                            color: "var(--vi-negative)",
                             border: "none",
                             fontWeight: "600",
                             fontSize: "12px",
@@ -434,6 +334,7 @@ export const ClientTeamManagement = ({ currentUser }) => {
               )}
             </tbody>
           </table>
+          </div>
 
           {/* Pagination Controls Bar */}
           <div
@@ -442,10 +343,10 @@ export const ClientTeamManagement = ({ currentUser }) => {
               alignItems: "center",
               justify: "space-between",
               padding: "12px 20px",
-              backgroundColor: "#F8FAFC",
-              borderTop: "1px solid #E2E8F0",
+              backgroundColor: "var(--vi-surface-hover)",
+              borderTop: "1px solid var(--vi-border-strong)",
               fontSize: "13px",
-              color: "#64748B",
+              color: "var(--vi-text-2)",
             }}
           >
             <div>
@@ -459,7 +360,7 @@ export const ClientTeamManagement = ({ currentUser }) => {
                 style={{
                   padding: "6px 14px",
                   borderRadius: "6px",
-                  border: "1px solid #CBD5E1",
+                  border: "1px solid var(--vi-border-strong)",
                   backgroundColor: pagination.hasPrevPage ? "#FFFFFF" : "#F1F5F9",
                   color: pagination.hasPrevPage ? "#0F172A" : "#94A3B8",
                   fontWeight: "600",
@@ -476,7 +377,7 @@ export const ClientTeamManagement = ({ currentUser }) => {
                 style={{
                   padding: "6px 14px",
                   borderRadius: "6px",
-                  border: "1px solid #CBD5E1",
+                  border: "1px solid var(--vi-border-strong)",
                   backgroundColor: pagination.hasNextPage ? "#FFFFFF" : "#F1F5F9",
                   color: pagination.hasNextPage ? "#0F172A" : "#94A3B8",
                   fontWeight: "600",
@@ -514,25 +415,25 @@ export const ClientTeamManagement = ({ currentUser }) => {
             style={{
               width: "100%",
               maxWidth: "440px",
-              backgroundColor: "#FFFFFF",
-              borderRadius: "16px",
+              backgroundColor: "var(--vi-surface)",
+              borderRadius: "var(--vi-r-lg)",
               padding: "24px",
             }}
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
-              <h3 style={{ margin: 0, fontSize: "17px", fontWeight: "700", color: "#0F2742" }}>Add Team Member</h3>
+              <h3 style={{ margin: 0, fontSize: "17px", fontWeight: "700", color: "var(--vi-text)" }}>Add Team Member</h3>
               <button
                 type="button"
                 onClick={() => setIsAddMemberModalOpen(false)}
-                style={{ border: "none", backgroundColor: "transparent", color: "#64748B", cursor: "pointer" }}
+                style={{ border: "none", backgroundColor: "transparent", color: "var(--vi-text-2)", cursor: "pointer" }}
               >
                 <X size={18} />
               </button>
             </div>
 
             {modalError && (
-              <div style={{ padding: "10px 14px", backgroundColor: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.2)", borderRadius: "8px", color: "#DC2626", fontSize: "13px", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px" }}>
+              <div style={{ padding: "10px 14px", backgroundColor: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.2)", borderRadius: "var(--vi-r-sm)", color: "var(--vi-negative)", fontSize: "13px", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px" }}>
                 <AlertCircle size={16} /> {modalError}
               </div>
             )}
@@ -547,7 +448,7 @@ export const ClientTeamManagement = ({ currentUser }) => {
                   type="button"
                   onClick={() => setIsAddMemberModalOpen(false)}
                   disabled={creatingMember}
-                  style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #CBD5E1", backgroundColor: "#FFFFFF", color: "#475569", fontWeight: "600" }}
+                  style={{ padding: "8px 14px", borderRadius: "var(--vi-r-sm)", border: "1px solid var(--vi-border-strong)", backgroundColor: "var(--vi-surface)", color: "var(--vi-text-2)", fontWeight: "600" }}
                 >
                   Cancel
                 </button>
@@ -578,14 +479,14 @@ export const ClientTeamManagement = ({ currentUser }) => {
       {/* Delete Confirmation Modal */}
       {userToDelete && (
         <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(15, 23, 42, 0.6)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "16px" }}>
-          <div style={{ width: "100%", maxWidth: "400px", backgroundColor: "#FFFFFF", borderRadius: "16px", padding: "24px" }}>
-            <h3 style={{ margin: "0 0 10px 0", fontSize: "17px", fontWeight: "700", color: "#0F2742" }}>Delete Team Member?</h3>
-            <p style={{ margin: "0 0 20px 0", fontSize: "13.5px", color: "#64748B" }}>
+          <div style={{ width: "100%", maxWidth: "400px", backgroundColor: "var(--vi-surface)", borderRadius: "var(--vi-r-lg)", padding: "24px" }}>
+            <h3 style={{ margin: "0 0 10px 0", fontSize: "17px", fontWeight: "700", color: "var(--vi-text)" }}>Delete Team Member?</h3>
+            <p style={{ margin: "0 0 20px 0", fontSize: "13.5px", color: "var(--vi-text-2)" }}>
               Are you sure you want to permanently delete <strong>{userToDelete.name}</strong> ({userToDelete.email})? This action cannot be undone.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
-              <button type="button" onClick={() => setUserToDelete(null)} disabled={isDeleting} style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #CBD5E1", backgroundColor: "#FFFFFF" }}>Cancel</button>
-              <button type="button" onClick={confirmDeleteUser} disabled={isDeleting} style={{ padding: "8px 16px", borderRadius: "8px", border: "none", backgroundColor: "#EF4444", color: "#FFFFFF", fontWeight: "600" }}>
+              <button type="button" onClick={() => setUserToDelete(null)} disabled={isDeleting} style={{ padding: "8px 14px", borderRadius: "var(--vi-r-sm)", border: "1px solid var(--vi-border-strong)", backgroundColor: "var(--vi-surface)" }}>Cancel</button>
+              <button type="button" onClick={confirmDeleteUser} disabled={isDeleting} style={{ padding: "8px 16px", borderRadius: "var(--vi-r-sm)", border: "none", backgroundColor: "var(--vi-negative)", color: "var(--vi-surface)", fontWeight: "600" }}>
                 {isDeleting ? "Deleting..." : "Delete Permanently"}
               </button>
             </div>

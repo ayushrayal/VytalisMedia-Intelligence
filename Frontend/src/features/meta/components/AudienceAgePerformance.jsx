@@ -66,28 +66,28 @@ export const AudienceAgePerformance = ({
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "var(--radius-card, 12px)",
-        border: "1px solid var(--color-border, #E5E7EB)",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px solid var(--color-border, var(--vi-border))",
         padding: "20px 24px",
         display: "flex",
         flexDirection: "column",
         gap: "16px",
-        boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))",
+        boxShadow: "var(--vi-shadow-card)",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
         <div>
-          <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--color-text-primary, #0F172A)" }}>
+          <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--color-text-primary, var(--vi-text))" }}>
             Age Group Performance
           </h4>
-          <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, #64748B)" }}>
+          <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, var(--vi-text-2))" }}>
             Age cohort rankings · {metric === "cpr" ? "Sorted Low → High (#1 = lowest acquisition cost)" : "Sorted High → Low"}
           </span>
         </div>
 
         {/* Dynamic Metric Selector Pills */}
-        <div style={{ display: "flex", flexWrap: "wrap", backgroundColor: "var(--color-surface, #F7F9FC)", borderRadius: "8px", padding: "3px", border: "1px solid var(--color-border, #E8EAED)", gap: "2px" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", backgroundColor: "var(--color-surface, var(--vi-surface-hover))", borderRadius: "var(--vi-r-sm)", padding: "3px", border: "1px solid var(--color-border, var(--vi-border))", gap: "2px" }}>
           {ageMetrics.map((m) => {
             const active = metric === m.key;
             return (
@@ -99,12 +99,12 @@ export const AudienceAgePerformance = ({
                   border: "none",
                   borderRadius: "6px",
                   backgroundColor: active ? "#FFFFFF" : "transparent",
-                  color: active ? "#0A84FF" : "var(--color-text-secondary, #64748B)",
+                  color: active ? "#0A84FF" : "var(--vi-text-2)",
                   fontWeight: active ? "700" : "500",
                   fontSize: "0.75rem",
                   cursor: "pointer",
                   whiteSpace: "nowrap",
-                  boxShadow: active ? "0 1px 2px rgba(0, 0, 0, 0.05)" : "none",
+                  boxShadow: active ? "var(--vi-shadow-card)" : "none",
                   transition: "all 0.15s ease",
                 }}
               >
@@ -118,7 +118,7 @@ export const AudienceAgePerformance = ({
       {/* Age Group Ranking Bars */}
       <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
         {sortedAgeData.length === 0 ? (
-          <div style={{ fontSize: "0.85rem", color: "var(--color-text-muted, #94A3B8)", padding: "12px 0" }}>
+          <div style={{ fontSize: "0.85rem", color: "var(--color-text-muted, var(--vi-text-3))", padding: "12px 0" }}>
             No age group performance data available.
           </div>
         ) : (
@@ -149,8 +149,8 @@ export const AudienceAgePerformance = ({
                     width: "24px",
                     height: "24px",
                     borderRadius: "50%",
-                    backgroundColor: isTopRanked ? "rgba(10, 132, 255, 0.12)" : "var(--color-surface-subtle, #F1F5F9)",
-                    color: isTopRanked ? "#0A84FF" : "var(--color-text-secondary, #64748B)",
+                    backgroundColor: isTopRanked ? "rgba(10, 132, 255, 0.12)" : "var(--vi-surface-muted)",
+                    color: isTopRanked ? "#0A84FF" : "var(--vi-text-2)",
                     fontSize: "0.75rem",
                     fontWeight: "700",
                     display: "flex",
@@ -163,12 +163,12 @@ export const AudienceAgePerformance = ({
                 </div>
 
                 {/* Age Group Label */}
-                <div style={{ width: "65px", fontWeight: "650", fontSize: "0.85rem", color: "var(--color-text-primary, #0F172A)", flexShrink: 0 }}>
+                <div style={{ width: "65px", fontWeight: "650", fontSize: "0.85rem", color: "var(--color-text-primary, var(--vi-text))", flexShrink: 0 }}>
                   {item.age}
                 </div>
 
                 {/* Progress Bar Container */}
-                <div style={{ flex: 1, height: "8px", backgroundColor: "var(--color-surface-subtle, #F1F5F9)", borderRadius: "999px", overflow: "hidden" }}>
+                <div style={{ flex: 1, height: "8px", backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))", borderRadius: "999px", overflow: "hidden" }}>
                   <div
                     style={{
                       height: "100%",
@@ -187,7 +187,7 @@ export const AudienceAgePerformance = ({
                     textAlign: "right",
                     fontWeight: isTopRanked ? "700" : "600",
                     fontSize: "0.85rem",
-                    color: isTopRanked ? "#0A84FF" : "var(--color-text-primary, #0F172A)",
+                    color: isTopRanked ? "#0A84FF" : "var(--vi-text)",
                     flexShrink: 0,
                   }}
                 >

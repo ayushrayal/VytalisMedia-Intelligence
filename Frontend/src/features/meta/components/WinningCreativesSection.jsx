@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import ViSelect from "../../../components/ui/vi-select.jsx";
 import CreativeCard from "./CreativeCard.jsx";
 import Pagination from "../../../components/ui/Pagination.jsx";
 import { Trophy, Filter, Check } from "lucide-react";
@@ -118,103 +119,31 @@ export const WinningCreativesSection = ({ creatives, preferences, onCardClick, o
   };
 
   return (
-    <div
-      style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "16px",
-        border: "1px solid #E5E7EB",
-        padding: "24px",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.03)",
-        display: "flex",
-        flexDirection: "column",
-        gap: "20px",
-        marginTop: "16px",
-      }}
-    >
-      {/* Section Header */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: "12px",
-          borderBottom: "1px solid #F1F5F9",
-          paddingBottom: "16px",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <div
-            style={{
-              width: "40px",
-              height: "40px",
-              borderRadius: "12px",
-              backgroundColor: "rgba(16, 185, 129, 0.1)",
-              color: "#10B981",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Trophy size={22} />
+    <section className="vi-section">
+      <div className="vi-banner">
+        <span className="vi-icon-tile vi-icon-tile--green" style={{ width: 40, height: 40, borderRadius: 12 }}>
+          <Trophy size={20} />
+        </span>
+        <div className="vi-banner__text">
+          <div className="vi-banner__title">
+            {winningCreatives.length} {winningCreatives.length === 1 ? "creative" : "creatives"}
           </div>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <h3 style={{ margin: 0, fontSize: "1.1rem", fontWeight: "700", color: "#0F172A" }}>
-                Winning Creatives
-              </h3>
-              <span
-                style={{
-                  fontSize: "0.75rem",
-                  fontWeight: "700",
-                  padding: "2px 10px",
-                  borderRadius: "999px",
-                  backgroundColor: "rgba(16, 185, 129, 0.1)",
-                  color: "#10B981",
-                }}
-              >
-                {winningCreatives.length} {winningCreatives.length === 1 ? "Creative" : "Creatives"}
-              </span>
-            </div>
-            <p style={{ margin: 0, fontSize: "0.8rem", color: "#64748B" }}>
-              ROAS above <strong>{thresholdVal.toFixed(2)}x</strong> (sorted highest first)
-            </p>
+          <div className="vi-banner__desc">
+            ROAS above <b>{thresholdVal.toFixed(2)}x</b>, sorted highest first
           </div>
         </div>
-
-        {/* Threshold Control */}
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <Filter size={14} color="#64748B" />
-            <span style={{ fontSize: "0.8rem", fontWeight: "600", color: "#475569" }}>
-              Threshold:
-            </span>
-          </div>
-
-          <select
+        <div className="vi-row" style={{ gap: 8 }}>
+          <ViSelect
             value={selectedSelectVal}
-            onChange={handleDropdownChange}
-            style={{
-              padding: "6px 12px",
-              borderRadius: "8px",
-              border: "1px solid #CBD5E1",
-              backgroundColor: "#FFFFFF",
-              fontSize: "0.825rem",
-              fontWeight: "600",
-              color: "#0F172A",
-              cursor: "pointer",
-              outline: "none",
-            }}
-          >
-            {PREDEFINED_WINNING_OPTIONS.map((opt) => (
-              <option key={String(opt.value)} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-
+            onChange={(v) => handleDropdownChange({ target: { value: v } })}
+            options={PREDEFINED_WINNING_OPTIONS.map((opt) => ({ value: String(opt.value), label: opt.label }))}
+            lead={<Filter size={14} />}
+            ariaLabel="ROAS threshold"
+            align="end"
+            menuMinWidth={200}
+          />
           {isCustomMode && (
-            <form onSubmit={handleCustomSubmit} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <form onSubmit={handleCustomSubmit} className="vi-row" style={{ gap: 6 }}>
               <input
                 type="number"
                 step="0.05"
@@ -222,90 +151,42 @@ export const WinningCreativesSection = ({ creatives, preferences, onCardClick, o
                 value={customInputValue}
                 onChange={(e) => setCustomInputValue(e.target.value)}
                 placeholder="e.g. 4.25"
-                style={{
-                  width: "80px",
-                  padding: "6px 10px",
-                  borderRadius: "8px",
-                  border: "1px solid #CBD5E1",
-                  fontSize: "0.825rem",
-                  fontWeight: "600",
-                  outline: "none",
-                }}
+                aria-label="Custom ROAS threshold"
+                className="vi-input"
+                style={{ width: 96, height: 36 }}
               />
-              <button
-                type="submit"
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: "8px",
-                  backgroundColor: "#10B981",
-                  color: "#FFFFFF",
-                  border: "none",
-                  fontSize: "0.8rem",
-                  fontWeight: "600",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "4px",
-                }}
-              >
-                Apply
-                <Check size={14} />
+              <button type="submit" className="vi-btn vi-btn--primary vi-btn--sm" style={{ height: 36 }}>
+                <Check size={14} /> Apply
               </button>
             </form>
           )}
         </div>
       </div>
 
-      {/* Grid or Empty State */}
       {winningCreatives.length === 0 ? (
-        <div
-          style={{
-            padding: "36px 20px",
-            borderRadius: "12px",
-            backgroundColor: "#F8FAFC",
-            border: "1px dashed #CBD5E1",
-            textAlign: "center",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "8px",
-          }}
-        >
-          <Trophy size={32} color="#94A3B8" />
-          <h4 style={{ margin: 0, fontSize: "0.95rem", fontWeight: "700", color: "#334155" }}>
-            No winning creatives found
-          </h4>
-          <p style={{ margin: 0, fontSize: "0.825rem", color: "#64748B" }}>
-            No creatives currently have ROAS above <strong>{thresholdVal.toFixed(2)}x</strong>.
+        <div className="vi-state">
+          <span className="vi-state__icon">
+            <Trophy size={20} />
+          </span>
+          <p className="vi-state__title">No winning creatives</p>
+          <p className="vi-state__text">
+            No creative has a ROAS above {thresholdVal.toFixed(2)}x in this period.
           </p>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "20px" }}>
-            {paginatedWinningCreatives.map((row, idx) => {
-              const creativeKey = `winning-${row.ad_id || row.id || "creative"}-${row.date || ""}-${idx}`;
-              return (
-                <CreativeCard
-                  key={creativeKey}
-                  creative={row}
-                  preferences={preferences}
-                  variant="winning"
-                  onClick={() => onCardClick(row)}
-                />
-              );
-            })}
+        <>
+          <div className="vi-grid vi-grid--creatives">
+            {paginatedWinningCreatives.map((row, idx) => (
+              <CreativeCard
+                key={`winning-${row.ad_id || row.id || "creative"}-${row.date || ""}-${idx}`}
+                creative={row}
+                preferences={preferences}
+                variant="winning"
+                onClick={() => onCardClick(row)}
+              />
+            ))}
           </div>
-
-          {/* Reusable Pagination Controls Container */}
-          <div
-            style={{
-              backgroundColor: "#FFFFFF",
-              borderRadius: "var(--radius-card, 12px)",
-              border: "1px solid var(--color-border, #E5E7EB)",
-              overflow: "hidden",
-              boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))",
-            }}
-          >
+          <div className="vi-card vi-card--flush">
             <Pagination
               currentPage={currentPage}
               totalPages={totalPages}
@@ -319,9 +200,9 @@ export const WinningCreativesSection = ({ creatives, preferences, onCardClick, o
               pageSizeOptions={[12, 24, 36, 48]}
             />
           </div>
-        </div>
+        </>
       )}
-    </div>
+    </section>
   );
 };
 

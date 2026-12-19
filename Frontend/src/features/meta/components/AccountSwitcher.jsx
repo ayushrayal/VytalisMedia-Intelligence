@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { useAccount } from "../../../context/AccountContext.jsx";
 import { getErrorMessage } from "../../../utils/error.js";
-import { Link2, RefreshCw, ChevronDown } from "lucide-react";
+import { Link2, RefreshCw } from "lucide-react";
+import ViSelect from "../../../components/ui/vi-select.jsx";
 import metaLogoImg from "../../../assets/mobile.png";
 
 /**
@@ -42,8 +43,7 @@ export const AccountSwitcher = ({ onAccountSwitched }) => {
     }
   }, [activeAccount, onAccountSwitched]);
 
-  const handleSelectAccount = async (e) => {
-    const targetAccountId = e.target.value;
+  const handleSelectAccount = async (targetAccountId) => {
     if (!targetAccountId || targetAccountId === activeAccount) return;
 
     try {
@@ -60,134 +60,60 @@ export const AccountSwitcher = ({ onAccountSwitched }) => {
 
   if (loading) {
     return (
-      <div style={{ height: "36px", display: "flex", alignItems: "center", padding: "0 10px", color: "#94A3B8", fontSize: "12px" }}>
-        Loading accounts...
-      </div>
+      <span className="vi-control vi-control--plain vi-muted" aria-busy="true">
+        <span className="vi-spinner" style={{ width: 12, height: 12 }} aria-hidden="true" /> Loading accounts…
+      </span>
     );
   }
 
   // Phase 5: a failed account request is not the same as having no accounts (do not prompt to reconnect).
   if (error) {
     return (
-      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-        <span role="alert" title={error} style={{ fontSize: "12px", color: "#B45309", fontWeight: "600" }}>
+      <span className="vi-toolbar" style={{ gap: 6 }}>
+        <span className="vi-control-note" role="alert" title={error} style={{ color: "var(--vi-warning)" }}>
           Couldn't load accounts
         </span>
-        <button
-          onClick={() => refetchAccounts()}
-          style={{
-            background: "#FFFFFF",
-            border: "1px solid #E5E7EB",
-            borderRadius: "8px",
-            height: "36px",
-            padding: "0 10px",
-            fontSize: "12px",
-            color: "#0A84FF",
-            fontWeight: "600",
-            cursor: "pointer",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "4px",
-          }}
-        >
-          <RefreshCw size={13} />
-          Retry
+        <button type="button" className="vi-btn vi-btn--secondary vi-btn--sm" onClick={() => refetchAccounts()}>
+          <RefreshCw size={13} /> Retry
         </button>
-      </div>
+      </span>
     );
   }
 
   if (accounts.length === 0) {
     return (
-      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-        <span style={{ fontSize: "12px", color: isMember ? "#64748B" : "#DC2626", fontWeight: "600" }}>
-          {isMember ? "No Meta Account Connected" : "No Connected Accounts"}
+      <span className="vi-toolbar" style={{ gap: 6 }}>
+        <span className="vi-badge">
+          <img src={metaLogoImg} alt="" width={14} height={14} /> {isMember ? "No Meta account connected" : "No Meta account"}
         </span>
         {!isMember && (
-          <button
-            onClick={() => navigate("/settings/accounts")}
-            style={{
-              background: "#FFFFFF",
-              border: "1px solid #E5E7EB",
-              borderRadius: "8px",
-              height: "36px",
-              padding: "0 10px",
-              fontSize: "12px",
-              color: "#0A84FF",
-              fontWeight: "600",
-              cursor: "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-            }}
-          >
-            <Link2 size={13} />
-            Connect Account
+          <button type="button" className="vi-btn vi-btn--secondary vi-btn--sm" onClick={() => navigate("/settings/accounts")}>
+            <Link2 size={13} /> Connect
           </button>
         )}
-      </div>
+      </span>
     );
   }
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-      <div style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
-        <select
-          value={activeAccount || ""}
-          onChange={handleSelectAccount}
-          disabled={switching}
-          aria-label="Select Meta Account"
-          style={{
-            height: "36px",
-            padding: "0 28px 0 32px",
-            borderRadius: "8px",
-            backgroundColor: "#FFFFFF",
-            border: "1px solid #E5E7EB",
-            color: "#0F172A",
-            fontSize: "13px",
-            fontWeight: "600",
-            outline: "none",
-            cursor: switching ? "wait" : "pointer",
-            transition: "all 0.15s ease",
-            boxShadow: "0 1px 2px rgba(15, 23, 42, 0.03)",
-            appearance: "none",
-            WebkitAppearance: "none",
-            MozAppearance: "none",
-            maxWidth: "240px",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {accounts.map((acc) => (
-            <option key={acc.accountId} value={acc.accountId}>
-              {acc.accountName}
-            </option>
-          ))}
-        </select>
-        <img
-          src={metaLogoImg}
-          alt="Meta"
-          style={{
-            position: "absolute",
-            left: "9px",
-            width: "18px",
-            height: "18px",
-            objectFit: "contain",
-            borderRadius: "3px",
-            pointerEvents: "none",
-          }}
-        />
-        <ChevronDown size={14} style={{ position: "absolute", right: "8px", color: "#64748B", pointerEvents: "none" }} />
-      </div>
-
+    <span className="vi-toolbar" style={{ gap: 6 }}>
+      <ViSelect
+        value={activeAccount || ""}
+        onChange={handleSelectAccount}
+        busy={switching}
+        options={accounts.map((acc) => ({ value: acc.accountId, label: acc.accountName, hint: acc.accountId }))}
+        lead={<img src={metaLogoImg} alt="" />}
+        ariaLabel="Meta ad account"
+        title="Meta ad account"
+        placeholder="Choose account"
+        menuMinWidth={240}
+      />
       {switching && (
-        <span style={{ fontSize: "11px", color: "#0A84FF", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "4px" }}>
-          <RefreshCw size={12} className="spin" style={{ animation: "spin 1s linear infinite" }} />
-          Switching...
+        <span className="vi-control-note" style={{ color: "var(--vi-blue)" }}>
+          <span className="vi-spinner" style={{ width: 12, height: 12 }} aria-hidden="true" /> Switching…
         </span>
       )}
-    </div>
+    </span>
   );
 };
 

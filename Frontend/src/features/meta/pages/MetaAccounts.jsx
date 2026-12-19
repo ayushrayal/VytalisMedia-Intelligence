@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { Plus } from "lucide-react";
+import metaLogoImg from "../../../assets/mobile.png";
 import PageHeader from "../../../components/shared/PageHeader.jsx";
 import Button from "../../../components/ui/Button.jsx";
 import Skeleton from "../../../components/ui/Skeleton.jsx";
@@ -128,88 +130,65 @@ export const MetaAccounts = () => {
     }
   };
 
+  const openAdd = () => {
+    setEditingAccount(null);
+    setIsFormOpen(true);
+  };
+
   return (
-    <div>
+    <div className="vi-page">
       <PageHeader
-        title="Meta Accounts"
-        subtitle="Connect and manage the Meta advertising accounts used by Vytalis Intelligence"
+        title="Meta accounts"
+        subtitle="The ad accounts Vytalis reads from. The account in use drives every Meta dashboard."
         actions={
-          <Button
-            onClick={() => {
-              setEditingAccount(null);
-              setIsFormOpen(true);
-            }}
-          >
-            + Add Meta Account
+          <Button onClick={openAdd}>
+            <Plus size={16} /> Connect account
           </Button>
         }
       />
 
-      {/* Settings Integration Summary Card */}
-      <div
-        style={{
-          backgroundColor: "var(--color-surface, #F7F9FC)",
-          borderRadius: "var(--radius-card, 16px)",
-          border: "1px solid var(--color-border, #E8EAED)",
-          padding: "20px 24px",
-          marginBottom: "24px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "16px",
-          flexWrap: "wrap",
-        }}
-      >
-        <div>
-          <h4 style={{ margin: "0 0 4px 0", color: "var(--color-text-primary, #111827)", fontWeight: "700" }}>
-            Meta Advertising Integrations
-          </h4>
-          <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--color-text-secondary, #64748B)" }}>
-            Select an active Meta ad account to switch campaign and performance analytics across all dashboard views.
-          </p>
-        </div>
-
-        <div style={{ fontSize: "0.85rem", fontWeight: "600", color: "var(--color-text-primary, #111827)" }}>
-          Connected Accounts: <strong style={{ color: "#0A84FF" }}>{accounts.length}</strong>
-        </div>
-      </div>
-
-      {/* Main Content Area */}
       {isDisplayLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className="vi-stack vi-stack--lg">
           <ContextualLoader isLoading={loading} onComplete={handleComplete} section="meta-accounts" minHeight="auto" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "20px" }}>
-            <Skeleton height="180px" />
-            <Skeleton height="180px" />
+          <div className="vi-grid vi-grid--cards">
+            <Skeleton height="210px" />
+            <Skeleton height="210px" />
+            <Skeleton height="210px" />
           </div>
         </div>
       ) : error ? (
-        <ErrorState title="Unable to load Meta accounts" message={error} onRetry={fetchAccounts} />
+        <ErrorState title="Couldn't load Meta accounts" message={error} onRetry={fetchAccounts} />
       ) : accounts.length === 0 ? (
         <EmptyState
-          title="No Meta accounts connected"
-          description="Connect your Meta advertising account to start viewing campaign and performance analytics."
+          title="No Meta account connected"
+          description="Connect an ad account to see campaigns, ad sets and creatives."
           action={
-            <Button
-              onClick={() => {
-                setEditingAccount(null);
-                setIsFormOpen(true);
-              }}
-            >
-              + Add Meta Account
+            <Button onClick={openAdd}>
+              <Plus size={16} /> Connect account
             </Button>
           }
         />
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "20px" }}>
-          {accounts.map((account) => {
-            const isActive = account.accountId === activeMetaAccount;
-            const isSwitching = switchingId === account.accountId;
-            return (
+        <>
+          <div className="vi-banner">
+            <span className="vi-banner__icon">
+              <img src={metaLogoImg} alt="" width={20} height={20} />
+            </span>
+            <div className="vi-banner__text">
+              <div className="vi-banner__title">Meta Ads</div>
+              <div className="vi-banner__desc">Choose which account to use. Switching updates every Meta page.</div>
+            </div>
+            <div className="vi-banner__metric">
+              <b>{accounts.length}</b>
+              <span>{accounts.length === 1 ? "account" : "accounts"}</span>
+            </div>
+          </div>
+          <div className="vi-grid vi-grid--cards">
+            {accounts.map((account) => (
               <MetaAccountCard
                 key={account.accountId}
                 account={account}
-                isActive={isActive}
+                isActive={account.accountId === activeMetaAccount}
                 onSetActive={handleSetActive}
                 onEdit={(acc) => {
                   setEditingAccount(acc);
@@ -219,11 +198,17 @@ export const MetaAccounts = () => {
                   setDeletingAccount(acc);
                   setIsDeleteOpen(true);
                 }}
-                isSwitching={isSwitching}
+                isSwitching={switchingId === account.accountId}
               />
-            );
-          })}
-        </div>
+            ))}
+            <button type="button" className="vi-acct vi-acct--add" onClick={openAdd}>
+              <span className="vi-acct__plus">
+                <Plus size={18} />
+              </span>
+              <span style={{ fontSize: 14, fontWeight: 600 }}>Connect another account</span>
+            </button>
+          </div>
+        </>
       )}
 
       {/* Add / Edit Form Modal */}

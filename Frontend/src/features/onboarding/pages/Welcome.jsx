@@ -4,6 +4,7 @@ import AppLogo from "../../../components/shared/AppLogo.jsx";
 import Input from "../../../components/ui/Input.jsx";
 import Button from "../../../components/ui/Button.jsx";
 import { getErrorMessage } from "../../../utils/error.js";
+import metaLogoImg from "../../../assets/mobile.png";
 
 export const Welcome = ({ onOnboarded }) => {
   const [accountId, setAccountId] = useState("");
@@ -37,70 +38,38 @@ export const Welcome = ({ onOnboarded }) => {
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        backgroundColor: "var(--color-background, #FFFFFF)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "24px",
-      }}
-    >
-      <div
-        style={{
-          backgroundColor: "var(--color-surface, #F7F9FC)",
-          border: "1px solid var(--color-border, #E8EAED)",
-          borderRadius: "var(--radius-card, 16px)",
-          padding: "40px",
-          maxWidth: "480px",
-          width: "100%",
-          boxShadow: "var(--shadow-subtle, 0 2px 8px rgba(15, 23, 42, 0.04))",
-        }}
-      >
-        <div style={{ marginBottom: "28px", textAlign: "center" }}>
-          <AppLogo size="lg" />
-          <h2 style={{ margin: "20px 0 8px 0", color: "var(--color-text-primary, #111827)", fontSize: "1.5rem", fontWeight: "700" }}>
-            Connect Your Meta Account
-          </h2>
-          <p style={{ margin: 0, color: "var(--color-text-secondary, #64748B)", fontSize: "0.9rem" }}>
-            Welcome to Vytalis Intelligence! Add your first Meta Ad Account to unlock analytics.
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, background: "var(--vi-canvas)" }}>
+      <div className="vi-card" style={{ width: "100%", maxWidth: 460, padding: "32px 28px", borderRadius: "var(--vi-r-xl)" }}>
+        <AppLogo size="lg" />
+        <div style={{ margin: "28px 0 22px" }}>
+          <span className="vi-badge vi-badge--info" style={{ marginBottom: 12 }}>
+            <img src={metaLogoImg} alt="" width={14} height={14} /> Step 1 of 1
+          </span>
+          <h1 className="vi-auth__title" style={{ marginTop: 10 }}>Connect your Meta ad account</h1>
+          <p className="vi-auth__subtitle" style={{ marginBottom: 0 }}>
+            Add your first ad account to start seeing campaign, ad set and creative performance. You can add more later under Integrations.
           </p>
         </div>
 
         {error && (
-          <div
-            style={{
-              padding: "12px 14px",
-              backgroundColor: "var(--color-error-light, rgba(229, 72, 77, 0.10))",
-              border: "1px solid rgba(229, 72, 77, 0.20)",
-              borderRadius: "var(--radius-input, 10px)",
-              color: "var(--color-error, #E5484D)",
-              fontSize: "0.875rem",
-              marginBottom: "20px",
-            }}
-          >
+          <div className="vi-alert vi-alert--error" role="alert" style={{ marginBottom: 16 }}>
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+        <form onSubmit={handleSubmit} className="vi-auth__form">
+          <Input label="Display name" placeholder="e.g. Brand main account" value={accountName} onChange={(e) => setAccountName(e.target.value)} required />
           <Input
-            label="Meta Account Display Name"
-            placeholder="e.g. Vytalis Main Ad Account"
-            value={accountName}
-            onChange={(e) => setAccountName(e.target.value)}
-            required
-          />
-          <Input
-            label="Meta Account ID"
+            label="Ad account ID"
             placeholder="e.g. 1010101010101010"
+            inputMode="numeric"
+            hint="Find it in Meta Ads Manager next to the account name."
             value={accountId}
             onChange={(e) => setAccountId(e.target.value)}
             required
           />
-          <Button type="submit" isLoading={loading} style={{ marginTop: "8px" }}>
-            Connect & Continue →
+          <Button type="submit" size="lg" block isLoading={loading} style={{ marginTop: 6 }}>
+            {loading ? "Connecting…" : "Connect and continue"}
           </Button>
         </form>
       </div>

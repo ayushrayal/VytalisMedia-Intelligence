@@ -74,16 +74,16 @@ export const CompareChart = ({ metrics = [], isFiltered = false }) => {
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "12px",
-        border: "1px solid var(--color-border, #E8ECF2)",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px solid var(--color-border, var(--vi-border))",
         padding: "20px 24px",
         marginBottom: "28px",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
+        boxShadow: "var(--vi-shadow-card)",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "4px" }}>
-        <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+        <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
           Percentage Change Overview
         </h3>
         {hasMore && (
@@ -96,7 +96,7 @@ export const CompareChart = ({ metrics = [], isFiltered = false }) => {
               gap: "4px",
               background: "none",
               border: "none",
-              color: "#0A84FF",
+              color: "var(--vi-blue)",
               fontSize: "12.5px",
               fontWeight: "600",
               cursor: "pointer",
@@ -107,7 +107,7 @@ export const CompareChart = ({ metrics = [], isFiltered = false }) => {
           </button>
         )}
       </div>
-      <p style={{ margin: "0 0 20px 0", fontSize: "12.5px", color: "#64748B" }}>
+      <p style={{ margin: "0 0 20px 0", fontSize: "12.5px", color: "var(--vi-text-2)" }}>
         Visual comparison of percentage growth and decline across key performance indicators.
       </p>
 
@@ -133,7 +133,7 @@ export const CompareChart = ({ metrics = [], isFiltered = false }) => {
           return (
             <div key={m.metricKey || m.label} style={{ display: "grid", gridTemplateColumns: "180px 1fr 90px", alignItems: "center", gap: "14px" }}>
               {/* Metric Label */}
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "#334155", textOverflow: "ellipsis", overflow: "hidden", whiteSpace: "nowrap" }}>
+              <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--vi-text-2)", textOverflow: "ellipsis", overflow: "hidden", whiteSpace: "nowrap" }}>
                 {m.label}
               </span>
 
@@ -141,7 +141,7 @@ export const CompareChart = ({ metrics = [], isFiltered = false }) => {
               <div
                 style={{
                   height: "22px",
-                  backgroundColor: "var(--color-background, #F1F5F9)",
+                  backgroundColor: "var(--color-background, var(--vi-surface-muted))",
                   borderRadius: "6px",
                   overflow: "hidden",
                   position: "relative",

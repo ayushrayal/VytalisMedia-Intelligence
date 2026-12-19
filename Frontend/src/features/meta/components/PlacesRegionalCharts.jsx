@@ -96,27 +96,27 @@ export const PlacesRegionalCharts = ({
       {/* 1. REGIONAL SPEND CHART WITH PAGINATION */}
       <div
         style={{
-          backgroundColor: "#FFFFFF",
-          borderRadius: "var(--radius-card, 12px)",
-          border: "1px solid var(--color-border, #E5E7EB)",
+          backgroundColor: "var(--vi-surface)",
+          borderRadius: "var(--vi-r-lg)",
+          border: "1px solid var(--color-border, var(--vi-border))",
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",
-          boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))",
+          boxShadow: "var(--vi-shadow-card)",
         }}
       >
-        <div style={{ padding: "18px 20px 14px 20px", borderBottom: "1px solid var(--color-border, #E5E7EB)" }}>
-          <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--color-text-primary, #0F172A)" }}>
+        <div style={{ padding: "18px 20px 14px 20px", borderBottom: "1px solid var(--color-border, var(--vi-border))" }}>
+          <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--color-text-primary, var(--vi-text))" }}>
             Regional Spend
           </h4>
-          <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, #64748B)" }}>
+          <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, var(--vi-text-2))" }}>
             Regional ad spend ranked by total spend ({sortedSpendRegions.length} regions)
           </span>
         </div>
 
         <div style={{ padding: "18px 20px", flex: 1, display: "flex", flexDirection: "column", gap: "12px" }}>
           {paginatedSpendRegions.length === 0 ? (
-            <div style={{ padding: "20px", textAlign: "center", color: "var(--color-text-muted, #94A3B8)", fontSize: "0.85rem" }}>
+            <div style={{ padding: "20px", textAlign: "center", color: "var(--color-text-muted, var(--vi-text-3))", fontSize: "0.85rem" }}>
               No spend data available.
             </div>
           ) : (
@@ -128,14 +128,14 @@ export const PlacesRegionalCharts = ({
                 <div key={r.region || idx} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "0.85rem" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px", overflow: "hidden", maxWidth: "230px" }}>
-                      <span style={{ fontSize: "0.75rem", fontWeight: "700", color: "var(--color-text-muted, #94A3B8)", minWidth: "20px" }}>
+                      <span style={{ fontSize: "0.75rem", fontWeight: "700", color: "var(--color-text-muted, var(--vi-text-3))", minWidth: "20px" }}>
                         #{globalRank}
                       </span>
-                      <span style={{ fontWeight: "600", color: "var(--color-text-primary, #0F172A)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      <span style={{ fontWeight: "600", color: "var(--color-text-primary, var(--vi-text))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {r.region || "Unknown"}
                       </span>
                     </div>
-                    <strong style={{ color: "var(--color-text-primary, #0F172A)" }}>
+                    <strong style={{ color: "var(--color-text-primary, var(--vi-text))" }}>
                       {formatCurrency(r.spend, currency)}
                     </strong>
                   </div>
@@ -144,17 +144,17 @@ export const PlacesRegionalCharts = ({
                     style={{
                       height: "8px",
                       width: "100%",
-                      backgroundColor: "var(--color-surface-subtle, #F1F5F9)",
+                      backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))",
                       borderRadius: "999px",
                       overflow: "hidden",
-                      border: "1px solid var(--color-border, #E5E7EB)",
+                      border: "1px solid var(--color-border, var(--vi-border))",
                     }}
                   >
                     <div
                       style={{
                         height: "100%",
                         width: `${pctFill}%`,
-                        backgroundColor: "#16A34A",
+                        backgroundColor: "var(--vi-positive)",
                         borderRadius: "999px",
                         transition: "width 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
                       }}
@@ -179,28 +179,28 @@ export const PlacesRegionalCharts = ({
       {/* 2. REGIONAL PERFORMANCE CHART */}
       <div
         style={{
-          backgroundColor: "#FFFFFF",
-          borderRadius: "var(--radius-card, 12px)",
-          border: "1px solid var(--color-border, #E5E7EB)",
+          backgroundColor: "var(--vi-surface)",
+          borderRadius: "var(--vi-r-lg)",
+          border: "1px solid var(--color-border, var(--vi-border))",
           padding: "18px 20px",
           display: "flex",
           flexDirection: "column",
           gap: "16px",
-          boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))",
+          boxShadow: "var(--vi-shadow-card)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px" }}>
           <div>
-            <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--color-text-primary, #0F172A)" }}>
+            <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--color-text-primary, var(--vi-text))" }}>
               Regional Performance
             </h4>
-            <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, #64748B)" }}>
+            <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, var(--vi-text-2))" }}>
               High-spend regions ranked by selected metric
             </span>
           </div>
 
           {/* Metric Selector Pills */}
-          <div style={{ display: "flex", backgroundColor: "var(--color-surface-subtle, #F1F5F9)", borderRadius: "6px", padding: "2px", border: "1px solid var(--color-border, #E5E7EB)", gap: "2px" }}>
+          <div style={{ display: "flex", backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))", borderRadius: "6px", padding: "2px", border: "1px solid var(--color-border, var(--vi-border))", gap: "2px" }}>
               {[
                 { id: "ctr", label: "CTR" },
                 { id: "cpc", label: "CPC" },
@@ -217,11 +217,11 @@ export const PlacesRegionalCharts = ({
                       border: "none",
                       borderRadius: "4px",
                       backgroundColor: active ? "#FFFFFF" : "transparent",
-                      color: active ? "#0A84FF" : "var(--color-text-secondary, #64748B)",
+                      color: active ? "#0A84FF" : "var(--vi-text-2)",
                       fontWeight: active ? "700" : "500",
                       fontSize: "0.75rem",
                       cursor: "pointer",
-                      boxShadow: active ? "0 1px 2px rgba(0, 0, 0, 0.05)" : "none",
+                      boxShadow: active ? "var(--vi-shadow-card)" : "none",
                       transition: "all 0.15s ease",
                     }}
                   >
@@ -234,7 +234,7 @@ export const PlacesRegionalCharts = ({
 
         <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginTop: "4px" }}>
           {sortedPerfRegions.length === 0 ? (
-            <div style={{ padding: "20px", textAlign: "center", color: "var(--color-text-muted, #94A3B8)", fontSize: "0.85rem" }}>
+            <div style={{ padding: "20px", textAlign: "center", color: "var(--color-text-muted, var(--vi-text-3))", fontSize: "0.85rem" }}>
               No performance data available for this segment.
             </div>
           ) : (
@@ -249,10 +249,10 @@ export const PlacesRegionalCharts = ({
                   title={`${r.region}: ${getFormattedValue(rawVal, perfMetric)} | Spend: ${formatCurrency(r.spend, currency)} | Reach: ${formatNumber(r.reach)} | Clicks: ${formatNumber(r.clicks)}`}
                 >
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "0.85rem" }}>
-                    <span style={{ fontWeight: "600", color: "var(--color-text-primary, #0F172A)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "200px" }}>
+                    <span style={{ fontWeight: "600", color: "var(--color-text-primary, var(--vi-text))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "200px" }}>
                       {r.region || "Unknown"}
                     </span>
-                    <strong style={{ color: perfMetric === "ctr" ? "#0A84FF" : "var(--color-text-primary, #0F172A)" }}>
+                    <strong style={{ color: perfMetric === "ctr" ? "#0A84FF" : "var(--vi-text)" }}>
                       {getFormattedValue(rawVal, perfMetric)}
                     </strong>
                   </div>
@@ -261,10 +261,10 @@ export const PlacesRegionalCharts = ({
                     style={{
                       height: "8px",
                       width: "100%",
-                      backgroundColor: "var(--color-surface-subtle, #F1F5F9)",
+                      backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))",
                       borderRadius: "999px",
                       overflow: "hidden",
-                      border: "1px solid var(--color-border, #E5E7EB)",
+                      border: "1px solid var(--color-border, var(--vi-border))",
                     }}
                   >
                     <div

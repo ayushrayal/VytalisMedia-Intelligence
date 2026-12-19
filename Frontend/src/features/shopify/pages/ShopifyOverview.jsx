@@ -7,6 +7,8 @@ import {
   getShopifyLocation,
   getShopifyCompare,
 } from "../services/shopify.api.js";
+import PageHeader, { CachedChip } from "../../../components/shared/PageHeader.jsx";
+import Button from "../../../components/ui/Button.jsx";
 import MetricCard from "../../../components/ui/MetricCard.jsx";
 import Skeleton from "../../../components/ui/Skeleton.jsx";
 import ContextualLoader, { usePageLoading } from "../../../components/ui/ContextualLoader.jsx";
@@ -246,7 +248,7 @@ export const ShopifyOverview = () => {
     }
     const pct = metricComp.percentageChange;
     if (pct === 0) {
-      return <span style={{ color: "#64748B", fontSize: "11px", fontWeight: "500" }}>No change vs prev period</span>;
+      return <span style={{ color: "var(--vi-text-2)", fontSize: "11px", fontWeight: "500" }}>No change vs prev period</span>;
     }
     const isImproved = metricComp.performance === "Improved";
     const isDeclined = metricComp.performance === "Declined";
@@ -282,7 +284,7 @@ export const ShopifyOverview = () => {
         title="Total Orders"
         subtitle={
           <div>
-            <div style={{ color: "#64748B", fontSize: "11px" }}>All store orders</div>
+            <div style={{ color: "var(--vi-text-2)", fontSize: "11px" }}>All store orders</div>
             {renderTrendBadge("orders")}
           </div>
         }
@@ -328,7 +330,7 @@ export const ShopifyOverview = () => {
         value={formatNumber(customerMetrics.totalCustomers)}
         subtitle={
           <div>
-            <div style={{ color: "#64748B", fontSize: "11px" }}>Unique accounts</div>
+            <div style={{ color: "var(--vi-text-2)", fontSize: "11px" }}>Unique accounts</div>
             {renderTrendBadge("customers")}
           </div>
         }
@@ -377,61 +379,28 @@ export const ShopifyOverview = () => {
     .sort((a, b) => a.order - b.order);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-      {/* Header & Controls */}
-      <div>
-        <div>
-          <h1 style={{ margin: 0, fontSize: "26px", fontWeight: "700", color: "#0F172A", letterSpacing: "-0.4px" }}>
-            Shopify Overview
-          </h1>
-          <p style={{ margin: "4px 0 0 0", fontSize: "14px", color: "#64748B" }}>
-            Business intelligence dashboard for revenue, order realization, customer mix, and shipping performance.
-          </p>
-        </div>
-
-        {/* Toolbar Container */}
-        <div style={{ marginTop: "20px", display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
-          {/* Left Filters */}
-          <div style={{ display: "flex", alignItems: "flex-end", gap: "12px", flexWrap: "wrap" }}>
+    <div className="vi-page">
+      <PageHeader
+        title="Shopify Overview"
+        subtitle="Sales, orders, customers and delivery for the selected store and period."
+        actions={
+          <>
+            <CachedChip cachedAt={meta?.cachedAt} icon={<Clock3 size={14} />} />
+            <Button variant="secondary" onClick={() => setIsCustomizing(true)}>
+              <SlidersHorizontal size={15} /> Customize
+            </Button>
+          </>
+        }
+        filters={
+          <>
             <DateFilter onChange={(params) => setDateParams(params)} />
             <ShopifyAccountSwitcher onAccountChanged={() => fetchData()} onAccountsLoaded={handleAccountsLoaded} />
-          </div>
-
-          {/* Right Actions */}
-          <div style={{ display: "flex", alignItems: "flex-end", gap: "8px" }}>
-            <button
-              type="button"
-              onClick={() => setIsCustomizing(true)}
-              style={{
-                height: "36px",
-                padding: "0 12px",
-                borderRadius: "8px",
-                backgroundColor: "#FFFFFF",
-                border: "1px solid #0A84FF",
-                color: "#0A84FF",
-                fontSize: "13px",
-                fontWeight: "600",
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                boxShadow: "0 1px 2px rgba(15, 23, 42, 0.03)",
-              }}
-            >
-              <SlidersHorizontal size={15} color="#0A84FF" />
-              Customize
-            </button>
-
-            <div style={{ height: "36px", padding: "0 12px", borderRadius: "8px", backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", display: "inline-flex", alignItems: "center", gap: "6px", color: "#64748B", fontSize: "12px", fontWeight: "600" }}>
-              <Clock3 size={14} color="#64748B" />
-              <span>{meta && meta.cachedAt ? `Cached ${new Date(meta.cachedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : "Cached"}</span>
-            </div>
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {isDisplayLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className="vi-stack vi-stack--lg">
           <ContextualLoader isLoading={loading} onComplete={handleComplete} section="shopify-overview" minHeight="auto" />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
             <Skeleton height="110px" />
@@ -455,16 +424,16 @@ export const ShopifyOverview = () => {
           {/* Vytalis Deterministic Business Insights Section */}
           <div
             style={{
-              backgroundColor: "#FFFFFF",
-              borderRadius: "16px",
-              border: "1px solid #E2E8F0",
+              backgroundColor: "var(--vi-surface)",
+              borderRadius: "var(--vi-r-lg)",
+              border: "1px solid var(--vi-border-strong)",
               padding: "20px",
               boxShadow: "0 1px 3px rgba(15,23,42,0.03)",
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "14px" }}>
               <Sparkles size={18} color="#0A84FF" />
-              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+              <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
                 Vytalis Business Insights
               </h3>
             </div>
@@ -483,7 +452,7 @@ export const ShopifyOverview = () => {
                     style={{
                       backgroundColor: bgColor,
                       borderLeft: `4px solid ${borderColor}`,
-                      borderRadius: "8px",
+                      borderRadius: "var(--vi-r-sm)",
                       padding: "12px 14px",
                       display: "flex",
                       alignItems: "flex-start",
@@ -498,10 +467,10 @@ export const ShopifyOverview = () => {
                       <HelpCircle size={16} color={iconColor} style={{ marginTop: "2px", flexShrink: 0 }} />
                     )}
                     <div>
-                      <h4 style={{ margin: "0 0 2px 0", fontSize: "13px", fontWeight: "700", color: "#0F172A" }}>
+                      <h4 style={{ margin: "0 0 2px 0", fontSize: "13px", fontWeight: "700", color: "var(--vi-text)" }}>
                         {insight.title}
                       </h4>
-                      <p style={{ margin: 0, fontSize: "12.5px", color: "#334155", lineHeight: "1.4" }}>
+                      <p style={{ margin: 0, fontSize: "12.5px", color: "var(--vi-text-2)", lineHeight: "1.4" }}>
                         {insight.description}
                       </p>
                     </div>
@@ -517,14 +486,14 @@ export const ShopifyOverview = () => {
           {/* Revenue Structure Callout Card */}
           <div
             style={{
-              backgroundColor: "#FFFFFF",
-              borderRadius: "16px",
-              border: "1px solid #E2E8F0",
+              backgroundColor: "var(--vi-surface)",
+              borderRadius: "var(--vi-r-lg)",
+              border: "1px solid var(--vi-border-strong)",
               padding: "20px",
               boxShadow: "0 1px 3px rgba(15,23,42,0.03)",
             }}
           >
-            <h3 style={{ margin: "0 0 14px 0", fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+            <h3 style={{ margin: "0 0 14px 0", fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
               Revenue Summary Metrics
             </h3>
 
@@ -533,15 +502,15 @@ export const ShopifyOverview = () => {
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
                 gap: "16px",
-                backgroundColor: "#F8FAFC",
+                backgroundColor: "var(--vi-surface-hover)",
                 padding: "16px",
-                borderRadius: "12px",
-                border: "1px solid #E2E8F0",
+                borderRadius: "var(--vi-r-lg)",
+                border: "1px solid var(--vi-border-strong)",
               }}
             >
               <div style={{ textAlign: "center" }}>
-                <span style={{ fontSize: "12px", color: "#64748B", fontWeight: "600" }}>Gross Sales</span>
-                <div style={{ fontSize: "18px", fontWeight: "700", color: "#0F172A", marginTop: "2px" }}>
+                <span style={{ fontSize: "12px", color: "var(--vi-text-2)", fontWeight: "600" }}>Gross Sales</span>
+                <div style={{ fontSize: "18px", fontWeight: "700", color: "var(--vi-text)", marginTop: "2px" }}>
                   {formatCurrency(totals.grossSales, storeCurrency)}
                 </div>
               </div>
@@ -554,8 +523,8 @@ export const ShopifyOverview = () => {
               </div>
 
               <div style={{ textAlign: "center" }}>
-                <span style={{ fontSize: "12px", color: "#0A84FF", fontWeight: "600" }}>Net Sales (Canonical)</span>
-                <div style={{ fontSize: "18px", fontWeight: "700", color: "#0A84FF", marginTop: "2px" }}>
+                <span style={{ fontSize: "12px", color: "var(--vi-blue)", fontWeight: "600" }}>Net Sales (Canonical)</span>
+                <div style={{ fontSize: "18px", fontWeight: "700", color: "var(--vi-blue)", marginTop: "2px" }}>
                   {formatCurrency(totals.netSales, storeCurrency)}
                 </div>
               </div>
@@ -565,15 +534,15 @@ export const ShopifyOverview = () => {
           {/* Tables */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: "20px" }}>
             {/* Top Products */}
-            <div style={{ backgroundColor: "#FFFFFF", borderRadius: "16px", border: "1px solid #E2E8F0", padding: "20px", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
+            <div style={{ backgroundColor: "var(--vi-surface)", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)", padding: "20px", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "16px" }}>
                 <Package size={18} color="#0A84FF" />
-                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>Top Selling Products</h3>
+                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>Top Selling Products</h3>
               </div>
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
                   <thead>
-                    <tr style={{ borderBottom: "1px solid #E2E8F0", color: "#64748B", fontSize: "11px", textTransform: "uppercase" }}>
+                    <tr style={{ borderBottom: "1px solid var(--vi-border-strong)", color: "var(--vi-text-2)", fontSize: "11px", textTransform: "uppercase" }}>
                       <th style={{ padding: "8px 10px" }}>Product Name</th>
                       <th style={{ padding: "8px 10px" }}>Qty Sold</th>
                       <th style={{ padding: "8px 10px", textAlign: "right" }}>Sales Value</th>
@@ -581,12 +550,12 @@ export const ShopifyOverview = () => {
                   </thead>
                   <tbody>
                     {productMetrics.list.slice(0, 5).map((p, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #F1F5F9" }}>
-                        <td title={p.name} style={{ padding: "10px", fontWeight: "600", color: "#0F172A", maxWidth: "200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      <tr key={idx} style={{ borderBottom: "1px solid var(--vi-surface-muted)" }}>
+                        <td title={p.name} style={{ padding: "10px", fontWeight: "600", color: "var(--vi-text)", maxWidth: "200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {p.name}
                         </td>
-                        <td style={{ padding: "10px", color: "#475569" }}>{p.quantity}</td>
-                        <td style={{ padding: "10px", fontWeight: "700", color: "#0A84FF", textAlign: "right" }}>
+                        <td style={{ padding: "10px", color: "var(--vi-text-2)" }}>{p.quantity}</td>
+                        <td style={{ padding: "10px", fontWeight: "700", color: "var(--vi-blue)", textAlign: "right" }}>
                           {formatCurrency(p.value, storeCurrency)}
                         </td>
                       </tr>
@@ -597,15 +566,15 @@ export const ShopifyOverview = () => {
             </div>
 
             {/* Top Locations */}
-            <div style={{ backgroundColor: "#FFFFFF", borderRadius: "16px", border: "1px solid #E2E8F0", padding: "20px", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
+            <div style={{ backgroundColor: "var(--vi-surface)", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)", padding: "20px", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "16px" }}>
                 <MapPin size={18} color="#16A34A" />
-                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>Top Shipping Locations</h3>
+                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>Top Shipping Locations</h3>
               </div>
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
                   <thead>
-                    <tr style={{ borderBottom: "1px solid #E2E8F0", color: "#64748B", fontSize: "11px", textTransform: "uppercase" }}>
+                    <tr style={{ borderBottom: "1px solid var(--vi-border-strong)", color: "var(--vi-text-2)", fontSize: "11px", textTransform: "uppercase" }}>
                       <th style={{ padding: "8px 10px" }}>City</th>
                       <th style={{ padding: "8px 10px" }}>State / Province</th>
                       <th style={{ padding: "8px 10px" }}>Qty</th>
@@ -614,11 +583,11 @@ export const ShopifyOverview = () => {
                   </thead>
                   <tbody>
                     {locationMetrics.cityList.slice(0, 5).map((l, idx) => (
-                      <tr key={idx} style={{ borderBottom: "1px solid #F1F5F9" }}>
-                        <td style={{ padding: "10px", fontWeight: "600", color: "#0F172A" }}>{l.city}</td>
-                        <td style={{ padding: "10px", color: "#475569" }}>{l.province}</td>
-                        <td style={{ padding: "10px", color: "#475569" }}>{l.quantity}</td>
-                        <td style={{ padding: "10px", fontWeight: "700", color: "#16A34A", textAlign: "right" }}>
+                      <tr key={idx} style={{ borderBottom: "1px solid var(--vi-surface-muted)" }}>
+                        <td style={{ padding: "10px", fontWeight: "600", color: "var(--vi-text)" }}>{l.city}</td>
+                        <td style={{ padding: "10px", color: "var(--vi-text-2)" }}>{l.province}</td>
+                        <td style={{ padding: "10px", color: "var(--vi-text-2)" }}>{l.quantity}</td>
+                        <td style={{ padding: "10px", fontWeight: "700", color: "var(--vi-positive)", textAlign: "right" }}>
                           {formatCurrency(l.netSales, storeCurrency)}
                         </td>
                       </tr>
@@ -634,15 +603,15 @@ export const ShopifyOverview = () => {
       {/* Card Customization Drawer */}
       {isCustomizing && (
         <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(15, 23, 42, 0.4)", zIndex: 1000, display: "flex", justifyContent: "flex-end" }}>
-          <div style={{ backgroundColor: "#FFFFFF", width: "100%", maxWidth: "380px", height: "100%", padding: "24px", display: "flex", flexDirection: "column", boxShadow: "-4px 0 20px rgba(0,0,0,0.1)" }}>
+          <div style={{ backgroundColor: "var(--vi-surface)", width: "100%", maxWidth: "380px", height: "100%", padding: "24px", display: "flex", flexDirection: "column", boxShadow: "-4px 0 20px rgba(0,0,0,0.1)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "#0F172A" }}>Customize Cards</h3>
-              <button onClick={() => setIsCustomizing(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "#64748B" }}>
+              <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "700", color: "var(--vi-text)" }}>Customize Cards</h3>
+              <button onClick={() => setIsCustomizing(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--vi-text-2)" }}>
                 <X size={20} />
               </button>
             </div>
 
-            <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "#64748B" }}>
+            <p style={{ margin: "0 0 16px 0", fontSize: "13px", color: "var(--vi-text-2)" }}>
               Drag or use arrows to reorder, and toggle visibility for your preferred Shopify KPI cards.
             </p>
 
@@ -668,16 +637,16 @@ export const ShopifyOverview = () => {
                     alignItems: "center",
                     justifyContent: "space-between",
                     padding: "8px 12px",
-                    borderRadius: "8px",
-                    border: "1px solid #E2E8F0",
+                    borderRadius: "var(--vi-r-sm)",
+                    border: "1px solid var(--vi-border-strong)",
                     backgroundColor: draggedIdx === idx ? "#EFF6FF" : "#F8FAFC",
                     gap: "10px",
                     transition: "all 0.15s ease",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <GripVertical size={16} style={{ color: "#94A3B8", cursor: "grab", flexShrink: 0 }} />
-                    <span style={{ fontSize: "13px", fontWeight: "600", color: "#0F172A" }}>{item.label}</span>
+                    <GripVertical size={16} style={{ color: "var(--vi-text-3)", cursor: "grab", flexShrink: 0 }} />
+                    <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--vi-text)" }}>{item.label}</span>
                   </div>
 
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
@@ -734,15 +703,15 @@ export const ShopifyOverview = () => {
               ))}
             </div>
 
-            <div style={{ marginTop: "20px", paddingTop: "16px", borderTop: "1px solid #E2E8F0", display: "flex", justifyContent: "space-between" }}>
+            <div style={{ marginTop: "20px", paddingTop: "16px", borderTop: "1px solid var(--vi-border-strong)", display: "flex", justifyContent: "space-between" }}>
               <button
                 type="button"
                 onClick={() => saveCardConfig(DEFAULT_CARDS_CONFIG)}
-                style={{ background: "none", border: "none", color: "#DC2626", fontSize: "13px", fontWeight: "600", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "4px" }}
+                style={{ background: "none", border: "none", color: "var(--vi-negative)", fontSize: "13px", fontWeight: "600", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: "4px" }}
               >
                 <RotateCcw size={14} /> Reset to Default
               </button>
-              <button onClick={() => setIsCustomizing(false)} style={{ backgroundColor: "#0A84FF", color: "#FFFFFF", border: "none", padding: "8px 16px", borderRadius: "8px", fontWeight: "600", fontSize: "13px", cursor: "pointer" }}>
+              <button onClick={() => setIsCustomizing(false)} style={{ backgroundColor: "var(--vi-blue)", color: "var(--vi-surface)", border: "none", padding: "8px 16px", borderRadius: "var(--vi-r-sm)", fontWeight: "600", fontSize: "13px", cursor: "pointer" }}>
                 Done
               </button>
             </div>

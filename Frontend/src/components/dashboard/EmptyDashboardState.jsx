@@ -8,16 +8,16 @@ export const EmptyDashboardState = ({ onOpenCustomizer, onResetDefault }) => {
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "12px",
-        border: "1px solid #E5E7EB",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px solid var(--vi-border)",
         padding: "48px 24px",
         textAlign: "center",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.03)",
+        boxShadow: "var(--vi-shadow-card)",
         margin: "20px 0",
       }}
     >
@@ -26,22 +26,22 @@ export const EmptyDashboardState = ({ onOpenCustomizer, onResetDefault }) => {
           width: "48px",
           height: "48px",
           borderRadius: "50%",
-          backgroundColor: "#F8FAFC",
-          border: "1px solid #F1F5F9",
+          backgroundColor: "var(--vi-surface-hover)",
+          border: "1px solid var(--vi-surface-muted)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "#0A84FF",
+          color: "var(--vi-blue)",
           marginBottom: "16px",
         }}
       >
         <SlidersHorizontal size={22} />
       </div>
 
-      <h3 style={{ margin: "0 0 6px 0", fontSize: "18px", fontWeight: "700", color: "#0F172A" }}>
+      <h3 style={{ margin: "0 0 6px 0", fontSize: "18px", fontWeight: "700", color: "var(--vi-text)" }}>
         Customize your dashboard
       </h3>
-      <p style={{ margin: "0 0 24px 0", fontSize: "14px", color: "#64748B", maxWidth: "380px", lineHeight: 1.5 }}>
+      <p style={{ margin: "0 0 24px 0", fontSize: "14px", color: "var(--vi-text-2)", maxWidth: "380px", lineHeight: 1.5 }}>
         Add metrics and cards to start building your personalized Meta Overview analytics layout.
       </p>
 
@@ -52,9 +52,9 @@ export const EmptyDashboardState = ({ onOpenCustomizer, onResetDefault }) => {
           style={{
             height: "38px",
             padding: "0 18px",
-            borderRadius: "8px",
-            backgroundColor: "#0A84FF",
-            color: "#FFFFFF",
+            borderRadius: "var(--vi-r-sm)",
+            backgroundColor: "var(--vi-blue)",
+            color: "var(--vi-surface)",
             border: "none",
             fontSize: "14px",
             fontWeight: "600",
@@ -74,10 +74,10 @@ export const EmptyDashboardState = ({ onOpenCustomizer, onResetDefault }) => {
           style={{
             height: "38px",
             padding: "0 16px",
-            borderRadius: "8px",
-            backgroundColor: "#FFFFFF",
-            color: "#0F172A",
-            border: "1px solid #E5E7EB",
+            borderRadius: "var(--vi-r-sm)",
+            backgroundColor: "var(--vi-surface)",
+            color: "var(--vi-text)",
+            border: "1px solid var(--vi-border)",
             fontSize: "14px",
             fontWeight: "500",
             cursor: "pointer",

@@ -15,9 +15,9 @@ export const ShopifyLockedState = ({
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "16px",
-        border: "1px dashed #CBD5E1",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px dashed var(--vi-border-strong)",
         padding: "56px 24px",
         textAlign: "center",
         display: "flex",
@@ -27,7 +27,7 @@ export const ShopifyLockedState = ({
         gap: "14px",
         maxWidth: "520px",
         margin: "40px auto",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.03)",
+        boxShadow: "var(--vi-shadow-card)",
       }}
     >
       <div
@@ -36,7 +36,7 @@ export const ShopifyLockedState = ({
           height: "56px",
           borderRadius: "50%",
           backgroundColor: "rgba(10, 132, 255, 0.08)",
-          color: "#0A84FF",
+          color: "var(--vi-blue)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -46,10 +46,10 @@ export const ShopifyLockedState = ({
       </div>
 
       <div>
-        <h3 style={{ margin: "0 0 6px 0", fontSize: "20px", fontWeight: "700", color: "#0F172A" }}>
+        <h3 style={{ margin: "0 0 6px 0", fontSize: "20px", fontWeight: "700", color: "var(--vi-text)" }}>
           {title}
         </h3>
-        <p style={{ margin: 0, fontSize: "14px", color: "#64748B", maxWidth: "380px", lineHeight: "1.5" }}>
+        <p style={{ margin: 0, fontSize: "14px", color: "var(--vi-text-2)", maxWidth: "380px", lineHeight: "1.5" }}>
           {description}
         </p>
       </div>

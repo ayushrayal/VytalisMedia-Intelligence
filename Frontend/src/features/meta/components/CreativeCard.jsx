@@ -6,17 +6,7 @@ import {
   formatKpiDisplayValue,
 } from "../config/creativeKpis.config.js";
 import { getActionValue } from "../utils/actionParser.js";
-import {
-  Wallet,
-  ShoppingCart,
-  TrendingUp,
-  Clock,
-  ArrowRight,
-  Video,
-  Image as ImageIcon,
-  Play,
-  ExternalLink,
-} from "lucide-react";
+import { Clock, ArrowRight, Video, Image as ImageIcon, Play, ExternalLink, Megaphone } from "lucide-react";
 
 /**
  * Helper to accurately detect whether a creative object is a video or an image.
@@ -175,363 +165,116 @@ export const CreativeCard = ({ creative, onClick, preferences, variant = "defaul
   const fbUrl = showFbPref && isValidUrl(creative.facebook_permalink_url) ? creative.facebook_permalink_url.trim() : null;
   const igUrl = showIgPref && isValidUrl(creative.instagram_permalink_url) ? creative.instagram_permalink_url.trim() : null;
 
-  // Contextual hover styles based on page variant
-  const getHoverStyles = () => {
-    if (variant === "winning") {
-      return {
-        borderColor: "rgba(34, 197, 94, 0.4)",
-        boxShadow: "0 8px 28px rgba(34, 197, 94, 0.20), 0 0 0 1px rgba(34, 197, 94, 0.18)",
-      };
+  const dateLabel = creative.date ? (creative.date.includes("–") || creative.date.includes("- ") ? creative.date : `Updated ${creative.date}`) : "";
+  const n = primaryKpiDefs.length;
+  const metricCols = n <= 1 ? 1 : n % 3 === 0 ? 3 : 2;
+
+  const handleKey = (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onClick?.();
     }
-    if (variant === "poor") {
-      return {
-        borderColor: "rgba(239, 68, 68, 0.4)",
-        boxShadow: "0 8px 28px rgba(239, 68, 68, 0.20), 0 0 0 1px rgba(239, 68, 68, 0.18)",
-      };
-    }
-    return {
-      borderColor: "#0A84FF",
-      boxShadow: "0 6px 12px rgba(15, 23, 42, 0.06)",
-    };
   };
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
-      style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "16px",
-        border: "1px solid #E5E7EB",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
-        overflow: "hidden",
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-        cursor: "pointer",
-        transition: "box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease",
-      }}
-      onMouseEnter={(e) => {
-        const hoverStyles = getHoverStyles();
-        e.currentTarget.style.transform = "translateY(-2px)";
-        e.currentTarget.style.borderColor = hoverStyles.borderColor;
-        e.currentTarget.style.boxShadow = hoverStyles.boxShadow;
-        const img = e.currentTarget.querySelector(".creative-media-img");
-        if (img) img.style.transform = "scale(1.02)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.transform = "translateY(0)";
-        e.currentTarget.style.borderColor = "#E5E7EB";
-        e.currentTarget.style.boxShadow = "0 1px 3px rgba(15, 23, 42, 0.04)";
-        const img = e.currentTarget.querySelector(".creative-media-img");
-        if (img) img.style.transform = "scale(1)";
-      }}
+      onKeyDown={handleKey}
+      aria-label={`${adTitle}, open details`}
+      className={`vi-creative${variant === "winning" ? " vi-creative--winning" : ""}${variant === "poor" ? " vi-creative--poor" : ""}`}
     >
-      {/* 1. CREATIVE MEDIA HEADER WITH TYPE BADGE */}
-      <div
-        style={{
-          position: "relative",
-          width: "100%",
-          height: "170px",
-          backgroundColor: "#F1F5F9",
-          overflow: "hidden",
-        }}
-      >
+      <div className="vi-creative__media">
         {imageUrl ? (
           <img
-            className="creative-media-img"
             src={imageUrl}
-            alt={adTitle}
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              transition: "transform 0.25s ease",
-            }}
+            alt=""
+            loading="lazy"
             onError={(e) => {
-              e.target.style.display = "none";
+              e.currentTarget.style.display = "none";
             }}
           />
         ) : (
-          <div
-            style={{
-              width: "100%",
-              height: "100%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#64748B",
-              fontSize: "0.85rem",
-              fontWeight: "600",
-              gap: "8px",
-            }}
-          >
-            <ImageIcon size={20} color="#94A3B8" />
-            <span>Creative Asset</span>
+          <div className="vi-creative__media-fallback">
+            <ImageIcon size={22} />
+            <span>No preview</span>
           </div>
         )}
-
-        {/* Media Type Badge Overlay */}
-        <div
-          style={{
-            position: "absolute",
-            top: "10px",
-            right: "10px",
-            fontSize: "0.68rem",
-            fontWeight: "600",
-            padding: "3px 8px",
-            borderRadius: "999px",
-            backgroundColor: isVideo ? "rgba(10, 132, 255, 0.9)" : "rgba(15, 23, 42, 0.75)",
-            color: "#FFFFFF",
-            backdropFilter: "blur(4px)",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "4px",
-            boxShadow: "0 2px 4px rgba(0,0,0,0.15)",
-          }}
-        >
-          {isVideo ? (
-            <>
-              <Video size={11} color="#FFFFFF" /> Video Creative
-            </>
-          ) : (
-            <>
-              <ImageIcon size={11} color="#FFFFFF" /> Image Creative
-            </>
-          )}
+        <span className="vi-creative__shade" aria-hidden="true" />
+        <div className="vi-creative__tags">
+          <span className="vi-glass">
+            {isVideo ? <Video size={12} /> : <ImageIcon size={12} />}
+            {isVideo ? "Video" : "Image"}
+          </span>
+          <StatusBadge status={rawStatus} glass />
         </div>
-
-        {/* Play Icon Overlay for Videos */}
         {isVideo && (
-          <div
-            style={{
-              position: "absolute",
-              top: "50%",
-              left: "50%",
-              transform: "translate(-50%, -50%)",
-              width: "42px",
-              height: "42px",
-              borderRadius: "50%",
-              backgroundColor: "rgba(10, 132, 255, 0.9)",
-              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.25)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#FFFFFF",
-              pointerEvents: "none",
-              backdropFilter: "blur(4px)",
-            }}
-          >
-            <Play size={18} fill="#FFFFFF" style={{ marginLeft: "2px" }} />
-          </div>
+          <span className="vi-creative__play" aria-hidden="true">
+            <Play size={17} fill="currentColor" style={{ marginLeft: 2 }} />
+          </span>
         )}
       </div>
 
-      {/* CARD BODY */}
-      <div
-        style={{
-          padding: "14px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "10px",
-          flex: 1,
-          justifyContent: "space-between",
-        }}
-      >
-        {/* 2. TITLE, STATUS & CAMPAIGN CONTEXT */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "8px" }}>
-            <h3
-              title={adTitle}
-              style={{
-                margin: 0,
-                fontSize: "13.5px",
-                fontWeight: "600",
-                color: "#0F172A",
-                lineHeight: "1.25",
-                letterSpacing: "-0.1px",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                display: "-webkit-box",
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: "vertical",
-              }}
-            >
-              {adTitle}
-            </h3>
-            <div style={{ flexShrink: 0, marginTop: "1px" }}>
-              <StatusBadge status={rawStatus} />
-            </div>
-          </div>
-
-          <div
-            title={`Campaign: ${campaignName}`}
-            style={{
-              fontSize: "11.5px",
-              color: "#64748B",
-              fontWeight: "500",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            <strong>Campaign:</strong> {campaignName}
+      <div className="vi-creative__body">
+        <div>
+          <h3 className="vi-creative__title" title={adTitle}>
+            {adTitle}
+          </h3>
+          <div className="vi-creative__campaign" title={`Campaign: ${campaignName}`} style={{ marginTop: 4 }}>
+            <Megaphone size={12} style={{ flexShrink: 0 }} />
+            <span>{campaignName}</span>
           </div>
         </div>
 
-        {/* 3. DYNAMIC PRIMARY PERFORMANCE METRICS (2-COLUMN GRID) */}
         {primaryKpiDefs.length > 0 && (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: primaryKpiDefs.length === 1 ? "1fr" : "1fr 1fr",
-              gap: "8px",
-            }}
-          >
-            {primaryKpiDefs.map((kpiDef) => {
-              const formattedVal = formatKpiDisplayValue(kpiDef, creative, currency);
-              return (
-                <div
-                  key={kpiDef.id}
-                  style={{
-                    backgroundColor: "#F8FAFC",
-                    border: "1px solid #F1F5F9",
-                    borderRadius: "8px",
-                    padding: "8px 10px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "3px",
-                  }}
-                >
-                  <span style={{ fontSize: "11px", color: "#64748B", fontWeight: "500" }}>
-                    {kpiDef.label}
-                  </span>
-                  <div style={{ fontSize: "13px", fontWeight: "700", color: "#0F172A" }}>
-                    {formattedVal}
-                  </div>
-                </div>
-              );
-            })}
+          <div className="vi-creative__metrics" style={{ "--vi-cols": metricCols }}>
+            {primaryKpiDefs.map((kpiDef) => (
+              <div key={kpiDef.id} className="vi-creative__metric">
+                <span className="vi-creative__metric-label">{kpiDef.label}</span>
+                <span className="vi-creative__metric-value">{formatKpiDisplayValue(kpiDef, creative, currency)}</span>
+              </div>
+            ))}
           </div>
         )}
 
-        {/* 4. DYNAMIC VIDEO METRICS ROW (ONLY for Video Creatives & when enabled) */}
         {isVideo && showHookHoldPref && videoKpiDefs.length > 0 && (
-          <div
-            style={{
-              backgroundColor: "#F8FAFC",
-              border: "1px solid #F1F5F9",
-              borderRadius: "8px",
-              padding: "6px 10px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              fontSize: "11px",
-            }}
-          >
-            {videoKpiDefs.map((kpiDef) => {
-              const formattedVal = formatKpiDisplayValue(kpiDef, creative, currency);
-              return (
-                <div key={kpiDef.id} style={{ display: "flex", gap: "4px", alignItems: "center" }}>
-                  <span style={{ color: "#64748B", fontWeight: "500" }}>{kpiDef.label}:</span>
-                  <strong style={{ color: "#8B5CF6", fontWeight: "700" }}>
-                    {formattedVal}
-                  </strong>
-                </div>
-              );
-            })}
+          <div className="vi-creative__video">
+            {videoKpiDefs.map((kpiDef) => (
+              <span key={kpiDef.id} className="vi-creative__video-item">
+                <span>{kpiDef.label}</span>
+                <b>{formatKpiDisplayValue(kpiDef, creative, currency)}</b>
+              </span>
+            ))}
           </div>
         )}
 
-        {/* Platform Social Links Row (View on Facebook / View on Instagram) */}
         {(fbUrl || igUrl) && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              paddingTop: "2px",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="vi-row" style={{ gap: 6 }} onClick={(e) => e.stopPropagation()}>
             {fbUrl && (
-              <a
-                href={fbUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  fontSize: "11px",
-                  fontWeight: "600",
-                  color: "#0A84FF",
-                  textDecoration: "none",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "3px",
-                  padding: "3px 8px",
-                  borderRadius: "6px",
-                  backgroundColor: "rgba(10, 132, 255, 0.08)",
-                }}
-              >
-                View on Facebook
-                <ExternalLink size={10} />
+              <a href={fbUrl} target="_blank" rel="noopener noreferrer" className="vi-pill-link">
+                Facebook <ExternalLink size={11} />
               </a>
             )}
-
             {igUrl && (
-              <a
-                href={igUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  fontSize: "11px",
-                  fontWeight: "600",
-                  color: "#EC4899",
-                  textDecoration: "none",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "3px",
-                  padding: "3px 8px",
-                  borderRadius: "6px",
-                  backgroundColor: "rgba(236, 72, 153, 0.08)",
-                }}
-              >
-                View on Instagram
-                <ExternalLink size={10} />
+              <a href={igUrl} target="_blank" rel="noopener noreferrer" className="vi-pill-link">
+                Instagram <ExternalLink size={11} />
               </a>
             )}
           </div>
         )}
 
-        {/* 5. CARD FOOTER */}
-        <div
-          style={{
-            borderTop: "1px solid #F1F5F9",
-            paddingTop: "8px",
-            marginTop: "auto",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            fontSize: "11px",
-            color: "#94A3B8",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-            <Clock size={11} color="#94A3B8" />
-            <span>{creative.date ? (creative.date.includes("–") || creative.date.includes("- ") ? creative.date : `Updated ${creative.date}`) : "Updated"}</span>
-          </div>
-
-          <div
-            style={{
-              fontSize: "11px",
-              fontWeight: "600",
-              color: "#0A84FF",
-              display: "flex",
-              alignItems: "center",
-              gap: "2px",
-            }}
-          >
-            <span>View Details</span>
-            <ArrowRight size={11} />
-          </div>
+        <div className="vi-creative__foot">
+          <span className="vi-creative__foot-date">
+            {dateLabel && (
+              <>
+                <Clock size={12} /> {dateLabel}
+              </>
+            )}
+          </span>
+          <span className="vi-creative__more">
+            Details <ArrowRight size={12} />
+          </span>
         </div>
       </div>
     </div>

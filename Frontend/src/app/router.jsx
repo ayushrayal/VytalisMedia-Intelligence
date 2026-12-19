@@ -12,6 +12,7 @@ import { http } from "../lib/http.js";
 import { clearAnalyticsCache } from "../lib/query-client.js";
 import { useRateLimitState } from "../hooks/useRateLimitState.js";
 import AuthLayout from "../layouts/AuthLayout.jsx";
+import AppLogo from "../components/shared/AppLogo.jsx";
 import DashboardLayout from "../layouts/DashboardLayout.jsx";
 import Input from "../components/ui/Input.jsx";
 
@@ -95,45 +96,38 @@ const LoginPage = ({ setUser }) => {
 
   return (
     <AuthLayout>
-      <h2 style={{ margin: "0 0 8px 0", color: "var(--color-text-primary, #111827)", fontSize: "1.5rem", fontWeight: "700" }}>Welcome Back</h2>
-      <p style={{ margin: "0 0 24px 0", color: "var(--color-text-secondary, #475569)", fontSize: "0.875rem" }}>
-        Sign in to access your business analytics
-      </p>
+      <h1 className="vi-auth__title">Welcome back</h1>
+      <p className="vi-auth__subtitle">Sign in to your Vytalis workspace.</p>
 
       {error && (
-        <div style={{ padding: "10px 14px", backgroundColor: "var(--color-error-light, rgba(229, 72, 77, 0.10))", border: "1px solid rgba(229, 72, 77, 0.25)", borderRadius: "var(--radius-input, 8px)", color: "var(--color-error, #E5484D)", fontSize: "0.85rem", marginBottom: "16px" }}>
-          <div>{error}</div>
-          {isLocked && countdownStr && (
-            <div style={{ marginTop: "6px", fontWeight: "600", fontSize: "0.85rem" }}>
-              Try again in {countdownStr}
-            </div>
-          )}
+        <div className="vi-alert vi-alert--error" role="alert" style={{ marginBottom: 16 }}>
+          <div>
+            <div>{error}</div>
+            {isLocked && countdownStr && <div style={{ marginTop: 4, fontWeight: 600 }}>Try again in {countdownStr}</div>}
+          </div>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-        <Input label="Email Address" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={isLocked || loading} />
-        <Input label="Password" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required disabled={isLocked || loading} />
+      <form onSubmit={handleSubmit} className="vi-auth__form">
+        <Input label="Email" type="email" autoComplete="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={isLocked || loading} />
+        <Input label="Password" type="password" autoComplete="current-password" placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} required disabled={isLocked || loading} />
 
         {rateLimit && rateLimit.remaining !== null && !isLocked && (
-          <div style={{ fontSize: "0.8rem", color: "var(--color-text-secondary, #64748B)", textAlign: "center", marginTop: "-4px" }}>
+          <div className="vi-caption" style={{ textAlign: "center", marginTop: -4 }}>
             {rateLimit.remaining} {rateLimit.remaining === 1 ? "attempt" : "attempts"} remaining
           </div>
         )}
 
-        <Button type="submit" isLoading={loading} disabled={isLocked || loading} style={{ marginTop: "8px" }}>
-          {isLocked ? `Locked · ${countdownStr}` : "Sign In →"}
+        <Button type="submit" size="lg" block isLoading={loading} disabled={isLocked || loading} style={{ marginTop: 6 }}>
+          {loading ? "Signing in…" : isLocked ? `Locked · ${countdownStr}` : "Sign in"}
         </Button>
       </form>
 
-      <div style={{ marginTop: "24px", textAlign: "center", fontSize: "0.875rem", color: "var(--color-text-secondary, #475569)" }}>
-        Don't have an account?{" "}
-        <button
-          onClick={() => navigate("/signup")}
-          style={{ background: "none", border: "none", color: "var(--color-primary, #0A84FF)", cursor: "pointer", fontWeight: "600" }}
-        >
-          Sign Up
-        </button>
+      <div className="vi-auth__switch">
+        New to Vytalis?{" "}
+        <a href="/signup" onClick={(e) => { e.preventDefault(); navigate("/signup"); }}>
+          Create an account
+        </a>
       </div>
     </AuthLayout>
   );
@@ -181,47 +175,40 @@ const SignupPage = ({ setUser }) => {
 
   return (
     <AuthLayout>
-      <h2 style={{ margin: "0 0 8px 0", color: "var(--color-text-primary, #111827)", fontSize: "1.5rem", fontWeight: "700" }}>Create Vytalis Account</h2>
-      <p style={{ margin: "0 0 24px 0", color: "var(--color-text-secondary, #475569)", fontSize: "0.875rem" }}>
-        Register using your system access code
-      </p>
+      <h1 className="vi-auth__title">Create your account</h1>
+      <p className="vi-auth__subtitle">You'll need the access code provided by Vytalis.</p>
 
       {error && (
-        <div style={{ padding: "10px 14px", backgroundColor: "var(--color-error-light, rgba(229, 72, 77, 0.10))", border: "1px solid rgba(229, 72, 77, 0.25)", borderRadius: "var(--radius-input, 8px)", color: "var(--color-error, #E5484D)", fontSize: "0.85rem", marginBottom: "16px" }}>
-          <div>{error}</div>
-          {isLocked && countdownStr && (
-            <div style={{ marginTop: "6px", fontWeight: "600", fontSize: "0.85rem" }}>
-              Try again in {countdownStr}
-            </div>
-          )}
+        <div className="vi-alert vi-alert--error" role="alert" style={{ marginBottom: 16 }}>
+          <div>
+            <div>{error}</div>
+            {isLocked && countdownStr && <div style={{ marginTop: 4, fontWeight: 600 }}>Try again in {countdownStr}</div>}
+          </div>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-        <Input label="Full Name" placeholder="Jane Doe" value={name} onChange={(e) => setName(e.target.value)} required disabled={isLocked || loading} />
-        <Input label="Email Address" type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={isLocked || loading} />
-        <Input label="Password" type="password" placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} required disabled={isLocked || loading} />
-        <Input label="System Access Code" placeholder="System access verification code" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} required disabled={isLocked || loading} />
+      <form onSubmit={handleSubmit} className="vi-auth__form">
+        <Input label="Full name" autoComplete="name" placeholder="Jane Doe" value={name} onChange={(e) => setName(e.target.value)} required disabled={isLocked || loading} />
+        <Input label="Work email" type="email" autoComplete="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} required disabled={isLocked || loading} />
+        <Input label="Password" type="password" autoComplete="new-password" placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} required disabled={isLocked || loading} />
+        <Input label="Access code" autoComplete="off" placeholder="Code from Vytalis" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} required disabled={isLocked || loading} />
 
         {rateLimit && rateLimit.remaining !== null && !isLocked && (
-          <div style={{ fontSize: "0.8rem", color: "var(--color-text-secondary, #64748B)", textAlign: "center", marginTop: "-4px" }}>
+          <div className="vi-caption" style={{ textAlign: "center", marginTop: -4 }}>
             {rateLimit.remaining} {rateLimit.remaining === 1 ? "attempt" : "attempts"} remaining
           </div>
         )}
 
-        <Button type="submit" isLoading={loading} disabled={isLocked || loading} style={{ marginTop: "8px" }}>
-          {isLocked ? `Locked · ${countdownStr}` : "Create Account →"}
+        <Button type="submit" size="lg" block isLoading={loading} disabled={isLocked || loading} style={{ marginTop: 6 }}>
+          {loading ? "Creating account…" : isLocked ? `Locked · ${countdownStr}` : "Create account"}
         </Button>
       </form>
 
-      <div style={{ marginTop: "24px", textAlign: "center", fontSize: "0.875rem", color: "var(--color-text-secondary, #475569)" }}>
-        Already registered?{" "}
-        <button
-          onClick={() => navigate("/login")}
-          style={{ background: "none", border: "none", color: "var(--color-primary, #0A84FF)", cursor: "pointer", fontWeight: "600" }}
-        >
-          Sign In
-        </button>
+      <div className="vi-auth__switch">
+        Already have an account?{" "}
+        <a href="/login" onClick={(e) => { e.preventDefault(); navigate("/login"); }}>
+          Sign in
+        </a>
       </div>
     </AuthLayout>
   );
@@ -245,8 +232,11 @@ const shouldRedirectToOnboarding = (user) => {
 };
 
 const LoadingScreen = () => (
-  <div style={{ minHeight: "100vh", backgroundColor: "var(--color-background, #FFFFFF)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-primary, #0A84FF)", fontSize: "1.2rem", fontWeight: "600" }}>
-    Loading Vytalis Intelligence...
+  <div role="status" aria-label="Loading Vytalis Intelligence" style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, background: "var(--vi-canvas)" }}>
+    <AppLogo size="lg" markOnly />
+    <div className="vi-loader__track" style={{ width: 120 }}>
+      <div className="vi-loader__bar vi-loader__bar--indeterminate" />
+    </div>
   </div>
 );
 

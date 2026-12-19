@@ -22,11 +22,11 @@ export const getStatusLabel = (normalizedStatus) => {
     case "PAUSED":
       return "Paused";
     case "ADSET_PAUSED":
-      return "Ad Set Paused";
+      return "Ad set paused";
     case "CAMPAIGN_PAUSED":
-      return "Campaign Paused";
+      return "Campaign paused";
     case "ERROR":
-      return "Action Required";
+      return "Action required";
     default:
       return normalizedStatus;
   }
@@ -47,38 +47,39 @@ export const getStatusConfig = (normalizedStatus) => {
   }
 };
 
+export const getStatusTone = (normalizedStatus) => {
+  switch (normalizedStatus) {
+    case "ACTIVE":
+      return "positive";
+    case "PAUSED":
+    case "ADSET_PAUSED":
+      return "warning";
+    case "CAMPAIGN_PAUSED":
+    case "ERROR":
+      return "negative";
+    default:
+      return "neutral";
+  }
+};
+
 /**
- * Reusable StatusBadge component for Meta entities.
- * Displays a subtle tinted background badge with a 6px status dot indicator.
+ * Status pill for Meta entities (dot + label). `glass` renders the frosted variant used on top of media.
  */
-export const StatusBadge = ({ status }) => {
+export const StatusBadge = ({ status, glass = false }) => {
   const normalized = getNormalizedStatus(status);
   const label = getStatusLabel(normalized);
-  const config = getStatusConfig(normalized);
-
+  const tone = getStatusTone(normalized);
+  if (glass) {
+    return (
+      <span className="vi-glass" title={label}>
+        <span className="vi-badge__dot" style={{ color: getStatusConfig(normalized).dot }} />
+        {label}
+      </span>
+    );
+  }
   return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "6px",
-        padding: "3px 9px",
-        borderRadius: "999px",
-        fontSize: "0.75rem",
-        fontWeight: "600",
-        whiteSpace: "nowrap",
-        backgroundColor: config.bg,
-        color: config.text,
-      }}
-    >
-      <span
-        style={{
-          width: "6px",
-          height: "6px",
-          borderRadius: "50%",
-          backgroundColor: config.dot,
-        }}
-      />
+    <span className={`vi-badge${tone === "neutral" ? "" : ` vi-badge--${tone}`}`}>
+      <span className="vi-badge__dot" />
       {label}
     </span>
   );

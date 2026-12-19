@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { ChevronDown } from "lucide-react";
+
 import { getPlaces } from "../services/meta.api.js";
 import PageHeader from "../../../components/shared/PageHeader.jsx";
 import AccountSwitcher from "../components/AccountSwitcher.jsx";
@@ -15,7 +15,8 @@ import ContextualLoader, { usePageLoading } from "../../../components/ui/Context
 import EmptyState from "../../../components/ui/EmptyState.jsx";
 import ErrorState from "../../../components/ui/ErrorState.jsx";
 import Button from "../../../components/ui/Button.jsx";
-import Select from "../../../components/ui/Select.jsx";
+import ViSelect from "../../../components/ui/vi-select.jsx";
+import { Globe2 } from "lucide-react";
 import { formatCurrency } from "../../../utils/formatCurrency.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { formatPercentage } from "../../../utils/formatPercentage.js";
@@ -280,61 +281,30 @@ export const Places = () => {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-      {/* PAGE HEADER */}
       <PageHeader
-        title="Meta Places / Geographic Metrics"
-        subtitle="Geographic delivery, reach, and regional performance breakdown"
-        actions={
-          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
-            <AccountSwitcher onAccountSwitched={fetchData} />
+        title="Places"
+        subtitle="Where your ads were delivered and how each region performed in the selected period."
+        filters={
+          <>
             <DateFilter onChange={(params) => setDateParams(params)} />
+            <AccountSwitcher onAccountSwitched={fetchData} />
             <SpendFilter value={spendFilter} onChange={setSpendFilter} />
-
-            {/* Optional Country Selector if multiple countries exist */}
             {distinctCountries.length > 1 && (
-              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <span style={{ fontSize: "12px", color: "#64748B", fontWeight: "600" }}>
-                  Country:
-                </span>
-                <div style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
-                  <select
-                    value={countryFilter}
-                    onChange={(e) => setCountryFilter(e.target.value)}
-                    style={{
-                      height: "36px",
-                      padding: "0 28px 0 10px",
-                      borderRadius: "8px",
-                      backgroundColor: "#FFFFFF",
-                      border: countryFilter !== "all" ? "1px solid #0A84FF" : "1px solid #E5E7EB",
-                      color: countryFilter !== "all" ? "#0A84FF" : "#0F172A",
-                      fontSize: "13px",
-                      fontWeight: countryFilter !== "all" ? "600" : "500",
-                      outline: "none",
-                      cursor: "pointer",
-                      boxShadow: countryFilter !== "all" ? "0 0 0 2px rgba(10, 132, 255, 0.12)" : "0 1px 2px rgba(15, 23, 42, 0.03)",
-                      transition: "all 0.15s ease",
-                      appearance: "none",
-                      WebkitAppearance: "none",
-                      MozAppearance: "none",
-                    }}
-                  >
-                    <option value="all">All Countries</option>
-                    {distinctCountries.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown size={14} style={{ position: "absolute", right: "8px", color: countryFilter !== "all" ? "#0A84FF" : "#64748B", pointerEvents: "none" }} />
-                </div>
-              </div>
+              <ViSelect
+                value={countryFilter}
+                onChange={setCountryFilter}
+                options={[{ value: "all", label: "All countries" }, ...distinctCountries.map((c) => ({ value: c, label: c }))]}
+                lead={<Globe2 size={15} />}
+                active={countryFilter !== "all"}
+                ariaLabel="Country"
+              />
             )}
-          </div>
+          </>
         }
       />
 
       {isDisplayLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className="vi-stack vi-stack--lg">
           <ContextualLoader isLoading={loading} onComplete={handleComplete} section="meta-places" minHeight="auto" />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px" }}>
             <Skeleton height="110px" />

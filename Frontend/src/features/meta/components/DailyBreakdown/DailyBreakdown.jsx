@@ -137,11 +137,11 @@ export const DailyBreakdown = ({
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "12px",
-        border: "1px solid #E5E7EB",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px solid var(--vi-border)",
         overflow: "hidden",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.03)",
+        boxShadow: "var(--vi-shadow-card)",
         display: "flex",
         flexDirection: "column",
       }}
@@ -157,8 +157,8 @@ export const DailyBreakdown = ({
 
       {/* 2. Dynamic Table View or Empty State */}
       {data.length === 0 ? (
-        <div style={{ padding: "40px 20px", textAlign: "center", color: "#64748B" }}>
-          <p style={{ margin: "0 0 12px 0", fontSize: "14px", fontWeight: "600", color: "#0F172A" }}>
+        <div style={{ padding: "40px 20px", textAlign: "center", color: "var(--vi-text-2)" }}>
+          <p style={{ margin: "0 0 12px 0", fontSize: "14px", fontWeight: "600", color: "var(--vi-text)" }}>
             No matching records
           </p>
           <p style={{ margin: 0, fontSize: "13px" }}>

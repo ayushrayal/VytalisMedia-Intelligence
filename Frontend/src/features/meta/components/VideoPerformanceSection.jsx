@@ -1,6 +1,8 @@
 import React from "react";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { getActionValue } from "../utils/actionParser.js";
+import { Film } from "lucide-react";
+import StatGroup from "../../../components/ui/stat-group.jsx";
 
 /**
  * Calculates Hook Rate: (3-Second Video Plays / Impressions) * 100
@@ -69,25 +71,15 @@ export const VideoPerformanceSection = ({ creative }) => {
 
   if (!hasVideoFields) {
     return (
-      <div
-        style={{
-          backgroundColor: "var(--color-surface, #F7F9FC)",
-          borderRadius: "12px",
-          border: "1px dashed var(--color-border, #E8EAED)",
-          padding: "36px 20px",
-          textAlign: "center",
-          color: "var(--color-text-secondary, #64748B)",
-        }}
-      >
-        <div style={{ fontSize: "2rem", marginBottom: "8px" }}>🎬</div>
-        <h4 style={{ margin: "0 0 4px 0", color: "#111827", fontWeight: "600" }}>No Video Performance Data</h4>
-        <p style={{ margin: 0, fontSize: "0.875rem" }}>
-          No video performance data is available for this creative asset.
-        </p>
+      <div className="vi-state">
+        <span className="vi-state__icon">
+          <Film size={20} />
+        </span>
+        <p className="vi-state__title">No video data</p>
+        <p className="vi-state__text">Meta did not return video metrics for this creative.</p>
       </div>
     );
   }
-
   const videoPlays = getActionValue(
     creative.video_play_actions_video_view ?? creative.video_play_actions ?? creative.video_views
   );
@@ -112,7 +104,7 @@ export const VideoPerformanceSection = ({ creative }) => {
 
   const formatRatePct = (val) => {
     if (val === null || val === undefined || isNaN(Number(val))) {
-      return "--";
+      return "—";
     }
     const num = Number(val);
     return `${num.toFixed(2).replace(/\.00$/, "")}%`;
@@ -121,7 +113,7 @@ export const VideoPerformanceSection = ({ creative }) => {
   const formattedAvgTime =
     avgTime !== null && avgTime !== undefined && !isNaN(Number(avgTime)) && Number(avgTime) > 0
       ? `${Number(avgTime).toFixed(2).replace(/\.00$/, "")} sec`
-      : "--";
+      : "—";
 
   const calcPct = (val) => {
     if (!videoPlays || videoPlays <= 0 || !val || val < 0) return 0;
@@ -129,99 +121,53 @@ export const VideoPerformanceSection = ({ creative }) => {
     return Math.min(100, Math.round(pct * 100) / 100);
   };
 
+  const steps = [
+    { label: "Video plays", count: videoPlays, percent: videoPlays > 0 ? 100 : 0 },
+    { label: "Watched 25%", count: p25, percent: calcPct(p25) },
+    { label: "Watched 50%", count: p50, percent: calcPct(p50) },
+    { label: "Watched 75%", count: p75, percent: calcPct(p75) },
+    { label: "Watched 95%", count: p95, percent: calcPct(p95) },
+    { label: "Watched 100%", count: p100, percent: calcPct(p100) },
+  ];
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-      <h4 style={{ margin: 0, fontSize: "0.95rem", fontWeight: "700", color: "var(--color-text-primary, #111827)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-        Video Performance & Retention Funnel
-      </h4>
-
-      <div
-        style={{
-          backgroundColor: "#FFFFFF",
-          borderRadius: "12px",
-          border: "1px solid var(--color-border, #E8EAED)",
-          padding: "20px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "16px",
-        }}
-      >
-        {/* Top Summary Metrics Row (6 Cards in 1 Single Line) */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: "6px", textAlign: "center" }}>
-          <div style={{ backgroundColor: "var(--color-surface, #F7F9FC)", padding: "10px 4px", borderRadius: "8px" }}>
-            <span style={{ fontSize: "0.68rem", color: "#64748B", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title="Video Plays">Video Plays</span>
-            <strong style={{ fontSize: "1rem", color: "#111827", display: "block", whiteSpace: "nowrap" }}>{formatNumber(videoPlays)}</strong>
-          </div>
-
-          <div style={{ backgroundColor: "var(--color-surface, #F7F9FC)", padding: "10px 4px", borderRadius: "8px" }}>
-            <span style={{ fontSize: "0.68rem", color: "#64748B", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title="3-Sec Plays">3-Sec Plays</span>
-            <strong style={{ fontSize: "1rem", color: "#0A84FF", display: "block", whiteSpace: "nowrap" }}>{formatNumber(v3secPlays)}</strong>
-          </div>
-
-          <div style={{ backgroundColor: "var(--color-surface, #F7F9FC)", padding: "10px 4px", borderRadius: "8px" }}>
-            <span style={{ fontSize: "0.68rem", color: "#64748B", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title="Hook Rate">Hook Rate</span>
-            <strong style={{ fontSize: "1rem", color: "#8B5CF6", display: "block", whiteSpace: "nowrap" }}>{formatRatePct(hookRate)}</strong>
-          </div>
-
-          <div style={{ backgroundColor: "var(--color-surface, #F7F9FC)", padding: "10px 4px", borderRadius: "8px" }}>
-            <span style={{ fontSize: "0.68rem", color: "#64748B", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title="ThruPlay">ThruPlay</span>
-            <strong style={{ fontSize: "1rem", color: "#D97706", display: "block", whiteSpace: "nowrap" }}>{formatNumber(thruplays)}</strong>
-          </div>
-
-          <div style={{ backgroundColor: "var(--color-surface, #F7F9FC)", padding: "10px 4px", borderRadius: "8px" }}>
-            <span style={{ fontSize: "0.68rem", color: "#64748B", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title="Hold Rate">Hold Rate</span>
-            <strong style={{ fontSize: "1rem", color: "#EC4899", display: "block", whiteSpace: "nowrap" }}>{formatRatePct(holdRate)}</strong>
-          </div>
-
-          <div style={{ backgroundColor: "var(--color-surface, #F7F9FC)", padding: "10px 4px", borderRadius: "8px" }}>
-            <span style={{ fontSize: "0.68rem", color: "#64748B", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title="Avg Watch Time">Avg Watch Time</span>
-            <strong style={{ fontSize: "1rem", color: "#16A34A", display: "block", whiteSpace: "nowrap" }}>{formattedAvgTime}</strong>
-          </div>
+    <>
+      <StatGroup
+        title="Attention"
+        cols={3}
+        items={[
+          { label: "Video plays", value: formatNumber(videoPlays) },
+          { label: "3-second plays", value: formatNumber(v3secPlays) },
+          { label: "ThruPlays", value: formatNumber(thruplays) },
+          { label: "Hook rate", value: formatRatePct(hookRate), tone: "accent", sub: "3-sec plays ÷ impressions" },
+          { label: "Hold rate", value: formatRatePct(holdRate), tone: "accent", sub: "ThruPlays ÷ 3-sec plays" },
+          { label: "Avg. watch time", value: formattedAvgTime },
+        ]}
+      />
+      <section className="vi-group">
+        <h3 className="vi-group__title">
+          Retention
+          <span className="vi-group__title-note">Share of video plays</span>
+        </h3>
+        <div className="vi-bars">
+          {steps.map((st) => (
+            <div key={st.label} className="vi-bar">
+              <div className="vi-bar__head">
+                <span className="vi-bar__label">{st.label}</span>
+                <span className="vi-bar__value">
+                  {formatNumber(st.count)}
+                  <small>{st.percent}%</small>
+                </span>
+              </div>
+              <div className="vi-bar__track">
+                <div className="vi-bar__fill" style={{ width: `${st.percent}%` }} />
+              </div>
+            </div>
+          ))}
         </div>
-
-        {/* Funnel Progress Bars */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginTop: "4px" }}>
-          <FunnelBar label="Video Plays" count={videoPlays} percent={100} />
-          <FunnelBar label="25% Watched" count={p25} percent={calcPct(p25)} />
-          <FunnelBar label="50% Watched" count={p50} percent={calcPct(p50)} />
-          <FunnelBar label="75% Watched" count={p75} percent={calcPct(p75)} />
-          <FunnelBar label="95% Watched" count={p95} percent={calcPct(p95)} />
-          <FunnelBar label="100% Watched" count={p100} percent={calcPct(p100)} />
-        </div>
-      </div>
-    </div>
+      </section>
+    </>
   );
 };
-
-const FunnelBar = ({ label, count, percent }) => (
-  <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.825rem" }}>
-      <span style={{ color: "#475569", fontWeight: "600" }}>{label}</span>
-      <span style={{ color: "#111827", fontWeight: "700" }}>
-        {formatNumber(count)} <span style={{ color: "#94A3B8", fontWeight: "normal" }}>({percent}%)</span>
-      </span>
-    </div>
-    <div
-      style={{
-        width: "100%",
-        height: "8px",
-        borderRadius: "999px",
-        backgroundColor: "var(--color-surface, #F7F9FC)",
-        border: "1px solid #E8EAED",
-        overflow: "hidden",
-      }}
-    >
-      <div
-        style={{
-          width: `${percent}%`,
-          height: "100%",
-          backgroundColor: "var(--color-primary, #0A84FF)",
-          borderRadius: "999px",
-          transition: "width 0.3s ease",
-        }}
-      />
-    </div>
-  </div>
-);
 
 export default VideoPerformanceSection;

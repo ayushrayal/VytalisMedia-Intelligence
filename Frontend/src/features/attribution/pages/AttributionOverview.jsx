@@ -19,6 +19,8 @@ import EmptyState from "../../../components/ui/EmptyState.jsx";
 import { useDebounce } from "../../../hooks/useDebounce.js";
 import { getErrorMessage } from "../../../utils/error.js";
 import { RotateCcw } from "lucide-react";
+import PageHeader from "../../../components/shared/PageHeader.jsx";
+import Button from "../../../components/ui/Button.jsx";
 import { useLatestRequest } from "../../../hooks/useLatestRequest.js";
 import { isAbortError } from "../../../lib/query-client.js";
 
@@ -173,61 +175,22 @@ export const AttributionOverview = () => {
   const daily = overviewData?.daily || [];
 
   return (
-    <div style={{ padding: "24px 32px", maxWidth: "1400px", margin: "0 auto" }}>
-      {/* Header Row */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          marginBottom: "28px",
-          flexWrap: "wrap",
-          gap: "16px",
-        }}
-      >
-        <div>
-          <h1 style={{ margin: 0, fontSize: "24px", fontWeight: "800", color: "#0F172A", letterSpacing: "-0.5px" }}>
-            Attribution
-          </h1>
-          <p style={{ margin: "4px 0 0 0", fontSize: "14px", color: "#64748B" }}>
-            Understand where your Shopify revenue is coming from.
-          </p>
-        </div>
-
-        {/* Header Controls */}
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-          <ShopifyAccountSwitcher
-            onAccountChanged={handleAccountChanged}
-            onAccountsLoaded={handleAccountsLoaded}
-          />
-          <DateFilter onChange={(params) => setDateParams(params)} initialPreset="last_7d" />
-
-          <button
-            type="button"
-            onClick={handleRefresh}
-            title="Refresh attribution data"
-            style={{
-              height: "36px",
-              padding: "0 12px",
-              borderRadius: "8px",
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #E5E7EB",
-              color: "#0F172A",
-              fontSize: "13px",
-              fontWeight: "600",
-              cursor: "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              boxShadow: "0 1px 2px rgba(15, 23, 42, 0.03)",
-              transition: "all 0.15s ease",
-            }}
-          >
-            <RotateCcw size={14} />
-            <span>Refresh</span>
-          </button>
-        </div>
-      </div>
+    <div className="vi-page">
+      <PageHeader
+        title="Attribution"
+        subtitle="Where your Shopify revenue comes from, by channel and campaign."
+        actions={
+          <Button variant="secondary" onClick={handleRefresh} title="Refresh attribution data">
+            <RotateCcw size={15} /> Refresh
+          </Button>
+        }
+        filters={
+          <>
+            <DateFilter onChange={(params) => setDateParams(params)} initialPreset="last_7d" />
+            <ShopifyAccountSwitcher onAccountChanged={handleAccountChanged} onAccountsLoaded={handleAccountsLoaded} />
+          </>
+        }
+      />
 
       {/* OVERVIEW SECTION */}
       {overviewError ? (

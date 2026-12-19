@@ -26,12 +26,12 @@ export const MetricFilterBar = ({
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "12px",
-        border: "1px solid var(--color-border, #E8ECF2)",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px solid var(--color-border, var(--vi-border))",
         padding: "16px 20px",
         marginBottom: "24px",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
+        boxShadow: "var(--vi-shadow-card)",
       }}
     >
       {/* Top row: Movement Filter Chips & Search Input */}
@@ -52,9 +52,9 @@ export const MetricFilterBar = ({
                 style={{
                   padding: "5px 14px",
                   borderRadius: "6px",
-                  border: isSelected ? `1px solid ${chipColor}` : "1px solid var(--color-border, #E8ECF2)",
+                  border: isSelected ? `1px solid ${chipColor}` : "1px solid var(--vi-border)",
                   backgroundColor: isSelected ? chipBg : "transparent",
-                  color: isSelected ? chipColor : "var(--color-text-secondary, #64748B)",
+                  color: isSelected ? chipColor : "var(--vi-text-2)",
                   fontSize: "12.5px",
                   fontWeight: isSelected ? "700" : "500",
                   cursor: "pointer",
@@ -72,21 +72,11 @@ export const MetricFilterBar = ({
         <div style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
           <div style={{ position: "relative", width: "200px" }}>
             <Search size={14} color="#94A3B8" style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)" }} />
-            <input
+            <input className="vi-input vi-input--search"
               type="text"
               placeholder="Search metrics..."
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "6px 28px 6px 30px",
-                fontSize: "12.5px",
-                borderRadius: "6px",
-                border: "1px solid var(--color-border, #CBD5E1)",
-                backgroundColor: "#FFFFFF",
-                color: "#0F172A",
-                outline: "none",
-              }}
             />
             {searchQuery && (
               <button
@@ -101,7 +91,7 @@ export const MetricFilterBar = ({
                   border: "none",
                   padding: 0,
                   cursor: "pointer",
-                  color: "#94A3B8",
+                  color: "var(--vi-text-3)",
                   display: "flex",
                 }}
               >
@@ -117,9 +107,9 @@ export const MetricFilterBar = ({
               style={{
                 padding: "6px 10px",
                 borderRadius: "6px",
-                border: "1px solid var(--color-border, #CBD5E1)",
-                backgroundColor: "#F8FAFC",
-                color: "#64748B",
+                border: "1px solid var(--color-border, var(--vi-border-strong))",
+                backgroundColor: "var(--vi-surface-hover)",
+                color: "var(--vi-text-2)",
                 fontSize: "12px",
                 fontWeight: "600",
                 cursor: "pointer",
@@ -133,12 +123,12 @@ export const MetricFilterBar = ({
       </div>
 
       {/* Bottom row: Filter Result Count */}
-      <div style={{ marginTop: "12px", display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "12px", color: "#64748B" }}>
+      <div style={{ marginTop: "12px", display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "12px", color: "var(--vi-text-2)" }}>
         <span>
-          Showing <strong style={{ color: "#0F172A" }}>{filteredMetricsCount}</strong> of <strong style={{ color: "#0F172A" }}>{totalMetricsCount}</strong> metrics
+          Showing <strong style={{ color: "var(--vi-text)" }}>{filteredMetricsCount}</strong> of <strong style={{ color: "var(--vi-text)" }}>{totalMetricsCount}</strong> metrics
         </span>
         {hasActiveFilters && (
-          <span style={{ fontSize: "11.5px", color: "#0A84FF", fontWeight: "600" }}>
+          <span style={{ fontSize: "11.5px", color: "var(--vi-blue)", fontWeight: "600" }}>
             Filter active: {selectedStatus !== "All" ? selectedStatus : ""} {searchQuery ? `"${searchQuery}"` : ""}
           </span>
         )}

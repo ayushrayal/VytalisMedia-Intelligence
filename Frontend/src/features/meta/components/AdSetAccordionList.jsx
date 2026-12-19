@@ -22,25 +22,11 @@ export const AdSetAccordionList = ({ adSets = [], currency = "INR", dateParams =
   };
 
   if (!adSets || adSets.length === 0) {
-    return (
-      <div
-        style={{
-          padding: "40px 20px",
-          textAlign: "center",
-          backgroundColor: "#FFFFFF",
-          borderRadius: "12px",
-          border: "1px dashed #E5EAF0",
-          color: "#64748B",
-          fontSize: "13px",
-        }}
-      >
-        No ad sets found for this campaign.
-      </div>
-    );
+    return <div className="vi-card vi-empty-inline">No ad sets in this campaign for the selected period.</div>;
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+    <div className="vi-stack vi-stack--sm">
       {adSets.map((adset, idx) => {
         // Use canonical adset ID as stable unique identity
         const adSetId = String(adset.id || adset.adset_id || adset.name || adset.adset_name || idx);

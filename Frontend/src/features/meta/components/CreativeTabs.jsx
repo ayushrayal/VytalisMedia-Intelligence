@@ -1,4 +1,5 @@
 import React from "react";
+import Tabs from "../../../components/ui/tabs.jsx";
 
 /**
  * Tab Navigation Bar for Creative Details Drawer.
@@ -10,12 +11,12 @@ export const CreativeTabs = ({ activeTab, setActiveTab, isVideo, hasLinks }) => 
   ];
 
   if (isVideo) {
-    tabs.push({ id: "video", label: "Video Performance" });
+    tabs.push({ id: "video", label: "Video" });
   }
 
   tabs.push(
-    { id: "creative", label: "Creative Preview" },
-    { id: "campaign", label: "Campaign & Ad Set" },
+    { id: "creative", label: "Preview" },
+    { id: "campaign", label: "Structure" },
     { id: "breakdowns", label: "Breakdowns" }
   );
 
@@ -23,47 +24,7 @@ export const CreativeTabs = ({ activeTab, setActiveTab, isVideo, hasLinks }) => 
     tabs.push({ id: "links", label: "Links" });
   }
 
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "24px",
-        padding: "0 24px",
-        borderBottom: "1px solid var(--color-border, #E8EAED)",
-        backgroundColor: "#FFFFFF",
-        overflowX: "auto",
-        whiteSpace: "nowrap",
-        scrollbarWidth: "none", // Firefox
-        msOverflowStyle: "none", // IE/Edge
-      }}
-    >
-      {tabs.map((tab) => {
-        const isActive = activeTab === tab.id;
-        return (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            style={{
-              background: "none",
-              border: "none",
-              borderBottom: isActive ? "2px solid var(--color-primary, #0A84FF)" : "2px solid transparent",
-              color: isActive ? "var(--color-primary, #0A84FF)" : "var(--color-text-secondary, #64748B)",
-              fontWeight: isActive ? "600" : "500",
-              fontSize: "0.875rem",
-              padding: "12px 0",
-              cursor: "pointer",
-              transition: "all 0.15s ease",
-              outline: "none",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {tab.label}
-          </button>
-        );
-      })}
-    </div>
-  );
+  return <Tabs tabs={tabs} value={activeTab} onChange={setActiveTab} ariaLabel="Creative details" />;
 };
 
 export default CreativeTabs;

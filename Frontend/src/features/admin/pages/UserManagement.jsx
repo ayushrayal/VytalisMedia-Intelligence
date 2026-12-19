@@ -1,4 +1,8 @@
 import React, { useState, useEffect, useCallback } from "react";
+import PageHeader from "../../../components/shared/PageHeader.jsx";
+import Tabs from "../../../components/ui/tabs.jsx";
+import Button from "../../../components/ui/Button.jsx";
+import { ConfirmDialog } from "../../../components/ui/dialog.jsx";
 import { useOutletContext, Navigate } from "react-router-dom";
 import { http } from "../../../lib/http.js";
 import { getErrorMessage } from "../../../utils/error.js";
@@ -221,276 +225,71 @@ export const UserManagement = ({ currentUser }) => {
 
 
   return (
-    <div style={{ maxWidth: "1160px", margin: "0 auto", paddingBottom: "48px" }}>
-      {/* Page Header */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "20px",
-          flexWrap: "wrap",
-          gap: "16px",
-        }}
-      >
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px" }}>
-            <div
-              style={{
-                width: "36px",
-                height: "36px",
-                borderRadius: "10px",
-                backgroundColor: "rgba(10, 132, 255, 0.1)",
-                color: "#0A84FF",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Users size={20} />
-            </div>
-            <h1 style={{ fontSize: "24px", fontWeight: "800", color: "#0F2742", letterSpacing: "-0.5px", margin: 0 }}>
-              {effectiveUser?.role === "client" ? "Team Management" : "User & Permissions Management"}
-            </h1>
-          </div>
-          <p style={{ margin: 0, fontSize: "14px", color: "#60758F" }}>
-            {effectiveUser?.role === "client"
-              ? "Manage the members of your organization."
-              : "Admin-controlled hierarchical user roles, member quotas, and granular feature access control."}
-          </p>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          {activeTab === "clients" && (
-            <button
-              type="button"
-              onClick={() => setIsAddClientModalOpen(true)}
-              style={{
-                height: "38px",
-                padding: "0 18px",
-                borderRadius: "8px",
-                backgroundColor: "#0A84FF",
-                border: "none",
-                color: "#FFFFFF",
-                fontSize: "13px",
-                fontWeight: "600",
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                boxShadow: "0 1px 2px rgba(10, 132, 255, 0.2)",
-              }}
-            >
-              <Plus size={16} />
-              <span>Add Client</span>
-            </button>
-          )}
-
-          {activeTab === "members" && (
-            <button
-              type="button"
-              onClick={() => setIsAddMemberModalOpen(true)}
-              style={{
-                height: "38px",
-                padding: "0 18px",
-                borderRadius: "8px",
-                backgroundColor: "#0A84FF",
-                border: "none",
-                color: "#FFFFFF",
-                fontSize: "13px",
-                fontWeight: "600",
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                boxShadow: "0 1px 2px rgba(10, 132, 255, 0.2)",
-              }}
-            >
-              <UserPlus size={16} />
-              <span>Add Member</span>
-            </button>
-          )}
-
-          {activeTab === "admins" && isRootAdmin && (
-            <button
-              type="button"
-              onClick={() => setIsAddAdminModalOpen(true)}
-              style={{
-                height: "38px",
-                padding: "0 18px",
-                borderRadius: "8px",
-                backgroundColor: "#7C3AED",
-                border: "none",
-                color: "#FFFFFF",
-                fontSize: "13px",
-                fontWeight: "600",
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                boxShadow: "0 1px 2px rgba(124, 58, 237, 0.2)",
-              }}
-            >
-              <Shield size={16} />
-              <span>Create Admin</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={refreshAll}
-            disabled={loading}
-            style={{
-              height: "38px",
-              padding: "0 14px",
-              borderRadius: "8px",
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #E2E8F0",
-              color: "#0F172A",
-              fontSize: "13px",
-              fontWeight: "600",
-              cursor: loading ? "wait" : "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-            }}
-          >
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-            <span>Refresh</span>
-          </button>
-        </div>
-      </div>
+    <div className="vi-page">
+      <PageHeader
+        title={effectiveUser?.role === "client" ? "Team" : "Users and permissions"}
+        subtitle={
+          effectiveUser?.role === "client"
+            ? "Manage the members of your organization."
+            : "Manage clients, team members and admins, their member limits and what each of them can see."
+        }
+        actions={
+          <>
+            <Button variant="secondary" onClick={refreshAll} disabled={loading} aria-label="Refresh">
+              <RefreshCw size={15} className={loading ? "vi-spin" : ""} /> Refresh
+            </Button>
+            {activeTab === "clients" && (
+              <Button onClick={() => setIsAddClientModalOpen(true)}>
+                <Plus size={16} /> Add client
+              </Button>
+            )}
+            {activeTab === "members" && (
+              <Button onClick={() => setIsAddMemberModalOpen(true)}>
+                <UserPlus size={16} /> Add member
+              </Button>
+            )}
+            {activeTab === "admins" && isRootAdmin && (
+              <Button onClick={() => setIsAddAdminModalOpen(true)}>
+                <Shield size={16} /> Create admin
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {/* Toast Feedback Banner */}
       {feedbackMessage && (
-        <div
-          style={{
-            padding: "12px 18px",
-            backgroundColor: "rgba(16, 185, 129, 0.08)",
-            border: "1px solid rgba(16, 185, 129, 0.25)",
-            borderRadius: "12px",
-            color: "#059669",
-            fontSize: "14px",
-            fontWeight: "600",
-            marginBottom: "20px",
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-          }}
-        >
-          <CheckCircle2 size={18} />
+        <div className="vi-alert vi-alert--info" role="status">
+          <CheckCircle2 size={16} />
           <span>{feedbackMessage}</span>
         </div>
       )}
 
-      {/* Tabs Navigation */}
-      <div
-        style={{
-          display: "flex",
-          borderBottom: "2px solid #E2E8F0",
-          marginBottom: "20px",
-          gap: "8px",
+      <Tabs
+        variant="line"
+        ariaLabel="User groups"
+        value={activeTab}
+        onChange={(id) => {
+          setActiveTab(id);
+          setPage(1);
         }}
-      >
-        {(isRootAdmin || effectiveUser?.role === "admin") && (
-          <button
-            type="button"
-            onClick={() => { setActiveTab("clients"); setPage(1); }}
-            style={{
-              padding: "10px 18px",
-              border: "none",
-              borderBottom: activeTab === "clients" ? "3px solid #0A84FF" : "3px solid transparent",
-              backgroundColor: "transparent",
-              color: activeTab === "clients" ? "#0A84FF" : "#64748B",
-              fontSize: "14px",
-              fontWeight: "700",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              marginBottom: "-2px",
-            }}
-          >
-            <Building size={16} />
-            <span>Clients & Organizations ({userCounts.clients || clients.length})</span>
-          </button>
-        )}
+        tabs={[
+          ...(isRootAdmin || effectiveUser?.role === "admin"
+            ? [{ id: "clients", label: "Clients", icon: <Building size={15} />, count: userCounts.clients || clients.length }]
+            : []),
+          { id: "members", label: "Team members", icon: <Users size={15} />, count: userCounts.members || members.length },
+          ...(isRootAdmin ? [{ id: "admins", label: "Admins", icon: <Shield size={15} />, count: userCounts.admins || admins.length }] : []),
+        ]}
+      />
 
-        <button
-          type="button"
-          onClick={() => { setActiveTab("members"); setPage(1); }}
-          style={{
-            padding: "10px 18px",
-            border: "none",
-            borderBottom: activeTab === "members" ? "3px solid #0A84FF" : "3px solid transparent",
-            backgroundColor: "transparent",
-            color: activeTab === "members" ? "#0A84FF" : "#64748B",
-            fontSize: "14px",
-            fontWeight: "700",
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            marginBottom: "-2px",
-          }}
-        >
-          <Users size={16} />
-          <span>Team Members ({userCounts.members || members.length})</span>
-        </button>
-
-        {isRootAdmin && (
-          <button
-            type="button"
-            onClick={() => { setActiveTab("admins"); setPage(1); }}
-            style={{
-              padding: "10px 18px",
-              border: "none",
-              borderBottom: activeTab === "admins" ? "3px solid #7C3AED" : "3px solid transparent",
-              backgroundColor: "transparent",
-              color: activeTab === "admins" ? "#7C3AED" : "#64748B",
-              fontSize: "14px",
-              fontWeight: "700",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              marginBottom: "-2px",
-            }}
-          >
-            <Shield size={16} />
-            <span>Admins & Founders ({userCounts.admins || admins.length})</span>
-          </button>
-        )}
-      </div>
-
-      {/* Toolbar (Search) */}
-      <div style={{ marginBottom: "20px" }}>
-        <div style={{ position: "relative", maxWidth: "400px" }}>
-          <Search size={16} color="#94A3B8" style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)" }} />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Search ${activeTab}...`}
-            style={{
-              width: "100%",
-              height: "40px",
-              paddingLeft: "40px",
-              paddingRight: "14px",
-              borderRadius: "10px",
-              border: "1px solid #E2E8F0",
-              backgroundColor: "#FFFFFF",
-              fontSize: "13.5px",
-              color: "#0F172A",
-              outline: "none",
-            }}
-          />
-        </div>
+      <div className="vi-search" style={{ maxWidth: 360 }}>
+        <Search size={16} />
+        <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={`Search ${activeTab}…`} aria-label={`Search ${activeTab}`} />
       </div>
 
       {/* Table Content */}
       {isDisplayLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+        <div className="vi-stack vi-stack--sm">
           <ContextualLoader isLoading={loading} onComplete={handleComplete} section="user-management" minHeight="auto" />
           <Skeleton height="60px" />
           <Skeleton height="60px" />
@@ -499,24 +298,17 @@ export const UserManagement = ({ currentUser }) => {
         <ErrorState message={error} onRetry={refreshAll} />
 
       ) : (
-        <div
-          style={{
-            backgroundColor: "#FFFFFF",
-            border: "1px solid #E2E8F0",
-            borderRadius: "16px",
-            overflow: "hidden",
-            boxShadow: "0 2px 4px rgba(15, 23, 42, 0.03)",
-          }}
-        >
-          <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
+        <div className="vi-card vi-card--flush">
+          <div className="vi-table-wrap vi-table-wrap--flat">
+          <table className="vi-table" style={{ minWidth: 760 }}>
             <thead>
-              <tr style={{ backgroundColor: "#F8FAFC", borderBottom: "1px solid #E2E8F0", color: "#475569", fontWeight: "700", textTransform: "uppercase", fontSize: "11px", letterSpacing: "0.5px" }}>
-                <th style={{ padding: "14px 20px" }}>User / Name</th>
+              <tr>
+                <th>User / Name</th>
                 <th style={{ padding: "14px 16px" }}>Role & Status</th>
                 {activeTab === "clients" && <th style={{ padding: "14px 16px" }}>Active Member Quota</th>}
                 {activeTab === "members" && <th style={{ padding: "14px 16px" }}>Organization</th>}
                 <th style={{ padding: "14px 16px" }}>Last Active</th>
-                <th style={{ padding: "14px 20px", textAlign: "right" }}>Actions</th>
+                <th className="is-num">Actions</th>
               </tr>
             </thead>
 
@@ -527,18 +319,23 @@ export const UserManagement = ({ currentUser }) => {
                   const isSelf = client._id === effectiveUser?._id;
 
                   return (
-                    <tr key={client._id} style={{ borderBottom: "1px solid #F1F5F9" }}>
-                      <td style={{ padding: "14px 20px" }}>
-                        <div style={{ fontWeight: "700", color: "#0F2742" }}>{client.name}</div>
-                        <div style={{ fontSize: "12px", color: "#64748B" }}>{client.email}</div>
+                    <tr key={client._id}>
+                      <td>
+                        <div className="vi-person">
+                          <span className="vi-avatar">{(client.name || "?").charAt(0).toUpperCase()}</span>
+                          <span className="vi-person__text">
+                            <span className="vi-person__name">{client.name}</span>
+                            <span className="vi-person__email">{client.email}</span>
+                          </span>
+                        </div>
                       </td>
 
                       <td style={{ padding: "14px 16px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                          <span style={{ padding: "3px 8px", backgroundColor: "#F1F5F9", color: "#475569", fontSize: "11px", fontWeight: "700", borderRadius: "6px" }}>
+                          <span className="vi-badge">
                             Client
                           </span>
-                          <span style={{ padding: "3px 8px", backgroundColor: client.status === "disabled" ? "#FEF2F2" : "#ECFDF5", color: client.status === "disabled" ? "#EF4444" : "#10B981", fontSize: "11px", fontWeight: "700", borderRadius: "6px" }}>
+                          <span className={`vi-badge ${client.status === "disabled" ? "vi-badge--negative" : "vi-badge--positive"}`}><span className="vi-badge__dot" />
                             {client.status === "disabled" ? "Disabled" : "Active"}
                           </span>
                         </div>
@@ -552,7 +349,7 @@ export const UserManagement = ({ currentUser }) => {
                             color: isFull ? "#DC2626" : "#0A84FF",
                             fontSize: "12px",
                             fontWeight: "700",
-                            borderRadius: "8px",
+                            borderRadius: "var(--vi-r-sm)",
                             display: "inline-flex",
                             alignItems: "center",
                             gap: "6px",
@@ -562,63 +359,30 @@ export const UserManagement = ({ currentUser }) => {
                         </span>
                       </td>
 
-                      <td style={{ padding: "14px 16px", color: "#64748B" }}>{formatLastActive(client.lastActiveAt)}</td>
+                      <td style={{ color: "var(--vi-text-2)" }}>{formatLastActive(client.lastActiveAt)}</td>
 
-                      <td style={{ padding: "14px 20px", textAlign: "right" }}>
+                      <td className="is-num">
                         <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
-                          <button
+                          <button className="vi-btn vi-btn--secondary vi-btn--sm"
                             type="button"
                             onClick={() => setPermissionTargetUser(client)}
-                            style={{
-                              padding: "6px 12px",
-                              borderRadius: "6px",
-                              backgroundColor: "rgba(10, 132, 255, 0.1)",
-                              color: "#0A84FF",
-                              border: "none",
-                              fontWeight: "600",
-                              fontSize: "12px",
-                              cursor: "pointer",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "4px",
-                            }}
                           >
                             <Sliders size={13} /> Permissions
                           </button>
 
                           {!isSelf && (
-                            <button
+                            <button className="vi-btn vi-btn--ghost vi-btn--sm"
                               type="button"
                               onClick={() => handleToggleStatus(client)}
-                              style={{
-                                padding: "6px 10px",
-                                borderRadius: "6px",
-                                backgroundColor: client.status === "disabled" ? "rgba(16, 185, 129, 0.1)" : "rgba(245, 158, 11, 0.1)",
-                                color: client.status === "disabled" ? "#059669" : "#D97706",
-                                border: "none",
-                                fontWeight: "600",
-                                fontSize: "12px",
-                                cursor: "pointer",
-                              }}
                             >
                               {client.status === "disabled" ? "Enable" : "Disable"}
                             </button>
                           )}
 
                           {!isSelf && (
-                            <button
+                            <button className="vi-btn vi-btn--ghost vi-btn--sm vi-icon-btn vi-acct__delete" aria-label="Delete user" title="Delete"
                               type="button"
                               onClick={() => setUserToDelete(client)}
-                              style={{
-                                padding: "6px 10px",
-                                borderRadius: "6px",
-                                backgroundColor: "rgba(239, 68, 68, 0.1)",
-                                color: "#DC2626",
-                                border: "none",
-                                fontWeight: "600",
-                                fontSize: "12px",
-                                cursor: "pointer",
-                              }}
                             >
                               <Trash2 size={13} />
                             </button>
@@ -635,82 +399,54 @@ export const UserManagement = ({ currentUser }) => {
                   const orgName = member.organizationId?.name || "Unassigned Org";
 
                   return (
-                    <tr key={member._id} style={{ borderBottom: "1px solid #F1F5F9" }}>
-                      <td style={{ padding: "14px 20px" }}>
-                        <div style={{ fontWeight: "700", color: "#0F2742" }}>{member.name}</div>
-                        <div style={{ fontSize: "12px", color: "#64748B" }}>{member.email}</div>
+                    <tr key={member._id}>
+                      <td>
+                        <div className="vi-person">
+                          <span className="vi-avatar">{(member.name || "?").charAt(0).toUpperCase()}</span>
+                          <span className="vi-person__text">
+                            <span className="vi-person__name">{member.name}</span>
+                            <span className="vi-person__email">{member.email}</span>
+                          </span>
+                        </div>
                       </td>
 
                       <td style={{ padding: "14px 16px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                          <span style={{ padding: "3px 8px", backgroundColor: "#F1F5F9", color: "#475569", fontSize: "11px", fontWeight: "700", borderRadius: "6px" }}>
+                          <span className="vi-badge">
                             Member
                           </span>
-                          <span style={{ padding: "3px 8px", backgroundColor: member.status === "disabled" ? "#FEF2F2" : "#ECFDF5", color: member.status === "disabled" ? "#EF4444" : "#10B981", fontSize: "11px", fontWeight: "700", borderRadius: "6px" }}>
+                          <span className={`vi-badge ${member.status === "disabled" ? "vi-badge--negative" : "vi-badge--positive"}`}><span className="vi-badge__dot" />
                             {member.status === "disabled" ? "Disabled" : "Active"}
                           </span>
                         </div>
                       </td>
 
-                      <td style={{ padding: "14px 16px", color: "#0F2742", fontWeight: "600" }}>{orgName}</td>
+                      <td style={{ fontWeight: 550 }}>{orgName}</td>
 
-                      <td style={{ padding: "14px 16px", color: "#64748B" }}>{formatLastActive(member.lastActiveAt)}</td>
+                      <td style={{ color: "var(--vi-text-2)" }}>{formatLastActive(member.lastActiveAt)}</td>
 
-                      <td style={{ padding: "14px 20px", textAlign: "right" }}>
+                      <td className="is-num">
                         <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
-                          <button
+                          <button className="vi-btn vi-btn--secondary vi-btn--sm"
                             type="button"
                             onClick={() => setPermissionTargetUser(member)}
-                            style={{
-                              padding: "6px 12px",
-                              borderRadius: "6px",
-                              backgroundColor: "rgba(10, 132, 255, 0.1)",
-                              color: "#0A84FF",
-                              border: "none",
-                              fontWeight: "600",
-                              fontSize: "12px",
-                              cursor: "pointer",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "4px",
-                            }}
                           >
                             <Sliders size={13} /> Permissions
                           </button>
 
                           {!isSelf && (
-                            <button
+                            <button className="vi-btn vi-btn--ghost vi-btn--sm"
                               type="button"
                               onClick={() => handleToggleStatus(member)}
-                              style={{
-                                padding: "6px 10px",
-                                borderRadius: "6px",
-                                backgroundColor: member.status === "disabled" ? "rgba(16, 185, 129, 0.1)" : "rgba(245, 158, 11, 0.1)",
-                                color: member.status === "disabled" ? "#059669" : "#D97706",
-                                border: "none",
-                                fontWeight: "600",
-                                fontSize: "12px",
-                                cursor: "pointer",
-                              }}
                             >
                               {member.status === "disabled" ? "Enable" : "Disable"}
                             </button>
                           )}
 
                           {!isSelf && (
-                            <button
+                            <button className="vi-btn vi-btn--ghost vi-btn--sm vi-icon-btn vi-acct__delete" aria-label="Delete user" title="Delete"
                               type="button"
                               onClick={() => setUserToDelete(member)}
-                              style={{
-                                padding: "6px 10px",
-                                borderRadius: "6px",
-                                backgroundColor: "rgba(239, 68, 68, 0.1)",
-                                color: "#DC2626",
-                                border: "none",
-                                fontWeight: "600",
-                                fontSize: "12px",
-                                cursor: "pointer",
-                              }}
                             >
                               <Trash2 size={13} />
                             </button>
@@ -735,10 +471,15 @@ export const UserManagement = ({ currentUser }) => {
                   const canManageTarget = canManageRootTarget || canManageAdminTarget;
 
                   return (
-                    <tr key={admin._id} style={{ borderBottom: "1px solid #F1F5F9" }}>
-                      <td style={{ padding: "14px 20px" }}>
-                        <div style={{ fontWeight: "700", color: "#0F2742" }}>{admin.name}</div>
-                        <div style={{ fontSize: "12px", color: "#64748B" }}>{admin.email}</div>
+                    <tr key={admin._id}>
+                      <td>
+                        <div className="vi-person">
+                          <span className="vi-avatar">{(admin.name || "?").charAt(0).toUpperCase()}</span>
+                          <span className="vi-person__text">
+                            <span className="vi-person__name">{admin.name}</span>
+                            <span className="vi-person__email">{admin.email}</span>
+                          </span>
+                        </div>
                       </td>
 
                       <td style={{ padding: "14px 16px" }}>
@@ -760,45 +501,22 @@ export const UserManagement = ({ currentUser }) => {
                         </span>
                       </td>
 
-                      <td style={{ padding: "14px 16px", color: "#64748B" }}>{formatLastActive(admin.lastActiveAt)}</td>
+                      <td style={{ color: "var(--vi-text-2)" }}>{formatLastActive(admin.lastActiveAt)}</td>
 
-                      <td style={{ padding: "14px 20px", textAlign: "right" }}>
+                      <td className="is-num">
                         <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
-                          <button
+                          <button className="vi-btn vi-btn--secondary vi-btn--sm"
                             type="button"
                             onClick={() => setPermissionTargetUser(admin)}
                             disabled={!canManageTarget}
-                            style={{
-                              padding: "6px 12px",
-                              borderRadius: "6px",
-                              backgroundColor: !canManageTarget ? "#F1F5F9" : "rgba(10, 132, 255, 0.1)",
-                              color: !canManageTarget ? "#94A3B8" : "#0A84FF",
-                              border: "none",
-                              fontWeight: "600",
-                              fontSize: "12px",
-                              cursor: !canManageTarget ? "not-allowed" : "pointer",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "4px",
-                            }}
                           >
                             <Sliders size={13} /> Permissions
                           </button>
 
                           {canManageTarget && (
-                            <button
+                            <button className="vi-btn vi-btn--ghost vi-btn--sm vi-icon-btn vi-acct__delete" aria-label="Delete user" title="Delete"
                               type="button"
                               onClick={() => setUserToDelete(admin)}
-                              style={{
-                                padding: "6px 10px",
-                                borderRadius: "6px",
-                                backgroundColor: "rgba(239, 68, 68, 0.1)",
-                                color: "#DC2626",
-                                border: "none",
-                                fontWeight: "600",
-                                fontSize: "12px",
-                                cursor: "pointer",
-                              }}
                             >
                               <Trash2 size={13} />
                             </button>
@@ -811,6 +529,7 @@ export const UserManagement = ({ currentUser }) => {
 
             </tbody>
           </table>
+          </div>
 
           {/* Pagination Controls Bar */}
           <div
@@ -819,47 +538,27 @@ export const UserManagement = ({ currentUser }) => {
               alignItems: "center",
               justifyContent: "space-between",
               padding: "12px 20px",
-              backgroundColor: "#F8FAFC",
-              borderTop: "1px solid #E2E8F0",
+              backgroundColor: "var(--vi-surface-hover)",
+              borderTop: "1px solid var(--vi-border-strong)",
               fontSize: "13px",
-              color: "#64748B",
+              color: "var(--vi-text-2)",
             }}
           >
             <div>
               Showing page <strong>{pagination.page}</strong> of <strong>{pagination.totalPages || 1}</strong> ({pagination.total || 0} total records)
             </div>
             <div style={{ display: "flex", gap: "8px" }}>
-              <button
+              <button className="vi-btn vi-btn--secondary vi-btn--sm"
                 type="button"
                 disabled={!pagination.hasPrevPage || loading}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                style={{
-                  padding: "6px 14px",
-                  borderRadius: "6px",
-                  border: "1px solid #CBD5E1",
-                  backgroundColor: pagination.hasPrevPage ? "#FFFFFF" : "#F1F5F9",
-                  color: pagination.hasPrevPage ? "#0F172A" : "#94A3B8",
-                  fontWeight: "600",
-                  fontSize: "12px",
-                  cursor: pagination.hasPrevPage ? "pointer" : "not-allowed",
-                }}
               >
                 Previous
               </button>
-              <button
+              <button className="vi-btn vi-btn--secondary vi-btn--sm"
                 type="button"
                 disabled={!pagination.hasNextPage || loading}
                 onClick={() => setPage((p) => p + 1)}
-                style={{
-                  padding: "6px 14px",
-                  borderRadius: "6px",
-                  border: "1px solid #CBD5E1",
-                  backgroundColor: pagination.hasNextPage ? "#FFFFFF" : "#F1F5F9",
-                  color: pagination.hasNextPage ? "#0F172A" : "#94A3B8",
-                  fontWeight: "600",
-                  fontSize: "12px",
-                  cursor: pagination.hasNextPage ? "pointer" : "not-allowed",
-                }}
               >
                 Next
               </button>
@@ -908,15 +607,15 @@ export const UserManagement = ({ currentUser }) => {
           }}
           onClick={() => setIsAddAdminModalOpen(false)}
         >
-          <div style={{ width: "100%", maxWidth: "420px", backgroundColor: "#FFFFFF", borderRadius: "16px", padding: "24px" }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: "0 0 16px 0", fontSize: "17px", fontWeight: "700", color: "#0F2742" }}>Create Administrator Account</h3>
+          <div style={{ width: "100%", maxWidth: "420px", backgroundColor: "var(--vi-surface)", borderRadius: "var(--vi-r-lg)", padding: "24px" }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: "0 0 16px 0", fontSize: "17px", fontWeight: "700", color: "var(--vi-text)" }}>Create Administrator Account</h3>
             <form onSubmit={handleCreateAdmin} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-              <input type="text" placeholder="Full Name" value={adminName} onChange={(e) => setAdminName(e.target.value)} required style={{ height: "40px", padding: "0 12px", borderRadius: "8px", border: "1px solid #CBD5E1" }} />
-              <input type="email" placeholder="Email Address" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} required style={{ height: "40px", padding: "0 12px", borderRadius: "8px", border: "1px solid #CBD5E1" }} />
-              <input type="password" placeholder="Password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} required style={{ height: "40px", padding: "0 12px", borderRadius: "8px", border: "1px solid #CBD5E1" }} />
+              <input className="vi-input" type="text" placeholder="Full Name" value={adminName} onChange={(e) => setAdminName(e.target.value)} required />
+              <input className="vi-input" type="email" placeholder="Email Address" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} required />
+              <input className="vi-input" type="password" placeholder="Password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} required />
               <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "8px" }}>
-                <button type="button" onClick={() => setIsAddAdminModalOpen(false)} style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #CBD5E1", backgroundColor: "#FFFFFF" }}>Cancel</button>
-                <button type="submit" disabled={creatingAdmin} style={{ padding: "8px 16px", borderRadius: "8px", border: "none", backgroundColor: "#7C3AED", color: "#FFFFFF", fontWeight: "600" }}>
+                <button type="button" onClick={() => setIsAddAdminModalOpen(false)} style={{ padding: "8px 14px", borderRadius: "var(--vi-r-sm)", border: "1px solid var(--vi-border-strong)", backgroundColor: "var(--vi-surface)" }}>Cancel</button>
+                <button type="submit" disabled={creatingAdmin} style={{ padding: "8px 16px", borderRadius: "var(--vi-r-sm)", border: "none", backgroundColor: "#7C3AED", color: "var(--vi-surface)", fontWeight: "600" }}>
                   {creatingAdmin ? "Creating..." : "Create Admin"}
                 </button>
               </div>
@@ -925,23 +624,27 @@ export const UserManagement = ({ currentUser }) => {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {userToDelete && (
-        <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(15, 23, 42, 0.6)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "16px" }}>
-          <div style={{ width: "100%", maxWidth: "400px", backgroundColor: "#FFFFFF", borderRadius: "16px", padding: "24px" }}>
-            <h3 style={{ margin: "0 0 10px 0", fontSize: "17px", fontWeight: "700", color: "#0F2742" }}>Delete User Account?</h3>
-            <p style={{ margin: "0 0 20px 0", fontSize: "13.5px", color: "#64748B" }}>
-              Are you sure you want to permanently delete <strong>{userToDelete.name}</strong> ({userToDelete.email})? This action cannot be undone.
-            </p>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
-              <button type="button" onClick={() => setUserToDelete(null)} disabled={isDeleting} style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #CBD5E1", backgroundColor: "#FFFFFF" }}>Cancel</button>
-              <button type="button" onClick={confirmDeleteUser} disabled={isDeleting} style={{ padding: "8px 16px", borderRadius: "8px", border: "none", backgroundColor: "#EF4444", color: "#FFFFFF", fontWeight: "600" }}>
-                {isDeleting ? "Deleting..." : "Delete Permanently"}
-              </button>
-            </div>
+      <ConfirmDialog
+        open={Boolean(userToDelete)}
+        onClose={() => setUserToDelete(null)}
+        onConfirm={confirmDeleteUser}
+        title="Delete this user?"
+        description="Their account and access are removed permanently. This can't be undone."
+        confirmLabel="Delete user"
+        busyLabel="Deleting…"
+        icon={<Trash2 size={18} />}
+        busy={isDeleting}
+      >
+        {userToDelete && (
+          <div className="vi-person" style={{ padding: "12px 14px", borderRadius: 12, background: "var(--vi-surface-muted)" }}>
+            <span className="vi-avatar">{(userToDelete.name || "?").charAt(0).toUpperCase()}</span>
+            <span className="vi-person__text">
+              <span className="vi-person__name">{userToDelete.name}</span>
+              <span className="vi-person__email">{userToDelete.email}</span>
+            </span>
           </div>
-        </div>
-      )}
+        )}
+      </ConfirmDialog>
     </div>
   );
 };

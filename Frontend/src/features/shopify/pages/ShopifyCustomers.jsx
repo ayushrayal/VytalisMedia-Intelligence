@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import { getShopifyCustomers, getShopifyCohorts } from "../services/shopify.api.js";
 import useEffectivePermissions from "../../../hooks/useEffectivePermissions.js";
 import { PERMISSION_KEYS } from "../../../config/permission-registry.js";
+import PageHeader from "../../../components/shared/PageHeader.jsx";
 import MetricCard from "../../../components/ui/MetricCard.jsx";
 import Skeleton from "../../../components/ui/Skeleton.jsx";
 import ContextualLoader, { usePageLoading } from "../../../components/ui/ContextualLoader.jsx";
@@ -206,26 +207,20 @@ export const ShopifyCustomers = () => {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-      {/* Header & Controls */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: "26px", fontWeight: "700", color: "#0F172A", letterSpacing: "-0.4px" }}>
-            Shopify Customers
-          </h1>
-          <p style={{ margin: "4px 0 0 0", fontSize: "14px", color: "#64748B" }}>
-            Customer spending, repeat purchase rates, customer retention matrix, and cohort analytics.
-          </p>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-          {viewMode === "directory" && <DateFilter onChange={(params) => setDateParams(params)} />}
-          <ShopifyAccountSwitcher onAccountChanged={handleAccountChanged} onAccountsLoaded={handleAccountsLoaded} />
-        </div>
-      </div>
+    <div className="vi-page">
+      <PageHeader
+        title="Customers"
+        subtitle="New and returning customers, their orders and lifetime value."
+        filters={
+          <>
+              {viewMode === "directory" && <DateFilter onChange={(params) => setDateParams(params)} />}
+              <ShopifyAccountSwitcher onAccountChanged={handleAccountChanged} onAccountsLoaded={handleAccountsLoaded} />
+          </>
+        }
+      />
 
       {/* Main View Mode Selector Tabs: [Customer Directory] [Customer Cohort Analysis] */}
-      <div style={{ display: "flex", gap: "8px", borderBottom: "1px solid #E2E8F0", paddingBottom: "12px" }}>
+      <div style={{ display: "flex", gap: "8px", borderBottom: "1px solid var(--vi-border-strong)", paddingBottom: "12px" }}>
         <button
           type="button"
           onClick={() => setViewMode("directory")}
@@ -234,7 +229,7 @@ export const ShopifyCustomers = () => {
             alignItems: "center",
             gap: "8px",
             padding: "8px 16px",
-            borderRadius: "8px",
+            borderRadius: "var(--vi-r-sm)",
             border: "none",
             backgroundColor: viewMode === "directory" ? "#0F172A" : "transparent",
             color: viewMode === "directory" ? "#FFFFFF" : "#64748B",
@@ -255,7 +250,7 @@ export const ShopifyCustomers = () => {
               alignItems: "center",
               gap: "8px",
               padding: "8px 16px",
-              borderRadius: "8px",
+              borderRadius: "var(--vi-r-sm)",
               border: "none",
               backgroundColor: viewMode === "cohorts" ? "#0F172A" : "transparent",
               color: viewMode === "cohorts" ? "#FFFFFF" : "#64748B",
@@ -278,12 +273,12 @@ export const ShopifyCustomers = () => {
           {isCustomersDisplayLoading ? (
             <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
               <ContextualLoader isLoading={customersLoading} onComplete={handleCustomersComplete} section="shopify-customers" minHeight="auto" />
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
-                <Skeleton height="110px" />
-                <Skeleton height="110px" />
-                <Skeleton height="110px" />
-                <Skeleton height="110px" />
-                <Skeleton height="110px" />
+              <div className="vi-grid vi-grid--kpi">
+                <Skeleton height="132px" />
+                <Skeleton height="132px" />
+                <Skeleton height="132px" />
+                <Skeleton height="132px" />
+                <Skeleton height="132px" />
               </div>
               <Skeleton height="350px" />
             </div>
@@ -297,7 +292,7 @@ export const ShopifyCustomers = () => {
           ) : (
             <>
               {/* Top KPI Cards (5 Cards) */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px" }}>
+              <div className="vi-grid vi-grid--kpi">
                 <MetricCard
                   title="Total Customers"
                   value={formatNumber(customerMetrics.totalCustomers)}
@@ -323,7 +318,7 @@ export const ShopifyCustomers = () => {
                 />
                 <MetricCard
                   title="Repeat Purchase Rate"
-                  value={`${customerMetrics.repeatPurchaseRate}%`}
+                  value={customerMetrics.repeatPurchaseRate === null || customerMetrics.repeatPurchaseRate === undefined ? "—" : `${customerMetrics.repeatPurchaseRate}%`}
                   subtitle={`${customerMetrics.repeatCustomers} of ${customerMetrics.totalCustomers} buyers`}
                   icon={Repeat}
                   accentColor="#8B5CF6"
@@ -338,10 +333,10 @@ export const ShopifyCustomers = () => {
               </div>
 
               {/* Customer Type Filter Bar */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", backgroundColor: "#FFFFFF", padding: "12px 16px", borderRadius: "12px", border: "1px solid #E2E8F0" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", backgroundColor: "var(--vi-surface)", padding: "12px 16px", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                   <Filter size={15} color="#64748B" />
-                  <span style={{ fontSize: "13px", fontWeight: "600", color: "#0F172A" }}>Filter Segment:</span>
+                  <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--vi-text)" }}>Filter Segment:</span>
                   <div style={{ display: "flex", gap: "6px" }}>
                     <button
                       type="button"
@@ -413,17 +408,17 @@ export const ShopifyCustomers = () => {
                   </div>
                 </div>
 
-                <span style={{ fontSize: "12px", color: "#64748B" }}>
+                <span style={{ fontSize: "12px", color: "var(--vi-text-2)" }}>
                   Showing {filteredCustomers.length} of {customerMetrics.totalCustomers} customers
                 </span>
               </div>
 
               {/* Customers Table with Pagination */}
-              <div style={{ backgroundColor: "#FFFFFF", borderRadius: "16px", border: "1px solid #E2E8F0", overflow: "hidden", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
+              <div style={{ backgroundColor: "var(--vi-surface)", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)", overflow: "hidden", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
                 <div style={{ overflowX: "auto" }}>
                   <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
                     <thead>
-                      <tr style={{ borderBottom: "1px solid #E2E8F0", backgroundColor: "#F8FAFC", color: "#64748B", fontSize: "11px", textTransform: "uppercase" }}>
+                      <tr style={{ borderBottom: "1px solid var(--vi-border-strong)", backgroundColor: "var(--vi-surface-hover)", color: "var(--vi-text-2)", fontSize: "11px", textTransform: "uppercase" }}>
                         <th style={{ padding: "12px 16px", width: "35%" }}>Customer Name</th>
                         <th style={{ padding: "12px 16px", width: "20%" }}>Segment</th>
                         <th style={{ padding: "12px 16px", width: "15%" }}>Orders Count</th>
@@ -441,8 +436,8 @@ export const ShopifyCustomers = () => {
                         const isRepeat = ordersCount >= 2;
 
                         return (
-                          <tr key={idx} style={{ borderBottom: "1px solid #F1F5F9" }}>
-                            <td style={{ padding: "12px 16px", fontWeight: "600", color: "#0F172A" }}>
+                          <tr key={idx} style={{ borderBottom: "1px solid var(--vi-surface-muted)" }}>
+                            <td style={{ padding: "12px 16px", fontWeight: "600", color: "var(--vi-text)" }}>
                               {name}
                             </td>
                             <td style={{ padding: "12px 16px" }}>
@@ -469,10 +464,10 @@ export const ShopifyCustomers = () => {
                             <td style={{ padding: "12px 16px", fontWeight: "600" }}>
                               {ordersCount}
                             </td>
-                            <td style={{ padding: "12px 16px", color: "#475569" }}>
+                            <td style={{ padding: "12px 16px", color: "var(--vi-text-2)" }}>
                               {formatCurrency(aov, storeCurrency)}
                             </td>
-                            <td style={{ padding: "12px 16px", fontWeight: "700", color: "#0A84FF", textAlign: "right" }}>
+                            <td style={{ padding: "12px 16px", fontWeight: "700", color: "var(--vi-blue)", textAlign: "right" }}>
                               {formatCurrency(totalSpent, storeCurrency)}
                             </td>
                           </tr>
@@ -509,14 +504,14 @@ export const ShopifyCustomers = () => {
           {/* Controls: Retention Window (30d vs 90d) & Granularity (Monthly vs Weekly) */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "#475569" }}>Retention Window:</span>
-              <div style={{ display: "inline-flex", backgroundColor: "#F1F5F9", padding: "4px", borderRadius: "10px" }}>
+              <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--vi-text-2)" }}>Retention Window:</span>
+              <div style={{ display: "inline-flex", backgroundColor: "var(--vi-surface-muted)", padding: "4px", borderRadius: "var(--vi-r-sm)" }}>
                 <button
                   type="button"
                   onClick={() => setRetentionWindow("30d")}
                   style={{
                     padding: "6px 16px",
-                    borderRadius: "8px",
+                    borderRadius: "var(--vi-r-sm)",
                     border: "none",
                     backgroundColor: retentionWindow === "30d" ? "#FFFFFF" : "transparent",
                     color: retentionWindow === "30d" ? "#0F172A" : "#64748B",
@@ -534,7 +529,7 @@ export const ShopifyCustomers = () => {
                   onClick={() => setRetentionWindow("90d")}
                   style={{
                     padding: "6px 16px",
-                    borderRadius: "8px",
+                    borderRadius: "var(--vi-r-sm)",
                     border: "none",
                     backgroundColor: retentionWindow === "90d" ? "#FFFFFF" : "transparent",
                     color: retentionWindow === "90d" ? "#0F172A" : "#64748B",
@@ -551,14 +546,14 @@ export const ShopifyCustomers = () => {
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "#475569" }}>Granularity:</span>
-              <div style={{ display: "inline-flex", backgroundColor: "#F1F5F9", padding: "4px", borderRadius: "10px" }}>
+              <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--vi-text-2)" }}>Granularity:</span>
+              <div style={{ display: "inline-flex", backgroundColor: "var(--vi-surface-muted)", padding: "4px", borderRadius: "var(--vi-r-sm)" }}>
                 <button
                   type="button"
                   onClick={() => setPeriodType("monthly")}
                   style={{
                     padding: "6px 16px",
-                    borderRadius: "8px",
+                    borderRadius: "var(--vi-r-sm)",
                     border: "none",
                     backgroundColor: periodType === "monthly" ? "#FFFFFF" : "transparent",
                     color: periodType === "monthly" ? "#0F172A" : "#64748B",
@@ -576,7 +571,7 @@ export const ShopifyCustomers = () => {
                   onClick={() => setPeriodType("weekly")}
                   style={{
                     padding: "6px 16px",
-                    borderRadius: "8px",
+                    borderRadius: "var(--vi-r-sm)",
                     border: "none",
                     backgroundColor: periodType === "weekly" ? "#FFFFFF" : "transparent",
                     color: periodType === "weekly" ? "#0F172A" : "#64748B",
@@ -599,19 +594,19 @@ export const ShopifyCustomers = () => {
               display: "flex",
               alignItems: "flex-start",
               gap: "12px",
-              backgroundColor: "#F8FAFC",
-              border: "1px solid #E2E8F0",
-              borderRadius: "12px",
+              backgroundColor: "var(--vi-surface-hover)",
+              border: "1px solid var(--vi-border-strong)",
+              borderRadius: "var(--vi-r-lg)",
               padding: "14px 16px",
-              color: "#475569",
+              color: "var(--vi-text-2)",
               fontSize: "13px",
               lineHeight: "1.5",
             }}
           >
             <AlertCircle size={18} color="#0A84FF" style={{ flexShrink: 0, marginTop: "2px" }} />
             <div>
-              <strong style={{ color: "#0F172A", fontWeight: "600" }}>Earliest Observed Purchase Cohorts:</strong>{" "}
-              Retention is measured over exact {retentionWindow === "90d" ? "90-day" : "30-day"} elapsed observation windows following a customer's earliest observed purchase in Shopify history. Cohort periods that have not yet fully elapsed observation time display <span style={{ backgroundColor: "#E2E8F0", padding: "2px 6px", borderRadius: "4px", fontWeight: "600", color: "#475569" }}>Not Mature</span>.
+              <strong style={{ color: "var(--vi-text)", fontWeight: "600" }}>Earliest Observed Purchase Cohorts:</strong>{" "}
+              Retention is measured over exact {retentionWindow === "90d" ? "90-day" : "30-day"} elapsed observation windows following a customer's earliest observed purchase in Shopify history. Cohort periods that have not yet fully elapsed observation time display <span style={{ backgroundColor: "var(--vi-border-strong)", padding: "2px 6px", borderRadius: "4px", fontWeight: "600", color: "var(--vi-text-2)" }}>Not Mature</span>.
             </div>
           </div>
 
@@ -636,7 +631,7 @@ export const ShopifyCustomers = () => {
           ) : (
             <>
               {/* Summary Metric Cards (Mode-Dependent) */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px" }}>
+              <div className="vi-grid vi-grid--kpi">
                 <MetricCard
                   title="Total Cohorts"
                   value={formatNumber(cohortPayload.summary.totalCohorts)}
@@ -677,15 +672,15 @@ export const ShopifyCustomers = () => {
               </div>
 
               {/* SECTION A: COHORT RETENTION MATRIX HEATMAP */}
-              <div style={{ backgroundColor: "#FFFFFF", borderRadius: "16px", border: "1px solid #E2E8F0", padding: "20px", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
+              <div style={{ backgroundColor: "var(--vi-surface)", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)", padding: "20px", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px", flexWrap: "wrap", gap: "12px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                     <Grid size={18} color="#0A84FF" />
-                    <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+                    <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
                       Customer Cohort Retention Matrix
                     </h3>
                   </div>
-                  <span style={{ fontSize: "12px", color: "#64748B" }}>
+                  <span style={{ fontSize: "12px", color: "var(--vi-text-2)" }}>
                     Retention % = Retained Customers in Period N / Cohort Size × 100
                   </span>
                 </div>
@@ -693,7 +688,7 @@ export const ShopifyCustomers = () => {
                 <div style={{ overflowX: "auto" }}>
                   <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "center", fontSize: "13px" }}>
                     <thead>
-                      <tr style={{ borderBottom: "1px solid #E2E8F0", backgroundColor: "#F8FAFC", color: "#64748B", fontSize: "11px", textTransform: "uppercase" }}>
+                      <tr style={{ borderBottom: "1px solid var(--vi-border-strong)", backgroundColor: "var(--vi-surface-hover)", color: "var(--vi-text-2)", fontSize: "11px", textTransform: "uppercase" }}>
                         <th style={{ padding: "12px 16px", textAlign: "left", minWidth: "160px", whiteSpace: "nowrap" }}>Cohort</th>
                         <th style={{ padding: "12px 16px", width: "100px", whiteSpace: "nowrap" }}>Buyers</th>
                         {cohortPayload.cohorts[0]?.periods.map((p) => (
@@ -705,18 +700,18 @@ export const ShopifyCustomers = () => {
                     </thead>
                     <tbody>
                       {cohortPayload.cohorts.map((cohort) => (
-                        <tr key={cohort.cohortKey} style={{ borderBottom: "1px solid #F1F5F9" }}>
-                          <td style={{ padding: "12px 16px", textAlign: "left", fontWeight: "600", color: "#0F172A", whiteSpace: "nowrap" }}>
+                        <tr key={cohort.cohortKey} style={{ borderBottom: "1px solid var(--vi-surface-muted)" }}>
+                          <td style={{ padding: "12px 16px", textAlign: "left", fontWeight: "600", color: "var(--vi-text)", whiteSpace: "nowrap" }}>
                             {cohort.cohortLabel}
                           </td>
-                          <td style={{ padding: "12px 16px", fontWeight: "600", color: "#475569", whiteSpace: "nowrap" }}>
+                          <td style={{ padding: "12px 16px", fontWeight: "600", color: "var(--vi-text-2)", whiteSpace: "nowrap" }}>
                             {formatNumber(cohort.cohortSize)}
                           </td>
                           {cohort.periods.map((p) => {
                             if (p.periodIndex === 0) {
                               return (
                                 <td key={p.periodIndex} style={{ padding: "8px" }}>
-                                  <span style={{ display: "inline-block", padding: "6px 12px", borderRadius: "6px", backgroundColor: "#F1F5F9", color: "#0F172A", fontWeight: "700", fontSize: "12px" }}>
+                                  <span style={{ display: "inline-block", padding: "6px 12px", borderRadius: "6px", backgroundColor: "var(--vi-surface-muted)", color: "var(--vi-text)", fontWeight: "700", fontSize: "12px" }}>
                                     100%
                                   </span>
                                 </td>
@@ -727,7 +722,7 @@ export const ShopifyCustomers = () => {
                               return (
                                 <td key={p.periodIndex} style={{ padding: "8px" }}>
                                   <span
-                                    style={{ fontSize: "11px", color: "#64748B", backgroundColor: "#F1F5F9", padding: "4px 8px", borderRadius: "6px", fontWeight: "600", whiteSpace: "nowrap", display: "inline-block" }}
+                                    style={{ fontSize: "11px", color: "var(--vi-text-2)", backgroundColor: "var(--vi-surface-muted)", padding: "4px 8px", borderRadius: "6px", fontWeight: "600", whiteSpace: "nowrap", display: "inline-block" }}
                                     title="Not enough observation time has elapsed for this cohort period"
                                   >
                                     Not Mature
@@ -779,10 +774,10 @@ export const ShopifyCustomers = () => {
               </div>
 
               {/* SECTION B: COHORT NET SALES REVENUE TABLE */}
-              <div style={{ backgroundColor: "#FFFFFF", borderRadius: "16px", border: "1px solid #E2E8F0", padding: "20px", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
+              <div style={{ backgroundColor: "var(--vi-surface)", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)", padding: "20px", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "16px" }}>
                   <RupeeIcon size={18} />
-                  <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+                  <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
                     Cohort Net Sales Revenue
                   </h3>
                 </div>
@@ -790,7 +785,7 @@ export const ShopifyCustomers = () => {
                 <div style={{ overflowX: "auto" }}>
                   <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "right", fontSize: "13px" }}>
                     <thead>
-                      <tr style={{ borderBottom: "1px solid #E2E8F0", backgroundColor: "#F8FAFC", color: "#64748B", fontSize: "11px", textTransform: "uppercase" }}>
+                      <tr style={{ borderBottom: "1px solid var(--vi-border-strong)", backgroundColor: "var(--vi-surface-hover)", color: "var(--vi-text-2)", fontSize: "11px", textTransform: "uppercase" }}>
                         <th style={{ padding: "12px 16px", textAlign: "left", minWidth: "160px", whiteSpace: "nowrap" }}>Cohort</th>
                         {cohortPayload.cohorts[0]?.periods.map((p) => (
                           <th key={p.periodIndex} style={{ padding: "12px 16px", whiteSpace: "nowrap" }}>
@@ -801,8 +796,8 @@ export const ShopifyCustomers = () => {
                     </thead>
                     <tbody>
                       {cohortPayload.cohorts.map((cohort) => (
-                        <tr key={cohort.cohortKey} style={{ borderBottom: "1px solid #F1F5F9" }}>
-                          <td style={{ padding: "12px 16px", textAlign: "left", fontWeight: "600", color: "#0F172A", whiteSpace: "nowrap" }}>
+                        <tr key={cohort.cohortKey} style={{ borderBottom: "1px solid var(--vi-surface-muted)" }}>
+                          <td style={{ padding: "12px 16px", textAlign: "left", fontWeight: "600", color: "var(--vi-text)", whiteSpace: "nowrap" }}>
                             {cohort.cohortLabel}
                           </td>
                           {cohort.periods.map((p) => {
@@ -810,7 +805,7 @@ export const ShopifyCustomers = () => {
                               return (
                                 <td key={p.periodIndex} style={{ padding: "12px 16px", textAlign: "center" }}>
                                   <span
-                                    style={{ fontSize: "11px", color: "#64748B", backgroundColor: "#F1F5F9", padding: "4px 8px", borderRadius: "6px", fontWeight: "600", whiteSpace: "nowrap", display: "inline-block" }}
+                                    style={{ fontSize: "11px", color: "var(--vi-text-2)", backgroundColor: "var(--vi-surface-muted)", padding: "4px 8px", borderRadius: "6px", fontWeight: "600", whiteSpace: "nowrap", display: "inline-block" }}
                                     title="Not enough observation time has elapsed for this cohort period"
                                   >
                                     Not Mature
@@ -833,10 +828,10 @@ export const ShopifyCustomers = () => {
 
               {/* SECTION C: VYTALIS BUSINESS INSIGHTS */}
               {cohortPayload.insights && cohortPayload.insights.length > 0 && (
-                <div style={{ backgroundColor: "#FFFFFF", borderRadius: "16px", border: "1px solid #E2E8F0", padding: "20px", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
+                <div style={{ backgroundColor: "var(--vi-surface)", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)", padding: "20px", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "16px" }}>
                     <Sparkles size={18} color="#0A84FF" />
-                    <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+                    <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
                       Vytalis Business Insights
                     </h3>
                   </div>
@@ -859,16 +854,16 @@ export const ShopifyCustomers = () => {
                             gap: "12px",
                             backgroundColor: bgColor,
                             border: `1px solid ${borderColor}`,
-                            borderRadius: "12px",
+                            borderRadius: "var(--vi-r-lg)",
                             padding: "14px 16px",
                           }}
                         >
                           <IconComp size={18} color={iconColor} style={{ flexShrink: 0, marginTop: "2px" }} />
                           <div>
-                            <div style={{ fontWeight: "700", fontSize: "14px", color: "#0F172A", marginBottom: "2px" }}>
+                            <div style={{ fontWeight: "700", fontSize: "14px", color: "var(--vi-text)", marginBottom: "2px" }}>
                               {insight.title}
                             </div>
-                            <div style={{ fontSize: "13px", color: "#475569", lineHeight: "1.4" }}>
+                            <div style={{ fontSize: "13px", color: "var(--vi-text-2)", lineHeight: "1.4" }}>
                               {insight.description}
                             </div>
                           </div>

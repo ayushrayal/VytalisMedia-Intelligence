@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from "react";
 import { useAccount } from "../../../context/AccountContext.jsx";
 import { getErrorMessage } from "../../../utils/error.js";
-import { ChevronDown, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import ViSelect from "../../../components/ui/vi-select.jsx";
 import shopifyLogoImg from "../../../assets/shopify.png";
 
 /**
@@ -43,8 +44,7 @@ export const ShopifyAccountSwitcher = ({ onAccountChanged, onAccountsLoaded }) =
     }
   }, [activeAccount, onAccountChanged]);
 
-  const handleSelectChange = async (e) => {
-    const selectedDomain = e.target.value;
+  const handleSelectChange = async (selectedDomain) => {
     if (!selectedDomain || selectedDomain === activeAccount) return;
 
     try {
@@ -61,31 +61,14 @@ export const ShopifyAccountSwitcher = ({ onAccountChanged, onAccountsLoaded }) =
 
   if (!loading && error) {
     return (
-      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-        <span role="alert" title={error} style={{ fontSize: "12px", color: "#B45309", fontWeight: "600" }}>
+      <span className="vi-toolbar" style={{ gap: 6 }}>
+        <span className="vi-control-note" role="alert" title={error} style={{ color: "var(--vi-warning)" }}>
           Couldn't load stores
         </span>
-        <button
-          onClick={() => refetchAccounts()}
-          style={{
-            background: "#FFFFFF",
-            border: "1px solid #E5E7EB",
-            borderRadius: "8px",
-            height: "36px",
-            padding: "0 10px",
-            fontSize: "12px",
-            color: "#0A84FF",
-            fontWeight: "600",
-            cursor: "pointer",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "4px",
-          }}
-        >
-          <RefreshCw size={13} />
-          Retry
+        <button type="button" className="vi-btn vi-btn--secondary vi-btn--sm" onClick={() => refetchAccounts()}>
+          <RefreshCw size={13} /> Retry
         </button>
-      </div>
+      </span>
     );
   }
 
@@ -94,55 +77,17 @@ export const ShopifyAccountSwitcher = ({ onAccountChanged, onAccountsLoaded }) =
   }
 
   return (
-    <div style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
-      <select
-        value={activeAccount}
-        onChange={handleSelectChange}
-        disabled={switching}
-        aria-label="Select active Shopify store"
-        style={{
-          height: "36px",
-          padding: "0 28px 0 32px",
-          borderRadius: "8px",
-          backgroundColor: "#FFFFFF",
-          border: "1px solid #E5E7EB",
-          color: "#0F172A",
-          fontSize: "13px",
-          fontWeight: "600",
-          outline: "none",
-          cursor: switching ? "wait" : "pointer",
-          transition: "all 0.15s ease",
-          boxShadow: "0 1px 2px rgba(15, 23, 42, 0.03)",
-          appearance: "none",
-          WebkitAppearance: "none",
-          MozAppearance: "none",
-          maxWidth: "240px",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-        }}
-      >
-        {accounts.map((acc) => (
-          <option key={acc.accountName} value={acc.accountName}>
-            {acc.shopName || acc.accountName}
-          </option>
-        ))}
-      </select>
-      <img
-        src={shopifyLogoImg}
-        alt="Shopify"
-        style={{
-          position: "absolute",
-          left: "9px",
-          width: "18px",
-          height: "18px",
-          objectFit: "contain",
-          borderRadius: "3px",
-          pointerEvents: "none",
-        }}
-      />
-      <ChevronDown size={14} style={{ position: "absolute", right: "8px", color: "#64748B", pointerEvents: "none" }} />
-    </div>
+    <ViSelect
+      value={activeAccount}
+      onChange={handleSelectChange}
+      busy={switching}
+      options={accounts.map((acc) => ({ value: acc.accountName, label: acc.shopName || acc.accountName, hint: acc.accountName }))}
+      lead={<img src={shopifyLogoImg} alt="" />}
+      ariaLabel="Shopify store"
+      title="Shopify store"
+      placeholder="Choose store"
+      menuMinWidth={240}
+    />
   );
 };
 

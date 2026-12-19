@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { getShopifyInventory } from "../services/shopify.api.js";
+import ViSelect from "../../../components/ui/vi-select.jsx";
+import PageHeader from "../../../components/shared/PageHeader.jsx";
 import MetricCard from "../../../components/ui/MetricCard.jsx";
 import Skeleton from "../../../components/ui/Skeleton.jsx";
 import ContextualLoader, { usePageLoading } from "../../../components/ui/ContextualLoader.jsx";
@@ -149,50 +151,36 @@ export const ShopifyInventory = () => {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-      {/* Header & Controls */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: "26px", fontWeight: "700", color: "#0F172A", letterSpacing: "-0.4px" }}>
-            Shopify Inventory: Units Sold (Last 90 Days)
-          </h1>
-          <p style={{ margin: "4px 0 0 0", fontSize: "14px", color: "#64748B" }}>
-            Units sold per product from Shopify orders over the last 90 days. These figures are sales volumes, not current stock on hand.
-          </p>
-        </div>
+    <div className="vi-page">
+      <PageHeader
+        title="Inventory"
+        subtitle="Units sold per product over the last 90 days. These are sales volumes, not stock on hand."
+        filters={
+          <>
+              <ViSelect
+                value={lowStockThreshold}
+                onChange={(v) => setLowStockThreshold(Number(v))}
+                options={[3, 5, 10, 15, 20].map((n) => ({ value: n, label: `Low sales: under ${n} units${n === 5 ? " (default)" : ""}` }))}
+                lead={<Sliders size={15} />}
+                ariaLabel="Low-sales threshold"
+                menuMinWidth={240}
+              />
 
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-          {/* Threshold Configurator */}
-          <div style={{ display: "flex", alignItems: "center", gap: "6px", backgroundColor: "#FFFFFF", padding: "6px 12px", borderRadius: "8px", border: "1px solid #E2E8F0" }}>
-            <Sliders size={14} color="#64748B" />
-            <span style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Low-Sales Threshold (units sold):</span>
-            <select
-              value={lowStockThreshold}
-              onChange={(e) => setLowStockThreshold(Number(e.target.value))}
-              style={{ fontSize: "12px", fontWeight: "700", color: "#0F172A", border: "none", backgroundColor: "transparent", outline: "none", cursor: "pointer" }}
-            >
-              <option value={3}>3 units</option>
-              <option value={5}>5 units (Default)</option>
-              <option value={10}>10 units</option>
-              <option value={15}>15 units</option>
-              <option value={20}>20 units</option>
-            </select>
-          </div>
-
-          <ShopifyAccountSwitcher onAccountChanged={() => fetchData()} onAccountsLoaded={handleAccountsLoaded} />
-        </div>
-      </div>
+              <ShopifyAccountSwitcher onAccountChanged={() => fetchData()} onAccountsLoaded={handleAccountsLoaded} />
+          </>
+        }
+      />
 
       {isDisplayLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className="vi-stack vi-stack--lg">
           <ContextualLoader isLoading={loading} onComplete={handleComplete} section="shopify-inventory" minHeight="auto" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "16px" }}>
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
+          <div className="vi-grid vi-grid--kpi">
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
           </div>
           <Skeleton height="350px" />
         </div>
@@ -203,7 +191,7 @@ export const ShopifyInventory = () => {
       ) : (
         <>
           {/* Top 6 KPI Cards Grid */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "16px" }}>
+          <div className="vi-grid vi-grid--kpi">
             <MetricCard
               title="Products Sold"
               value={formatNumber(inventoryMetrics.totalProducts)}
@@ -256,9 +244,9 @@ export const ShopifyInventory = () => {
           {inventoryMetrics.alerts.length > 0 && (
             <div
               style={{
-                backgroundColor: "#FFFFFF",
-                borderRadius: "16px",
-                border: "1px solid #E2E8F0",
+                backgroundColor: "var(--vi-surface)",
+                borderRadius: "var(--vi-r-lg)",
+                border: "1px solid var(--vi-border-strong)",
                 padding: "20px",
                 boxShadow: "0 1px 3px rgba(15,23,42,0.03)",
               }}
@@ -268,12 +256,12 @@ export const ShopifyInventory = () => {
                   <div style={{ width: "28px", height: "28px", borderRadius: "50%", backgroundColor: "rgba(220, 38, 38, 0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <Bell size={15} color="#DC2626" />
                   </div>
-                  <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+                  <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
                     Sales Volume Alerts ({inventoryMetrics.alerts.length})
                   </h3>
                 </div>
-                <span style={{ fontSize: "12px", color: "#64748B", backgroundColor: "#F8FAFC", padding: "4px 10px", borderRadius: "6px", border: "1px solid #E2E8F0" }}>
-                  Configured Threshold: <strong style={{ color: "#0F172A" }}>{lowStockThreshold} units sold</strong>
+                <span style={{ fontSize: "12px", color: "var(--vi-text-2)", backgroundColor: "var(--vi-surface-hover)", padding: "4px 10px", borderRadius: "6px", border: "1px solid var(--vi-border-strong)" }}>
+                  Configured Threshold: <strong style={{ color: "var(--vi-text)" }}>{lowStockThreshold} units sold</strong>
                 </span>
               </div>
 
@@ -298,10 +286,10 @@ export const ShopifyInventory = () => {
                     <div
                       key={alert.id}
                       style={{
-                        backgroundColor: "#FFFFFF",
-                        border: "1px solid #E2E8F0",
+                        backgroundColor: "var(--vi-surface)",
+                        border: "1px solid var(--vi-border-strong)",
                         borderLeft: `4px solid ${accentColor}`,
-                        borderRadius: "12px",
+                        borderRadius: "var(--vi-r-lg)",
                         padding: "14px 16px",
                         display: "flex",
                         flexDirection: "column",
@@ -324,7 +312,7 @@ export const ShopifyInventory = () => {
                             style={{
                               fontSize: "13px",
                               fontWeight: "600",
-                              color: "#0F172A",
+                              color: "var(--vi-text)",
                               lineHeight: "1.3",
                               display: "-webkit-box",
                               WebkitLineClamp: 2,
@@ -355,9 +343,9 @@ export const ShopifyInventory = () => {
                       </div>
 
                       {/* Alert Card Bottom Metadata Row */}
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "11px", paddingTop: "8px", borderTop: "1px dashed #F1F5F9" }}>
-                        <span style={{ color: "#64748B", backgroundColor: "#F8FAFC", padding: "2px 6px", borderRadius: "4px" }}>
-                          SKU: <strong style={{ color: "#334155" }}>{alert.sku}</strong>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "11px", paddingTop: "8px", borderTop: "1px dashed var(--vi-surface-muted)" }}>
+                        <span style={{ color: "var(--vi-text-2)", backgroundColor: "var(--vi-surface-hover)", padding: "2px 6px", borderRadius: "4px" }}>
+                          SKU: <strong style={{ color: "var(--vi-text-2)" }}>{alert.sku}</strong>
                         </span>
                         <span style={{ color: textColor, fontWeight: "700" }}>
                           Units sold (90 days): {alert.quantity}
@@ -371,10 +359,10 @@ export const ShopifyInventory = () => {
           )}
 
           {/* Filter Bar & Search */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", backgroundColor: "#FFFFFF", padding: "12px 16px", borderRadius: "12px", border: "1px solid #E2E8F0" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", backgroundColor: "var(--vi-surface)", padding: "12px 16px", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
               <Filter size={15} color="#64748B" />
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "#0F172A" }}>Filter by Sales Status:</span>
+              <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--vi-text)" }}>Filter by Sales Status:</span>
               <div style={{ display: "flex", gap: "6px" }}>
                 <button
                   type="button"
@@ -446,29 +434,21 @@ export const ShopifyInventory = () => {
             {/* Search Input */}
             <div style={{ position: "relative", width: "240px" }}>
               <Search size={14} color="#94A3B8" style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)" }} />
-              <input
+              <input className="vi-input vi-input--search"
                 type="text"
                 placeholder="Search name or SKU..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "6px 10px 6px 30px",
-                  borderRadius: "6px",
-                  border: "1px solid #CBD5E1",
-                  fontSize: "12px",
-                  outline: "none",
-                }}
               />
             </div>
           </div>
 
           {/* Inventory Table with Pagination */}
-          <div style={{ backgroundColor: "#FFFFFF", borderRadius: "16px", border: "1px solid #E2E8F0", overflow: "hidden", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
+          <div style={{ backgroundColor: "var(--vi-surface)", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)", overflow: "hidden", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
                 <thead>
-                  <tr style={{ borderBottom: "1px solid #E2E8F0", backgroundColor: "#F8FAFC", color: "#64748B", fontSize: "11px", textTransform: "uppercase" }}>
+                  <tr style={{ borderBottom: "1px solid var(--vi-border-strong)", backgroundColor: "var(--vi-surface-hover)", color: "var(--vi-text-2)", fontSize: "11px", textTransform: "uppercase" }}>
                     <th style={{ padding: "12px 16px", width: "35%", maxWidth: "300px" }}>Product Name</th>
                     <th style={{ padding: "12px 16px", width: "15%" }}>SKU</th>
                     <th style={{ padding: "12px 16px", width: "12%" }}>Units Sold (90d)</th>
@@ -483,19 +463,19 @@ export const ShopifyInventory = () => {
                     const statusBg = p.status === "In Stock" ? "rgba(22, 163, 74, 0.1)" : p.status === "Low Stock" ? "rgba(245, 158, 11, 0.12)" : "rgba(220, 38, 38, 0.1)";
 
                     return (
-                      <tr key={idx} style={{ borderBottom: "1px solid #F1F5F9" }}>
+                      <tr key={idx} style={{ borderBottom: "1px solid var(--vi-surface-muted)" }}>
                         <td style={{ padding: "12px 16px", maxWidth: "300px" }}>
-                          <div title={p.name} style={{ fontWeight: "600", color: "#0F172A", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <div title={p.name} style={{ fontWeight: "600", color: "var(--vi-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {p.name}
                           </div>
                         </td>
-                        <td style={{ padding: "12px 16px", color: "#64748B", fontWeight: "500" }}>
+                        <td style={{ padding: "12px 16px", color: "var(--vi-text-2)", fontWeight: "500" }}>
                           {p.sku}
                         </td>
-                        <td style={{ padding: "12px 16px", fontWeight: "700", color: "#0F172A" }}>
+                        <td style={{ padding: "12px 16px", fontWeight: "700", color: "var(--vi-text)" }}>
                           {p.quantity}
                         </td>
-                        <td style={{ padding: "12px 16px", color: "#475569" }}>
+                        <td style={{ padding: "12px 16px", color: "var(--vi-text-2)" }}>
                           {formatCurrency(p.price, storeCurrency)}
                         </td>
                         <td style={{ padding: "12px 16px" }}>
@@ -503,7 +483,7 @@ export const ShopifyInventory = () => {
                             {SALES_STATUS_LABELS[p.status] ? SALES_STATUS_LABELS[p.status](lowStockThreshold) : p.status}
                           </span>
                         </td>
-                        <td style={{ padding: "12px 16px", fontWeight: "700", color: "#0A84FF", textAlign: "right" }}>
+                        <td style={{ padding: "12px 16px", fontWeight: "700", color: "var(--vi-blue)", textAlign: "right" }}>
                           {formatCurrency(p.retailValue, storeCurrency)}
                         </td>
                       </tr>

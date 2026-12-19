@@ -157,9 +157,9 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
           width: "100%",
           maxWidth: "840px",
           maxHeight: "90vh",
-          backgroundColor: "#FFFFFF",
-          borderRadius: "16px",
-          border: "1px solid var(--color-border, #E5E7EB)",
+          backgroundColor: "var(--vi-surface)",
+          borderRadius: "var(--vi-r-lg)",
+          border: "1px solid var(--color-border, var(--vi-border))",
           boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
           display: "flex",
           flexDirection: "column",
@@ -170,11 +170,11 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
         <div
           style={{
             padding: "18px 24px",
-            borderBottom: "1px solid #E5E7EB",
+            borderBottom: "1px solid var(--vi-border)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            backgroundColor: "#FFFFFF",
+            backgroundColor: "var(--vi-surface)",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
@@ -182,9 +182,9 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
               style={{
                 width: "36px",
                 height: "36px",
-                borderRadius: "10px",
+                borderRadius: "var(--vi-r-sm)",
                 backgroundColor: "rgba(10, 132, 255, 0.1)",
-                color: "#0A84FF",
+                color: "var(--vi-blue)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -193,10 +193,10 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
               <Sliders size={20} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: "1.1rem", fontWeight: "700", color: "#0F172A" }}>
+              <h3 style={{ margin: 0, fontSize: "1.1rem", fontWeight: "700", color: "var(--vi-text)" }}>
                 Customize Card KPIs & Display
               </h3>
-              <p style={{ margin: 0, fontSize: "0.8rem", color: "#64748B" }}>
+              <p style={{ margin: 0, fontSize: "0.8rem", color: "var(--vi-text-2)" }}>
                 Select up to 4 primary KPIs, 2 video metrics, and card display preferences.
               </p>
             </div>
@@ -207,10 +207,10 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
             style={{
               width: "32px",
               height: "32px",
-              borderRadius: "8px",
-              border: "1px solid #E5E7EB",
-              backgroundColor: "#FFFFFF",
-              color: "#64748B",
+              borderRadius: "var(--vi-r-sm)",
+              border: "1px solid var(--vi-border)",
+              backgroundColor: "var(--vi-surface)",
+              color: "var(--vi-text-2)",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
@@ -235,9 +235,9 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
           {/* LIVE PREVIEW BANNER */}
           <div
             style={{
-              backgroundColor: "#F8FAFC",
-              border: "1px solid #E2E8F0",
-              borderRadius: "12px",
+              backgroundColor: "var(--vi-surface-hover)",
+              border: "1px solid var(--vi-border-strong)",
+              borderRadius: "var(--vi-r-lg)",
               padding: "16px",
               display: "flex",
               flexDirection: "column",
@@ -247,11 +247,11 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                 <Sparkles size={16} color="#0A84FF" />
-                <span style={{ fontSize: "0.85rem", fontWeight: "700", color: "#0F172A" }}>
+                <span style={{ fontSize: "0.85rem", fontWeight: "700", color: "var(--vi-text)" }}>
                   Live Card Preview
                 </span>
               </div>
-              <span style={{ fontSize: "0.75rem", color: "#64748B" }}>
+              <span style={{ fontSize: "0.75rem", color: "var(--vi-text-2)" }}>
                 Updates dynamically with your selections
               </span>
             </div>
@@ -259,9 +259,9 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
             {/* Mock Live Preview Card */}
             <div
               style={{
-                backgroundColor: "#FFFFFF",
-                borderRadius: "12px",
-                border: "1px solid #E5E7EB",
+                backgroundColor: "var(--vi-surface)",
+                borderRadius: "var(--vi-r-lg)",
+                border: "1px solid var(--vi-border)",
                 padding: "12px",
                 display: "flex",
                 flexDirection: "column",
@@ -270,10 +270,10 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
               }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontWeight: "600", fontSize: "0.85rem", color: "#0F172A" }}>
+                <span style={{ fontWeight: "600", fontSize: "0.85rem", color: "var(--vi-text)" }}>
                   {MOCK_PREVIEW_CREATIVE.ad_name}
                 </span>
-                <span style={{ fontSize: "0.7rem", backgroundColor: "rgba(10, 132, 255, 0.1)", color: "#0A84FF", padding: "2px 8px", borderRadius: "999px", fontWeight: "600" }}>
+                <span style={{ fontSize: "0.7rem", backgroundColor: "rgba(10, 132, 255, 0.1)", color: "var(--vi-blue)", padding: "2px 8px", borderRadius: "999px", fontWeight: "600" }}>
                   Video Creative
                 </span>
               </div>
@@ -293,19 +293,19 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                     <div
                       key={kpiId}
                       style={{
-                        backgroundColor: "#F8FAFC",
-                        border: "1px solid #F1F5F9",
-                        borderRadius: "8px",
+                        backgroundColor: "var(--vi-surface-hover)",
+                        border: "1px solid var(--vi-surface-muted)",
+                        borderRadius: "var(--vi-r-sm)",
                         padding: "6px 10px",
                         display: "flex",
                         flexDirection: "column",
                         gap: "2px",
                       }}
                     >
-                      <span style={{ fontSize: "11px", color: "#64748B", fontWeight: "500" }}>
+                      <span style={{ fontSize: "11px", color: "var(--vi-text-2)", fontWeight: "500" }}>
                         {kpiDef.label}
                       </span>
-                      <strong style={{ fontSize: "12.5px", color: "#0F172A", fontWeight: "700" }}>
+                      <strong style={{ fontSize: "12.5px", color: "var(--vi-text)", fontWeight: "700" }}>
                         {formatKpiDisplayValue(kpiDef, MOCK_PREVIEW_CREATIVE)}
                       </strong>
                     </div>
@@ -317,9 +317,9 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
               {draftVideo.length > 0 && (
                 <div
                   style={{
-                    backgroundColor: "#F8FAFC",
-                    border: "1px solid #F1F5F9",
-                    borderRadius: "8px",
+                    backgroundColor: "var(--vi-surface-hover)",
+                    border: "1px solid var(--vi-surface-muted)",
+                    borderRadius: "var(--vi-r-sm)",
                     padding: "6px 10px",
                     display: "flex",
                     alignItems: "center",
@@ -332,7 +332,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                     if (!kpiDef) return null;
                     return (
                       <div key={kpiId} style={{ display: "flex", gap: "4px", alignItems: "center" }}>
-                        <span style={{ color: "#64748B", fontWeight: "500" }}>{kpiDef.label}:</span>
+                        <span style={{ color: "var(--vi-text-2)", fontWeight: "500" }}>{kpiDef.label}:</span>
                         <strong style={{ color: "#8B5CF6", fontWeight: "700" }}>
                           {formatKpiDisplayValue(kpiDef, MOCK_PREVIEW_CREATIVE)}
                         </strong>
@@ -346,9 +346,9 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
               {draftShowHookHold && (
                 <div
                   style={{
-                    backgroundColor: "#F8FAFC",
-                    border: "1px solid #F1F5F9",
-                    borderRadius: "8px",
+                    backgroundColor: "var(--vi-surface-hover)",
+                    border: "1px solid var(--vi-surface-muted)",
+                    borderRadius: "var(--vi-r-sm)",
                     padding: "6px 10px",
                     display: "flex",
                     alignItems: "center",
@@ -357,11 +357,11 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                   }}
                 >
                   <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
-                    <span style={{ color: "#64748B", fontWeight: "500" }}>Hook:</span>
+                    <span style={{ color: "var(--vi-text-2)", fontWeight: "500" }}>Hook:</span>
                     <strong style={{ color: "#8B5CF6", fontWeight: "700" }}>9.07%</strong>
                   </div>
                   <div style={{ display: "flex", gap: "4px", alignItems: "center" }}>
-                    <span style={{ color: "#64748B", fontWeight: "500" }}>Hold:</span>
+                    <span style={{ color: "var(--vi-text-2)", fontWeight: "500" }}>Hold:</span>
                     <strong style={{ color: "#EC4899", fontWeight: "700" }}>19.93%</strong>
                   </div>
                 </div>
@@ -382,7 +382,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                       style={{
                         fontSize: "11px",
                         fontWeight: "600",
-                        color: "#0A84FF",
+                        color: "var(--vi-blue)",
                         display: "inline-flex",
                         alignItems: "center",
                         gap: "3px",
@@ -423,7 +423,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
           <div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <h4 style={{ margin: 0, fontSize: "0.9rem", fontWeight: "700", color: "#0F172A" }}>
+                <h4 style={{ margin: 0, fontSize: "0.9rem", fontWeight: "700", color: "var(--vi-text)" }}>
                   Primary KPIs
                 </h4>
                 <span
@@ -441,7 +441,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
               </div>
 
               {isPrimaryLimitReached && (
-                <span style={{ fontSize: "0.75rem", color: "#64748B", display: "flex", alignItems: "center", gap: "4px" }}>
+                <span style={{ fontSize: "0.75rem", color: "var(--vi-text-2)", display: "flex", alignItems: "center", gap: "4px" }}>
                   <Info size={12} color="#EF4444" /> Maximum {PRIMARY_KPI_LIMIT} primary KPIs selected
                 </span>
               )}
@@ -469,10 +469,10 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                       alignItems: "center",
                       justifyContent: "space-between",
                       padding: "10px 14px",
-                      borderRadius: "10px",
+                      borderRadius: "var(--vi-r-sm)",
                       border: isSelected
                         ? "1.5px solid #0A84FF"
-                        : "1px solid var(--color-border, #E5E7EB)",
+                        : "1px solid var(--vi-border)",
                       backgroundColor: isSelected ? "rgba(10, 132, 255, 0.04)" : "#FFFFFF",
                       cursor: isDisabled ? "not-allowed" : "pointer",
                       opacity: isDisabled ? 0.45 : 1,
@@ -494,7 +494,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        color: "#FFFFFF",
+                        color: "var(--vi-surface)",
                       }}
                     >
                       {isSelected && <Check size={12} strokeWidth={3} />}
@@ -509,7 +509,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
           <div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <h4 style={{ margin: 0, fontSize: "0.9rem", fontWeight: "700", color: "#0F172A" }}>
+                <h4 style={{ margin: 0, fontSize: "0.9rem", fontWeight: "700", color: "var(--vi-text)" }}>
                   Video Metrics
                 </h4>
                 <span
@@ -527,7 +527,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
               </div>
 
               {isVideoLimitReached && (
-                <span style={{ fontSize: "0.75rem", color: "#64748B", display: "flex", alignItems: "center", gap: "4px" }}>
+                <span style={{ fontSize: "0.75rem", color: "var(--vi-text-2)", display: "flex", alignItems: "center", gap: "4px" }}>
                   <Info size={12} color="#EF4444" /> Maximum {VIDEO_KPI_LIMIT} video metrics selected
                 </span>
               )}
@@ -555,10 +555,10 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                       alignItems: "center",
                       justifyContent: "space-between",
                       padding: "10px 14px",
-                      borderRadius: "10px",
+                      borderRadius: "var(--vi-r-sm)",
                       border: isSelected
                         ? "1.5px solid #8B5CF6"
-                        : "1px solid var(--color-border, #E5E7EB)",
+                        : "1px solid var(--vi-border)",
                       backgroundColor: isSelected ? "rgba(139, 92, 246, 0.04)" : "#FFFFFF",
                       cursor: isDisabled ? "not-allowed" : "pointer",
                       opacity: isDisabled ? 0.45 : 1,
@@ -580,7 +580,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        color: "#FFFFFF",
+                        color: "var(--vi-surface)",
                       }}
                     >
                       {isSelected && <Check size={12} strokeWidth={3} />}
@@ -594,7 +594,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
           {/* 3. VIDEO ENGAGEMENT SECTION */}
           <div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "4px" }}>
-              <h4 style={{ margin: 0, fontSize: "0.9rem", fontWeight: "700", color: "#0F172A" }}>
+              <h4 style={{ margin: 0, fontSize: "0.9rem", fontWeight: "700", color: "var(--vi-text)" }}>
                 Video Engagement
               </h4>
               <span
@@ -603,14 +603,14 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                   fontWeight: "600",
                   padding: "2px 8px",
                   borderRadius: "999px",
-                  backgroundColor: draftShowHookHold ? "rgba(139, 92, 246, 0.1)" : "var(--color-surface-subtle, #F1F5F9)",
+                  backgroundColor: draftShowHookHold ? "rgba(139, 92, 246, 0.1)" : "var(--vi-surface-muted)",
                   color: draftShowHookHold ? "#8B5CF6" : "#64748B",
                 }}
               >
                 {draftShowHookHold ? "Enabled" : "Disabled"}
               </span>
             </div>
-            <p style={{ margin: "0 0 10px 0", fontSize: "0.775rem", color: "#64748B" }}>
+            <p style={{ margin: "0 0 10px 0", fontSize: "0.775rem", color: "var(--vi-text-2)" }}>
               Show Hook Rate and Hold Rate below the creative card KPIs.
             </p>
 
@@ -623,10 +623,10 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                 alignItems: "center",
                 justifyContent: "space-between",
                 padding: "10px 14px",
-                borderRadius: "10px",
+                borderRadius: "var(--vi-r-sm)",
                 border: draftShowHookHold
                   ? "1.5px solid #8B5CF6"
-                  : "1px solid var(--color-border, #E5E7EB)",
+                  : "1px solid var(--vi-border)",
                 backgroundColor: draftShowHookHold ? "rgba(139, 92, 246, 0.04)" : "#FFFFFF",
                 cursor: "pointer",
                 transition: "all 0.15s ease",
@@ -647,7 +647,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#FFFFFF",
+                  color: "var(--vi-surface)",
                 }}
               >
                 {draftShowHookHold && <Check size={12} strokeWidth={3} />}
@@ -659,7 +659,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
           <div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <h4 style={{ margin: 0, fontSize: "0.9rem", fontWeight: "700", color: "#0F172A" }}>
+                <h4 style={{ margin: 0, fontSize: "0.9rem", fontWeight: "700", color: "var(--vi-text)" }}>
                   Social Links
                 </h4>
                 <span
@@ -669,7 +669,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                     padding: "2px 8px",
                     borderRadius: "999px",
                     backgroundColor: "rgba(16, 185, 129, 0.1)",
-                    color: "#10B981",
+                    color: "var(--vi-positive)",
                   }}
                 >
                   {socialEnabledCount} / 2 Enabled
@@ -693,10 +693,10 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                   alignItems: "center",
                   justifyContent: "space-between",
                   padding: "10px 14px",
-                  borderRadius: "10px",
+                  borderRadius: "var(--vi-r-sm)",
                   border: draftShowFb
                     ? "1.5px solid #0A84FF"
-                    : "1px solid var(--color-border, #E5E7EB)",
+                    : "1px solid var(--vi-border)",
                   backgroundColor: draftShowFb ? "rgba(10, 132, 255, 0.04)" : "#FFFFFF",
                   cursor: "pointer",
                   transition: "all 0.15s ease",
@@ -717,7 +717,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    color: "#FFFFFF",
+                    color: "var(--vi-surface)",
                   }}
                 >
                   {draftShowFb && <Check size={12} strokeWidth={3} />}
@@ -733,10 +733,10 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                   alignItems: "center",
                   justifyContent: "space-between",
                   padding: "10px 14px",
-                  borderRadius: "10px",
+                  borderRadius: "var(--vi-r-sm)",
                   border: draftShowIg
                     ? "1.5px solid #EC4899"
-                    : "1px solid var(--color-border, #E5E7EB)",
+                    : "1px solid var(--vi-border)",
                   backgroundColor: draftShowIg ? "rgba(236, 72, 153, 0.04)" : "#FFFFFF",
                   cursor: "pointer",
                   transition: "all 0.15s ease",
@@ -757,7 +757,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    color: "#FFFFFF",
+                    color: "var(--vi-surface)",
                   }}
                 >
                   {draftShowIg && <Check size={12} strokeWidth={3} />}
@@ -771,8 +771,8 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
         <div
           style={{
             padding: "16px 24px",
-            borderTop: "1px solid #E5E7EB",
-            backgroundColor: "#FFFFFF",
+            borderTop: "1px solid var(--vi-border)",
+            backgroundColor: "var(--vi-surface)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -786,10 +786,10 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
               alignItems: "center",
               gap: "6px",
               padding: "8px 14px",
-              borderRadius: "8px",
-              border: "1px solid #E5E7EB",
-              backgroundColor: "#FFFFFF",
-              color: "#64748B",
+              borderRadius: "var(--vi-r-sm)",
+              border: "1px solid var(--vi-border)",
+              backgroundColor: "var(--vi-surface)",
+              color: "var(--vi-text-2)",
               fontSize: "0.825rem",
               fontWeight: "600",
               cursor: "pointer",
@@ -805,10 +805,10 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
               onClick={onClose}
               style={{
                 padding: "8px 16px",
-                borderRadius: "8px",
-                border: "1px solid #E5E7EB",
-                backgroundColor: "#FFFFFF",
-                color: "#0F172A",
+                borderRadius: "var(--vi-r-sm)",
+                border: "1px solid var(--vi-border)",
+                backgroundColor: "var(--vi-surface)",
+                color: "var(--vi-text)",
                 fontSize: "0.825rem",
                 fontWeight: "600",
                 cursor: "pointer",
@@ -823,15 +823,15 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
               disabled={saving || draftPrimary.length === 0}
               style={{
                 padding: "8px 20px",
-                borderRadius: "8px",
-                backgroundColor: "#0A84FF",
-                color: "#FFFFFF",
+                borderRadius: "var(--vi-r-sm)",
+                backgroundColor: "var(--vi-blue)",
+                color: "var(--vi-surface)",
                 fontSize: "0.825rem",
                 fontWeight: "600",
                 border: "none",
                 cursor: saving || draftPrimary.length === 0 ? "not-allowed" : "pointer",
                 opacity: saving || draftPrimary.length === 0 ? 0.6 : 1,
-                boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05)",
+                boxShadow: "var(--vi-shadow-card)",
               }}
             >
               {saving ? "Saving..." : "Save Preferences"}

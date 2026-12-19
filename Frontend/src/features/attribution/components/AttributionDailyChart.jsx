@@ -22,12 +22,12 @@ export const AttributionDailyChart = ({ dailyData = [], currency = "INR" }) => {
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "16px",
-        border: "1px solid #E5E7EB",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px solid var(--vi-border)",
         padding: "20px 24px",
         marginBottom: "24px",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.03)",
+        boxShadow: "var(--vi-shadow-card)",
       }}
     >
       {/* Header Row: Title & Metric Mode Toggle */}
@@ -42,10 +42,10 @@ export const AttributionDailyChart = ({ dailyData = [], currency = "INR" }) => {
         }}
       >
         <div>
-          <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+          <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
             Daily Attribution Performance
           </h3>
-          <p style={{ margin: "2px 0 0 0", fontSize: "13px", color: "#64748B" }}>
+          <p style={{ margin: "2px 0 0 0", fontSize: "13px", color: "var(--vi-text-2)" }}>
             Attribution trends over time across Meta, Google, and Not Attribution
           </p>
         </div>
@@ -54,8 +54,8 @@ export const AttributionDailyChart = ({ dailyData = [], currency = "INR" }) => {
         <div
           style={{
             display: "inline-flex",
-            backgroundColor: "#F1F5F9",
-            borderRadius: "8px",
+            backgroundColor: "var(--vi-surface-muted)",
+            borderRadius: "var(--vi-r-sm)",
             padding: "3px",
           }}
         >
@@ -102,15 +102,15 @@ export const AttributionDailyChart = ({ dailyData = [], currency = "INR" }) => {
       <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "16px", fontSize: "12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           <div style={{ width: "10px", height: "10px", borderRadius: "2px", backgroundColor: GROUP_COLORS.meta.primary }} />
-          <span style={{ color: "#475569", fontWeight: "500" }}>Meta</span>
+          <span style={{ color: "var(--vi-text-2)", fontWeight: "500" }}>Meta</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           <div style={{ width: "10px", height: "10px", borderRadius: "2px", backgroundColor: GROUP_COLORS.google.primary }} />
-          <span style={{ color: "#475569", fontWeight: "500" }}>Google</span>
+          <span style={{ color: "var(--vi-text-2)", fontWeight: "500" }}>Google</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           <div style={{ width: "10px", height: "10px", borderRadius: "2px", backgroundColor: GROUP_COLORS.not_attribution.primary }} />
-          <span style={{ color: "#475569", fontWeight: "500" }}>Not Attribution</span>
+          <span style={{ color: "var(--vi-text-2)", fontWeight: "500" }}>Not Attribution</span>
         </div>
       </div>
 
@@ -158,10 +158,10 @@ export const AttributionDailyChart = ({ dailyData = [], currency = "INR" }) => {
                       position: "absolute",
                       bottom: "100%",
                       marginBottom: "8px",
-                      backgroundColor: "#0F172A",
-                      color: "#FFFFFF",
+                      backgroundColor: "var(--vi-text)",
+                      color: "var(--vi-surface)",
                       padding: "8px 12px",
-                      borderRadius: "8px",
+                      borderRadius: "var(--vi-r-sm)",
                       fontSize: "11px",
                       whiteSpace: "nowrap",
                       zIndex: 10,
@@ -169,13 +169,13 @@ export const AttributionDailyChart = ({ dailyData = [], currency = "INR" }) => {
                       pointerEvents: "none",
                     }}
                   >
-                    <div style={{ fontWeight: "700", borderBottom: "1px solid #334155", paddingBottom: "4px", marginBottom: "4px" }}>
+                    <div style={{ fontWeight: "700", borderBottom: "1px solid var(--vi-text-2)", paddingBottom: "4px", marginBottom: "4px" }}>
                       {d.date}
                     </div>
                     <div>Meta: {formatMetric(metaVal, metricMode === "orders" ? "number" : "currency", currency)}</div>
                     <div>Google: {formatMetric(googleVal, metricMode === "orders" ? "number" : "currency", currency)}</div>
                     <div>Not Attribution: {formatMetric(notAttrVal, metricMode === "orders" ? "number" : "currency", currency)}</div>
-                    <div style={{ fontWeight: "700", marginTop: "4px", paddingTop: "4px", borderTop: "1px dashed #334155" }}>
+                    <div style={{ fontWeight: "700", marginTop: "4px", paddingTop: "4px", borderTop: "1px dashed var(--vi-text-2)" }}>
                       Total: {formatMetric(totalDay, metricMode === "orders" ? "number" : "currency", currency)}
                     </div>
                   </div>
@@ -191,7 +191,7 @@ export const AttributionDailyChart = ({ dailyData = [], currency = "INR" }) => {
                     flexDirection: "column-reverse",
                     borderRadius: "4px 4px 0 0",
                     overflow: "hidden",
-                    backgroundColor: "#F1F5F9",
+                    backgroundColor: "var(--vi-surface-muted)",
                     transition: "transform 0.15s ease",
                     transform: isHovered ? "scaleY(1.05)" : "none",
                   }}

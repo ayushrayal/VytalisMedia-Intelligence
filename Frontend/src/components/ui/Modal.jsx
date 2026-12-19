@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { X } from "lucide-react";
 
 /**
  * Generic Modal UI Primitive.
@@ -10,13 +11,13 @@ export const Modal = ({
   title,
   children,
   maxWidth = "500px",
-  width = "90%",
-  borderRadius = "var(--radius-card, 16px)",
-  border = "1px solid var(--color-border, #E8EAED)",
-  padding = "24px 28px",
-  backdropColor = "rgba(15, 23, 42, 0.35)",
-  backdropFilter = "blur(4px)",
-  boxShadow = "0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04)",
+  width = "calc(100% - 32px)",
+  borderRadius = "var(--vi-r-xl)",
+  border = "none",
+  padding = "24px",
+  backdropColor = "rgba(11, 15, 23, 0.36)",
+  backdropFilter = "blur(2px)",
+  boxShadow = "0 30px 80px -20px rgba(11, 15, 23, 0.35)",
   showCloseButton = true,
   ariaLabelledBy,
   ariaDescribedBy,
@@ -111,8 +112,9 @@ export const Modal = ({
         alignItems: "center",
         justifyContent: "center",
         zIndex: 1000,
+        padding: "16px",
       }}
-      className="vytalis-backdrop-animate"
+      className="vytalis-backdrop-animate vi-modal-backdrop"
       onClick={onClose}
     >
       <div
@@ -124,7 +126,7 @@ export const Modal = ({
         tabIndex={-1}
         className="vytalis-modal-animate"
         style={{
-          backgroundColor: "#FFFFFF",
+          backgroundColor: "var(--vi-surface)",
           borderRadius: borderRadius,
           border: border,
           padding: padding,
@@ -132,6 +134,8 @@ export const Modal = ({
           width: width,
           boxShadow: boxShadow,
           outline: "none",
+          maxHeight: "calc(100vh - 32px)",
+          overflowY: "auto",
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -149,12 +153,7 @@ export const Modal = ({
             >
               <h3
                 id={ariaLabelledBy}
-                style={{
-                  margin: 0,
-                  fontSize: "1.2rem",
-                  color: "var(--color-text-primary, #111827)",
-                  fontWeight: "700",
-                }}
+                className="vi-dialog__title"
               >
                 {title}
               </h3>
@@ -162,18 +161,9 @@ export const Modal = ({
                 <button
                   onClick={onClose}
                   aria-label="Close dialog"
-                  style={{
-                    background: "none",
-                    border: "none",
-                    color: "var(--color-text-muted, #94A3B8)",
-                    fontSize: "1.4rem",
-                    cursor: "pointer",
-                    padding: "2px 6px",
-                    lineHeight: 1,
-                    borderRadius: "4px",
-                  }}
+                  className="vi-btn vi-btn--ghost vi-btn--sm vi-icon-btn"
                 >
-                  ×
+                  <X size={16} />
                 </button>
               )}
             </div>

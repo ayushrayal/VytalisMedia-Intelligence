@@ -150,50 +150,32 @@ export const WinningCreatives = () => {
   };
 
   return (
-    <div>
+    <div className="vi-page">
       <PageHeader
-        title="Winning Creatives"
-        subtitle="Creatives performing above the selected ROAS threshold."
+        title="Winning creatives"
+        subtitle="Creatives beating your ROAS threshold in the selected period."
         actions={
-          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
-            <button
-              type="button"
-              onClick={() => setIsCustomizeModalOpen(true)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                padding: "8px 14px",
-                borderRadius: "8px",
-                border: "1px solid var(--color-border, #E5E7EB)",
-                backgroundColor: "#FFFFFF",
-                color: "var(--color-text-primary, #0F172A)",
-                fontSize: "0.825rem",
-                fontWeight: "600",
-                cursor: "pointer",
-                boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05)",
-                transition: "all 0.15s ease",
-              }}
-            >
-              <Sliders size={14} color="#0A84FF" />
-              <span>Customize Cards</span>
-            </button>
-            <AccountSwitcher onAccountSwitched={fetchData} />
+          <Button variant="secondary" onClick={() => setIsCustomizeModalOpen(true)}>
+            <Sliders size={15} /> Customize cards
+          </Button>
+        }
+        filters={
+          <>
             <DateFilter onChange={(params) => setDateParams(params)} />
+            <AccountSwitcher onAccountSwitched={fetchData} />
             <SpendFilter value={spendFilter} onChange={setSpendFilter} />
             <StatusFilter value={statusFilter} onChange={setStatusFilter} />
-          </div>
+          </>
         }
       />
 
       {isDisplayLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className="vi-stack vi-stack--lg">
           <ContextualLoader isLoading={loading} onComplete={handleComplete} section="meta-winning" minHeight="auto" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "20px" }}>
-            <Skeleton height="360px" />
-            <Skeleton height="360px" />
-            <Skeleton height="360px" />
-            <Skeleton height="360px" />
+          <div className="vi-grid vi-grid--creatives">
+            {Array.from({ length: 8 }, (_, i) => (
+              <Skeleton key={i} height="372px" />
+            ))}
           </div>
         </div>
       ) : error ? (
@@ -205,8 +187,8 @@ export const WinningCreatives = () => {
           title="No creatives found"
           description="Try changing your filters."
           action={
-            <Button variant="outline" onClick={handleClearFilters}>
-              Clear Filters
+            <Button variant="secondary" onClick={handleClearFilters}>
+              Clear filters
             </Button>
           }
         />

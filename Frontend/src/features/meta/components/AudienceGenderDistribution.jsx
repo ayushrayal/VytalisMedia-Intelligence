@@ -83,21 +83,21 @@ export const AudienceGenderDistribution = ({
       {/* 1. PIE / DONUT BREAKDOWN CARD */}
       <div
         style={{
-          backgroundColor: "#FFFFFF",
-          borderRadius: "var(--radius-card, 12px)",
-          border: "1px solid var(--color-border, #E5E7EB)",
+          backgroundColor: "var(--vi-surface)",
+          borderRadius: "var(--vi-r-lg)",
+          border: "1px solid var(--color-border, var(--vi-border))",
           padding: "20px 24px",
           display: "flex",
           flexDirection: "column",
           gap: "16px",
-          boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))",
+          boxShadow: "var(--vi-shadow-card)",
         }}
       >
         <div>
-          <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--color-text-primary, #0F172A)" }}>
+          <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--color-text-primary, var(--vi-text))" }}>
             Gender Breakdown
           </h4>
-          <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, #64748B)" }}>
+          <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, var(--vi-text-2))" }}>
             Share of {activeMetricObj ? activeMetricObj.label.toLowerCase() : "audience"} by gender
           </span>
         </div>
@@ -108,7 +108,7 @@ export const AudienceGenderDistribution = ({
             style={{
               height: "12px",
               width: "100%",
-              backgroundColor: "var(--color-surface-subtle, #F1F5F9)",
+              backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))",
               borderRadius: "999px",
               overflow: "hidden",
               display: "flex",
@@ -148,21 +148,21 @@ export const AudienceGenderDistribution = ({
                     alignItems: "center",
                     justifyContent: "space-between",
                     padding: "8px 12px",
-                    borderRadius: "8px",
-                    backgroundColor: "var(--color-surface-subtle, #F1F5F9)",
+                    borderRadius: "var(--vi-r-sm)",
+                    backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                     <div style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: seg.color }} />
-                    <span style={{ fontSize: "0.825rem", fontWeight: "600", color: "var(--color-text-primary, #0F172A)" }}>
+                    <span style={{ fontSize: "0.825rem", fontWeight: "600", color: "var(--color-text-primary, var(--vi-text))" }}>
                       {seg.label}
                     </span>
                   </div>
                   <div style={{ textAlign: "right" }}>
-                    <strong style={{ fontSize: "0.825rem", color: "var(--color-text-primary, #0F172A)", display: "block" }}>
+                    <strong style={{ fontSize: "0.825rem", color: "var(--color-text-primary, var(--vi-text))", display: "block" }}>
                       {pctStr}%
                     </strong>
-                    <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, #94A3B8)" }}>
+                    <span style={{ fontSize: "0.72rem", color: "var(--color-text-muted, var(--vi-text-3))" }}>
                       {formattedVal}
                     </span>
                   </div>
@@ -176,28 +176,28 @@ export const AudienceGenderDistribution = ({
       {/* 2. BAR CHART - GENDER PERFORMANCE COMPARISON */}
       <div
         style={{
-          backgroundColor: "#FFFFFF",
-          borderRadius: "var(--radius-card, 12px)",
-          border: "1px solid var(--color-border, #E5E7EB)",
+          backgroundColor: "var(--vi-surface)",
+          borderRadius: "var(--vi-r-lg)",
+          border: "1px solid var(--color-border, var(--vi-border))",
           padding: "20px 24px",
           display: "flex",
           flexDirection: "column",
           gap: "16px",
-          boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))",
+          boxShadow: "var(--vi-shadow-card)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px" }}>
           <div>
-            <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--color-text-primary, #0F172A)" }}>
+            <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--color-text-primary, var(--vi-text))" }}>
               Gender Comparison
             </h4>
-            <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, #64748B)" }}>
+            <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, var(--vi-text-2))" }}>
               Metric breakdown by gender
             </span>
           </div>
 
           {/* Dynamic Metric Selector Pills (Flex Wrap - No Scrollbar) */}
-          <div style={{ display: "flex", flexWrap: "wrap", backgroundColor: "var(--color-surface-subtle, #F1F5F9)", borderRadius: "6px", padding: "4px", border: "1px solid var(--color-border, #E5E7EB)", gap: "4px" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))", borderRadius: "6px", padding: "4px", border: "1px solid var(--color-border, var(--vi-border))", gap: "4px" }}>
             {genderMetrics.map((m) => {
               const active = metric === m.key;
               return (
@@ -209,12 +209,12 @@ export const AudienceGenderDistribution = ({
                     border: "none",
                     borderRadius: "4px",
                     backgroundColor: active ? "#FFFFFF" : "transparent",
-                    color: active ? "#0A84FF" : "var(--color-text-secondary, #64748B)",
+                    color: active ? "#0A84FF" : "var(--vi-text-2)",
                     fontWeight: active ? "700" : "500",
                     fontSize: "0.75rem",
                     cursor: "pointer",
                     whiteSpace: "nowrap",
-                    boxShadow: active ? "0 1px 2px rgba(0, 0, 0, 0.05)" : "none",
+                    boxShadow: active ? "var(--vi-shadow-card)" : "none",
                     transition: "all 0.15s ease",
                   }}
                 >
@@ -236,7 +236,7 @@ export const AudienceGenderDistribution = ({
             return (
               <div key={seg.label} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.825rem" }}>
-                  <span style={{ fontWeight: "600", color: "var(--color-text-primary, #0F172A)" }}>
+                  <span style={{ fontWeight: "600", color: "var(--color-text-primary, var(--vi-text))" }}>
                     {seg.label}
                   </span>
                   <span style={{ fontWeight: "700", color: seg.color }}>
@@ -247,7 +247,7 @@ export const AudienceGenderDistribution = ({
                   style={{
                     height: "8px",
                     width: "100%",
-                    backgroundColor: "var(--color-surface-subtle, #F1F5F9)",
+                    backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))",
                     borderRadius: "999px",
                     overflow: "hidden",
                   }}

@@ -360,32 +360,29 @@ export const Audience = () => {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-      {/* PAGE HEADER */}
       <PageHeader
-        title="Meta Audience Demographics"
-        subtitle="Demographic audience breakdown by age group, gender, spend, and conversion funnel metrics"
-        actions={
-          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
-            <AccountSwitcher onAccountSwitched={fetchData} />
+        title="Audience"
+        subtitle="Spend, revenue and conversions by age and gender for the selected period."
+        actions={<CustomizeFieldsModal activeMetricKeys={activeMetricKeys} onChange={setActiveMetricKeys} />}
+        filters={
+          <>
             <DateFilter onChange={(params) => setDateParams(params)} />
+            <AccountSwitcher onAccountSwitched={fetchData} />
             <SpendFilter value={spendFilter} onChange={setSpendFilter} />
-            <CustomizeFieldsModal activeMetricKeys={activeMetricKeys} onChange={setActiveMetricKeys} />
-          </div>
+          </>
         }
       />
 
       {isDisplayLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className="vi-stack vi-stack--lg">
           <ContextualLoader isLoading={loading} onComplete={handleComplete} section="meta-audience" minHeight="auto" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
+          <div className="vi-grid vi-grid--kpi">
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} height="132px" />
+            ))}
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px" }}>
+          <div className="vi-grid vi-grid--2">
             <Skeleton height="280px" />
             <Skeleton height="280px" />
           </div>
@@ -402,8 +399,8 @@ export const Audience = () => {
           title="No matching results found"
           description="No demographic records match your selected spend filter."
           action={
-            <Button variant="outline" onClick={() => setSpendFilter("all")}>
-              Clear Filters
+            <Button variant="secondary" onClick={() => setSpendFilter("all")}>
+              Clear filters
             </Button>
           }
         />

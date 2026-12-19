@@ -256,47 +256,18 @@ export const UserPermissionsModal = ({
   };
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: "rgba(15, 23, 42, 0.6)",
-        backdropFilter: "blur(4px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 1000,
-        padding: "16px",
-      }}
-      onClick={() => !saving && onClose()}
-    >
-      <div
-        style={{
-          width: "100%",
-          maxWidth: "680px",
-          maxHeight: "90vh",
-          backgroundColor: "#FFFFFF",
-          borderRadius: "16px",
-          boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.15)",
-          border: "1px solid #E2E8F0",
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
-        }}
-        onClick={(e) => e.stopPropagation()}
+    <div className="vi-modal-shell" onClick={() => !saving && onClose()}>
+      <div className="vi-modal-card" style={{ maxWidth: 680, padding: 0, overflow: "hidden" }} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div
           style={{
             padding: "20px 24px",
-            borderBottom: "1px solid #E2E8F0",
+            borderBottom: "1px solid var(--vi-border-strong)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            backgroundColor: "#F8FAFC",
+            backgroundColor: "var(--vi-surface-hover)",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -304,9 +275,9 @@ export const UserPermissionsModal = ({
               style={{
                 width: "40px",
                 height: "40px",
-                borderRadius: "10px",
+                borderRadius: "var(--vi-r-sm)",
                 backgroundColor: "rgba(10, 132, 255, 0.1)",
-                color: "#0A84FF",
+                color: "var(--vi-blue)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -315,10 +286,10 @@ export const UserPermissionsModal = ({
               <Shield size={20} />
             </div>
             <div>
-              <h2 style={{ margin: 0, fontSize: "17px", fontWeight: "700", color: "#0F2742" }}>
-                Permission Controls · {targetUser.name}
+              <h2 style={{ margin: 0, fontSize: "17px", fontWeight: "700", color: "var(--vi-text)" }}>
+                Permissions · {targetUser.name}
               </h2>
-              <p style={{ margin: 0, fontSize: "12px", color: "#64748B" }}>
+              <p style={{ margin: 0, fontSize: "12px", color: "var(--vi-text-2)" }}>
                 Role: <span style={{ fontWeight: "600", textTransform: "capitalize" }}>{targetUser.role}</span> | Email: {targetUser.email}
               </p>
             </div>
@@ -330,10 +301,10 @@ export const UserPermissionsModal = ({
             style={{
               width: "32px",
               height: "32px",
-              borderRadius: "8px",
-              border: "1px solid #E2E8F0",
-              backgroundColor: "#FFFFFF",
-              color: "#64748B",
+              borderRadius: "var(--vi-r-sm)",
+              border: "1px solid var(--vi-border-strong)",
+              backgroundColor: "var(--vi-surface)",
+              color: "var(--vi-text-2)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -346,7 +317,7 @@ export const UserPermissionsModal = ({
 
         {/* Tab Selection (Matrix vs Global System Controls for Root Admin) */}
         {isViewerRootAdmin && (
-          <div style={{ display: "flex", borderBottom: "1px solid #E2E8F0", backgroundColor: "#FFFFFF", padding: "0 24px" }}>
+          <div style={{ display: "flex", borderBottom: "1px solid var(--vi-border-strong)", backgroundColor: "var(--vi-surface)", padding: "0 24px" }}>
             <button
               type="button"
               onClick={() => setActiveTab("matrix")}
@@ -364,7 +335,7 @@ export const UserPermissionsModal = ({
                 gap: "6px",
               }}
             >
-              <Shield size={14} /> User Permissions
+              <Shield size={14} /> This user
             </button>
             <button
               type="button"
@@ -383,19 +354,19 @@ export const UserPermissionsModal = ({
                 gap: "6px",
               }}
             >
-              <Globe size={14} /> Global System Restrictions (Root Admin)
+              <Globe size={14} /> Global restrictions
             </button>
           </div>
         )}
 
         {/* Modal Feedback & Errors */}
         {feedback && (
-          <div style={{ padding: "10px 24px", backgroundColor: "rgba(16, 185, 129, 0.1)", color: "#059669", fontSize: "13px", fontWeight: "600", display: "flex", alignItems: "center", gap: "8px" }}>
+          <div style={{ padding: "10px 24px", backgroundColor: "rgba(16, 185, 129, 0.1)", color: "var(--vi-positive)", fontSize: "13px", fontWeight: "600", display: "flex", alignItems: "center", gap: "8px" }}>
             <Check size={16} /> {feedback}
           </div>
         )}
         {error && (
-          <div style={{ padding: "10px 24px", backgroundColor: "rgba(239, 68, 68, 0.1)", color: "#DC2626", fontSize: "13px", fontWeight: "600", display: "flex", alignItems: "center", gap: "8px" }}>
+          <div style={{ padding: "10px 24px", backgroundColor: "rgba(239, 68, 68, 0.1)", color: "var(--vi-negative)", fontSize: "13px", fontWeight: "600", display: "flex", alignItems: "center", gap: "8px" }}>
             <AlertCircle size={16} /> {error}
           </div>
         )}
@@ -433,8 +404,8 @@ export const UserPermissionsModal = ({
                 if (authorizedKeys.length === 0) return null;
 
                 return (
-                  <div key={section.category} style={{ border: "1px solid #E2E8F0", borderRadius: "12px", overflow: "hidden" }}>
-                    <div style={{ padding: "10px 16px", backgroundColor: "#F8FAFC", borderBottom: "1px solid #E2E8F0", fontSize: "12px", fontWeight: "700", color: "#475569", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                  <div key={section.category} style={{ border: "1px solid var(--vi-border-strong)", borderRadius: "var(--vi-r-lg)", overflow: "hidden" }}>
+                    <div style={{ padding: "10px 16px", backgroundColor: "var(--vi-surface-hover)", borderBottom: "1px solid var(--vi-border-strong)", fontSize: "12px", fontWeight: "700", color: "var(--vi-text-2)", textTransform: "uppercase", letterSpacing: "0.5px" }}>
                       {section.category}
                     </div>
 
@@ -446,10 +417,10 @@ export const UserPermissionsModal = ({
                         const isAssigned = Boolean(assignedPermissions[permKey]);
 
                         let lockLabel = "";
-                        if (lockReason === "disabled_by_root_admin") lockLabel = "🔒 Disabled by Root Admin";
-                        else if (lockReason === "disabled_by_admin") lockLabel = "🔒 Disabled by Admin";
-                        else if (lockReason === "disabled_by_client") lockLabel = "🔒 Disabled by Client";
-                        else if (lockReason === "organization_disabled") lockLabel = "🔒 Organization Disabled";
+                        if (lockReason === "disabled_by_root_admin") lockLabel = "Disabled by root admin";
+                        else if (lockReason === "disabled_by_admin") lockLabel = "Disabled by admin";
+                        else if (lockReason === "disabled_by_client") lockLabel = "Disabled by client";
+                        else if (lockReason === "organization_disabled") lockLabel = "Organization disabled";
 
                         return (
                           <div
@@ -460,17 +431,15 @@ export const UserPermissionsModal = ({
                               alignItems: "center",
                               justifyContent: "space-between",
                               gap: "12px",
-                              borderBottom: "1px solid #F1F5F9",
+                              borderBottom: "1px solid var(--vi-surface-muted)",
                               backgroundColor: isLocked ? "#FAF5FF" : "#FFFFFF",
                             }}
                           >
                             <div>
-                              <span style={{ fontSize: "13.5px", fontWeight: "600", color: "#0F2742", display: "block" }}>
+                              <span style={{ fontSize: "13.5px", fontWeight: "600", color: "var(--vi-text)", display: "block" }}>
                                 {PERMISSION_LABELS[permKey] || permKey}
                               </span>
-                              <span style={{ fontSize: "11px", color: "#64748B" }}>
-                                Key: {permKey}
-                              </span>
+                              <span className="vi-mono" style={{ fontSize: 11, color: "var(--vi-text-3)" }}>{permKey}</span>
                             </div>
 
                             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
@@ -494,40 +463,11 @@ export const UserPermissionsModal = ({
                                   <span>{lockLabel}</span>
                                 </span>
                               ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleAssigned(permKey)}
-                                  style={{
-                                    position: "relative",
-                                    width: "44px",
-                                    height: "24px",
-                                    borderRadius: "12px",
-                                    backgroundColor: isAssigned ? "#0A84FF" : "#CBD5E1",
-                                    border: "none",
-                                    cursor: "pointer",
-                                    transition: "background-color 0.2s ease",
-                                    padding: 0,
-                                    outline: "none",
-                                  }}
-                                >
-                                  <span
-                                    style={{
-                                      position: "absolute",
-                                      top: "2px",
-                                      left: isAssigned ? "22px" : "2px",
-                                      width: "20px",
-                                      height: "20px",
-                                      borderRadius: "50%",
-                                      backgroundColor: "#FFFFFF",
-                                      boxShadow: "0 1px 3px rgba(0, 0, 0, 0.2)",
-                                      transition: "left 0.2s ease",
-                                    }}
-                                  />
-                                </button>
+                                <button                                  type="button"                                  role="switch"                                  className="vi-switch"                                  aria-checked={isAssigned}                                  aria-label={`${PERMISSION_LABELS[permKey] || permKey}: ${isAssigned ? "on" : "off"}`}                                  onClick={() => handleToggleAssigned(permKey)}                                  />
                               )}
 
-                              <span style={{ fontSize: "12px", fontWeight: "700", minWidth: "30px", color: isAssigned ? "#0A84FF" : "#64748B" }}>
-                                {isAssigned ? "ON" : "OFF"}
+                              <span style={{ fontSize: 12, fontWeight: 550, minWidth: 24, color: isAssigned ? "var(--vi-blue-strong)" : "var(--vi-text-3)" }}>
+                                {isAssigned ? "On" : "Off"}
                               </span>
                             </div>
                           </div>
@@ -541,13 +481,13 @@ export const UserPermissionsModal = ({
           ) : (
             /* GLOBAL SYSTEM RESTRICTIONS (ROOT ADMIN ONLY) */
             <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              <div style={{ padding: "12px 16px", backgroundColor: "rgba(124, 58, 237, 0.08)", border: "1px solid rgba(124, 58, 237, 0.2)", borderRadius: "10px", color: "#6D28D9", fontSize: "13px", lineHeight: "1.4" }}>
+              <div style={{ padding: "12px 16px", backgroundColor: "rgba(124, 58, 237, 0.08)", border: "1px solid rgba(124, 58, 237, 0.2)", borderRadius: "var(--vi-r-sm)", color: "#6D28D9", fontSize: "13px", lineHeight: "1.4" }}>
                 <strong>Root Admin Global Control:</strong> Toggling a permission OFF here globally disables effective access for ALL lower-level users system-wide without overwriting their individual saved configuration.
               </div>
 
               {PERMISSION_SECTIONS.map((section) => (
-                <div key={section.category} style={{ border: "1px solid #E2E8F0", borderRadius: "12px", overflow: "hidden" }}>
-                  <div style={{ padding: "10px 16px", backgroundColor: "#F8FAFC", borderBottom: "1px solid #E2E8F0", fontSize: "12px", fontWeight: "700", color: "#475569", textTransform: "uppercase" }}>
+                <div key={section.category} style={{ border: "1px solid var(--vi-border-strong)", borderRadius: "var(--vi-r-lg)", overflow: "hidden" }}>
+                  <div style={{ padding: "10px 16px", backgroundColor: "var(--vi-surface-hover)", borderBottom: "1px solid var(--vi-border-strong)", fontSize: "12px", fontWeight: "700", color: "var(--vi-text-2)", textTransform: "uppercase" }}>
                     {section.category}
                   </div>
 
@@ -562,38 +502,18 @@ export const UserPermissionsModal = ({
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "space-between",
-                            borderBottom: "1px solid #F1F5F9",
+                            borderBottom: "1px solid var(--vi-surface-muted)",
                             backgroundColor: isGloballyDenied ? "#FEF2F2" : "#FFFFFF",
                           }}
                         >
                           <div>
-                            <span style={{ fontSize: "13.5px", fontWeight: "600", color: "#0F2742", display: "block" }}>
+                            <span style={{ fontSize: "13.5px", fontWeight: "600", color: "var(--vi-text)", display: "block" }}>
                               {PERMISSION_LABELS[permKey] || permKey}
                             </span>
-                            <span style={{ fontSize: "11px", color: "#64748B" }}>
-                              Key: {permKey}
-                            </span>
+                            <span className="vi-mono" style={{ fontSize: 11, color: "var(--vi-text-3)" }}>{permKey}</span>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => handleToggleGlobalDeny(permKey)}
-                            style={{
-                              padding: "6px 12px",
-                              borderRadius: "8px",
-                              border: isGloballyDenied ? "1px solid #FCA5A5" : "1px solid #CBD5E1",
-                              backgroundColor: isGloballyDenied ? "#EF4444" : "#10B981",
-                              color: "#FFFFFF",
-                              fontSize: "12px",
-                              fontWeight: "700",
-                              cursor: "pointer",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "6px",
-                            }}
-                          >
-                            {isGloballyDenied ? "Globally Denied (OFF)" : "Globally Allowed (ON)"}
-                          </button>
+                          <span className="vi-row vi-row--nowrap" style={{ gap: 10 }}>                              <span style={{ fontSize: 12, fontWeight: 550, color: isGloballyDenied ? "var(--vi-negative)" : "var(--vi-positive)" }}>{isGloballyDenied ? "Denied for everyone" : "Allowed"}</span>                              <button                                type="button"                                role="switch"                                className="vi-switch vi-switch--positive"                                aria-checked={!isGloballyDenied}                                aria-label={`${PERMISSION_LABELS[permKey] || permKey} globally ${isGloballyDenied ? "denied" : "allowed"}`}                                onClick={() => handleToggleGlobalDeny(permKey)}                              />                            </span>
                         </div>
                       );
                     })}
@@ -608,54 +528,28 @@ export const UserPermissionsModal = ({
         <div
           style={{
             padding: "16px 24px",
-            borderTop: "1px solid #E2E8F0",
-            backgroundColor: "#F8FAFC",
+            borderTop: "1px solid var(--vi-border-strong)",
+            backgroundColor: "var(--vi-surface-hover)",
             display: "flex",
             alignItems: "center",
             justifyContent: "flex-end",
             gap: "12px",
           }}
         >
-          <button
+          <button className="vi-btn vi-btn--secondary"
             type="button"
             onClick={onClose}
             disabled={saving}
-            style={{
-              height: "38px",
-              padding: "0 16px",
-              borderRadius: "8px",
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #CBD5E1",
-              color: "#475569",
-              fontSize: "13px",
-              fontWeight: "600",
-              cursor: saving ? "not-allowed" : "pointer",
-            }}
           >
             Cancel
           </button>
-          <button
+          <button className="vi-btn vi-btn--primary"
             type="button"
             onClick={handleSavePermissions}
             disabled={saving}
-            style={{
-              height: "38px",
-              padding: "0 18px",
-              borderRadius: "8px",
-              backgroundColor: activeTab === "global" ? "#7C3AED" : "#0A84FF",
-              border: "none",
-              color: "#FFFFFF",
-              fontSize: "13px",
-              fontWeight: "600",
-              cursor: saving ? "wait" : "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              boxShadow: "0 1px 2px rgba(10, 132, 255, 0.2)",
-            }}
           >
             <Save size={15} />
-            <span>{saving ? "Saving..." : "Save Permissions"}</span>
+            <span>{saving ? "Saving…" : "Save permissions"}</span>
           </button>
         </div>
       </div>

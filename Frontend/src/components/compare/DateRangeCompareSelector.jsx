@@ -1,20 +1,9 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import Button from "../ui/Button.jsx";
-import Input from "../ui/Input.jsx";
-import { Calendar, ArrowRight, AlertCircle, RefreshCw } from "lucide-react";
+import Tabs from "../ui/tabs.jsx";
+import DateRangePicker from "../ui/date-range-picker.jsx";
+import { ArrowRight, AlertCircle } from "lucide-react";
 import { getReportingDateISO, shiftDateISO } from "../../utils/date.js";
-
-/**
- * Format Date object to YYYY-MM-DD string strictly.
- */
-const formatDateISO = (d) => {
-  if (!d || isNaN(new Date(d).getTime())) return "";
-  const dateObj = new Date(d);
-  const year = dateObj.getFullYear();
-  const month = String(dateObj.getMonth() + 1).padStart(2, "0");
-  const day = String(dateObj.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
 
 /**
  * Calculates calendar days between two ISO date strings (inclusive).
@@ -130,189 +119,70 @@ export const DateRangeCompareSelector = ({ onCompare, loading = false, initialPr
   const daysB = calculateDays(dateFromB, dateToB);
 
   return (
-    <div
-      style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "12px",
-        border: "1px solid var(--color-border, #E8ECF2)",
-        padding: "20px 24px",
-        marginBottom: "24px",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
-      }}
-    >
-      {/* Preset Buttons Bar */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", marginBottom: "20px" }}>
-        <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--color-text-secondary, #64748B)" }}>
-          Quick Presets:
-        </span>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-          {[
-            { key: "last_7d", label: "Last 7 Days vs Previous 7 Days" },
-            { key: "last_14d", label: "Last 14 Days vs Previous 14 Days" },
-            { key: "last_30d", label: "Last 30 Days vs Previous 30 Days" },
-          ].map((preset) => {
-            const isSelected = activePreset === preset.key;
-            return (
-              <button
-                key={preset.key}
-                type="button"
-                onClick={() => handleSelectPreset(preset.key)}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: "6px",
-                  border: isSelected ? "1px solid #0A84FF" : "1px solid var(--color-border, #E8ECF2)",
-                  backgroundColor: isSelected ? "rgba(10, 132, 255, 0.08)" : "transparent",
-                  color: isSelected ? "#0A84FF" : "var(--color-text-secondary, #64748B)",
-                  fontSize: "12.5px",
-                  fontWeight: isSelected ? "600" : "500",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                {preset.label}
-              </button>
-            );
-          })}
-        </div>
+    <div className="vi-card" style={{ marginBottom: 24 }}>
+      <div className="vi-compare-bar">
+        <Tabs
+          size="sm"
+          tabs={[
+            { id: "last_7d", label: "7 days" },
+            { id: "last_14d", label: "14 days" },
+            { id: "last_30d", label: "30 days" },
+            ...(activePreset === "custom" ? [{ id: "custom", label: "Custom" }] : []),
+          ]}
+          value={activePreset}
+          onChange={(k) => k !== "custom" && handleSelectPreset(k)}
+          ariaLabel="Comparison preset"
+        />
+        <span className="vi-caption">Each preset compares the latest complete days with the same number of days before them.</span>
       </div>
 
-      {/* Side-by-side Period Input Grid */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "20px", alignItems: "end" }}>
-        {/* Period A Selector */}
-        <div
-          style={{
-            backgroundColor: "var(--color-background, #F8FAFC)",
-            padding: "14px 16px",
-            borderRadius: "8px",
-            border: "1px solid var(--color-border, #E8ECF2)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
-            <span style={{ fontSize: "13px", fontWeight: "700", color: "var(--color-text-primary, #0F172A)" }}>
-              Period A
-            </span>
-            {daysA > 0 && (
-              <span style={{ fontSize: "11px", fontWeight: "600", color: "#0A84FF", backgroundColor: "rgba(10, 132, 255, 0.08)", padding: "2px 6px", borderRadius: "4px" }}>
-                {daysA} {daysA === 1 ? "day" : "days"}
-              </span>
-            )}
+      <div className="vi-compare-grid">
+        <div className="vi-compare-period">
+          <div className="vi-compare-period__head">
+            <span className="vi-compare-dot" style={{ background: "var(--vi-blue)" }} />
+            Period A
+            {daysA > 0 && <span className="vi-badge vi-badge--info">{daysA} {daysA === 1 ? "day" : "days"}</span>}
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: "8px" }}>
-            <input
-              type="date"
-              value={dateFromA}
-              onChange={(e) => { setDateFromA(e.target.value); setActivePreset("custom"); setValidationError(null); }}
-              style={{
-                width: "100%",
-                padding: "8px 10px",
-                fontSize: "13px",
-                borderRadius: "6px",
-                border: "1px solid var(--color-border, #CBD5E1)",
-                backgroundColor: "#FFFFFF",
-                color: "#0F172A",
-              }}
-            />
-            <ArrowRight size={14} color="#94A3B8" />
-            <input
-              type="date"
-              value={dateToA}
-              onChange={(e) => { setDateToA(e.target.value); setActivePreset("custom"); setValidationError(null); }}
-              style={{
-                width: "100%",
-                padding: "8px 10px",
-                fontSize: "13px",
-                borderRadius: "6px",
-                border: "1px solid var(--color-border, #CBD5E1)",
-                backgroundColor: "#FFFFFF",
-                color: "#0F172A",
-              }}
-            />
-          </div>
+          <DateRangePicker
+            variant="field"
+            from={dateFromA}
+            to={dateToA}
+            ariaLabel="Period A"
+            onApply={({ from, to }) => {
+              setDateFromA(from);
+              setDateToA(to);
+              setActivePreset("custom");
+              setValidationError(null);
+            }}
+          />
         </div>
-
-        {/* Period B Selector */}
-        <div
-          style={{
-            backgroundColor: "var(--color-background, #F8FAFC)",
-            padding: "14px 16px",
-            borderRadius: "8px",
-            border: "1px solid var(--color-border, #E8ECF2)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
-            <span style={{ fontSize: "13px", fontWeight: "700", color: "var(--color-text-primary, #0F172A)" }}>
-              Period B
-            </span>
-            {daysB > 0 && (
-              <span style={{ fontSize: "11px", fontWeight: "600", color: "#64748B", backgroundColor: "rgba(100, 116, 139, 0.1)", padding: "2px 6px", borderRadius: "4px" }}>
-                {daysB} {daysB === 1 ? "day" : "days"}
-              </span>
-            )}
+        <ArrowRight size={16} className="vi-compare-arrow" aria-hidden="true" />
+        <div className="vi-compare-period">
+          <div className="vi-compare-period__head">
+            <span className="vi-compare-dot" style={{ background: "var(--vi-text-3)" }} />
+            Period B
+            {daysB > 0 && <span className="vi-badge">{daysB} {daysB === 1 ? "day" : "days"}</span>}
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: "8px" }}>
-            <input
-              type="date"
-              value={dateFromB}
-              onChange={(e) => { setDateFromB(e.target.value); setActivePreset("custom"); setValidationError(null); }}
-              style={{
-                width: "100%",
-                padding: "8px 10px",
-                fontSize: "13px",
-                borderRadius: "6px",
-                border: "1px solid var(--color-border, #CBD5E1)",
-                backgroundColor: "#FFFFFF",
-                color: "#0F172A",
-              }}
-            />
-            <ArrowRight size={14} color="#94A3B8" />
-            <input
-              type="date"
-              value={dateToB}
-              onChange={(e) => { setDateToB(e.target.value); setActivePreset("custom"); setValidationError(null); }}
-              style={{
-                width: "100%",
-                padding: "8px 10px",
-                fontSize: "13px",
-                borderRadius: "6px",
-                border: "1px solid var(--color-border, #CBD5E1)",
-                backgroundColor: "#FFFFFF",
-                color: "#0F172A",
-              }}
-            />
-          </div>
+          <DateRangePicker
+            variant="field"
+            from={dateFromB}
+            to={dateToB}
+            ariaLabel="Period B"
+            onApply={({ from, to }) => {
+              setDateFromB(from);
+              setDateToB(to);
+              setActivePreset("custom");
+              setValidationError(null);
+            }}
+          />
         </div>
-
-        {/* Primary Action Button */}
-        <div>
-          <Button
-            type="button"
-            onClick={handleCompareClick}
-            isLoading={loading}
-            disabled={loading}
-            style={{ width: "100%", height: "42px" }}
-          >
-            {loading ? "Comparing..." : "Compare"}
-          </Button>
-        </div>
+        <Button type="button" onClick={handleCompareClick} isLoading={loading} disabled={loading} size="lg" className="vi-compare-go">
+          {loading ? "Comparing…" : "Compare"}
+        </Button>
       </div>
 
-      {/* Validation Error Banner */}
       {validationError && (
-        <div
-          style={{
-            marginTop: "16px",
-            padding: "10px 14px",
-            backgroundColor: "rgba(225, 29, 72, 0.08)",
-            border: "1px solid rgba(225, 29, 72, 0.2)",
-            borderRadius: "6px",
-            color: "#E11D48",
-            fontSize: "13px",
-            fontWeight: "500",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-          }}
-        >
+        <div className="vi-alert vi-alert--error" role="alert" style={{ marginTop: 16 }}>
           <AlertCircle size={16} style={{ flexShrink: 0 }} />
           <span>{validationError}</span>
         </div>

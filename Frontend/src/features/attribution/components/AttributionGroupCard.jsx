@@ -46,14 +46,14 @@ export const AttributionGroupCard = ({ groupKey, data = {}, currency = "INR" }) 
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "16px",
-        border: "1px solid #E5E7EB",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px solid var(--vi-border)",
         padding: "24px",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.03)",
+        boxShadow: "var(--vi-shadow-card)",
         position: "relative",
         overflow: "hidden",
       }}
@@ -86,7 +86,7 @@ export const AttributionGroupCard = ({ groupKey, data = {}, currency = "INR" }) 
           >
             {config.title}
           </span>
-          <span style={{ fontSize: "12px", color: "#64748B", fontWeight: "500" }}>
+          <span style={{ fontSize: "12px", color: "var(--vi-text-2)", fontWeight: "500" }}>
             {config.subtitle}
           </span>
         </div>
@@ -95,7 +95,7 @@ export const AttributionGroupCard = ({ groupKey, data = {}, currency = "INR" }) 
           style={{
             width: "36px",
             height: "36px",
-            borderRadius: "10px",
+            borderRadius: "var(--vi-r-sm)",
             backgroundColor: theme.bg,
             color: theme.primary,
             display: "flex",
@@ -111,10 +111,10 @@ export const AttributionGroupCard = ({ groupKey, data = {}, currency = "INR" }) 
       {/* Core Metrics: Orders & Revenue */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "20px" }}>
         <div>
-          <span style={{ fontSize: "11px", color: "#94A3B8", fontWeight: "600", textTransform: "uppercase" }}>
+          <span style={{ fontSize: "11px", color: "var(--vi-text-3)", fontWeight: "600", textTransform: "uppercase" }}>
             Orders
           </span>
-          <div style={{ fontSize: "24px", fontWeight: "700", color: "#0F172A", lineHeight: 1.2, marginTop: "2px" }}>
+          <div style={{ fontSize: "24px", fontWeight: "700", color: "var(--vi-text)", lineHeight: 1.2, marginTop: "2px" }}>
             {formatMetric(orders, "number")}
           </div>
           <span style={{ fontSize: "12px", fontWeight: "600", color: theme.primary, marginTop: "2px", display: "block" }}>
@@ -123,10 +123,10 @@ export const AttributionGroupCard = ({ groupKey, data = {}, currency = "INR" }) 
         </div>
 
         <div>
-          <span style={{ fontSize: "11px", color: "#94A3B8", fontWeight: "600", textTransform: "uppercase" }}>
+          <span style={{ fontSize: "11px", color: "var(--vi-text-3)", fontWeight: "600", textTransform: "uppercase" }}>
             Net Revenue
           </span>
-          <div style={{ fontSize: "24px", fontWeight: "700", color: "#0F172A", lineHeight: 1.2, marginTop: "2px" }}>
+          <div style={{ fontSize: "24px", fontWeight: "700", color: "var(--vi-text)", lineHeight: 1.2, marginTop: "2px" }}>
             {formatMetric(netRevenue, "currency", currency)}
           </div>
           <span style={{ fontSize: "12px", fontWeight: "600", color: theme.primary, marginTop: "2px", display: "block" }}>
@@ -137,11 +137,11 @@ export const AttributionGroupCard = ({ groupKey, data = {}, currency = "INR" }) 
 
       {/* Visual Share Bar Indicator */}
       <div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "#64748B", marginBottom: "6px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "var(--vi-text-2)", marginBottom: "6px" }}>
           <span>Share Indicator</span>
           <span>{orderPct.toFixed(1)}% Orders / {revenuePct.toFixed(1)}% Rev</span>
         </div>
-        <div style={{ width: "100%", height: "6px", backgroundColor: "#F1F5F9", borderRadius: "3px", overflow: "hidden" }}>
+        <div style={{ width: "100%", height: "6px", backgroundColor: "var(--vi-surface-muted)", borderRadius: "3px", overflow: "hidden" }}>
           <div
             style={{
               width: `${Math.min(100, Math.max(0, orderPct))}%`,

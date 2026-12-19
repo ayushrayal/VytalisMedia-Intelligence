@@ -71,19 +71,19 @@ export const MetricCompareCard = ({ metric, currency = null }) => {
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "10px",
-        border: "1px solid var(--color-border, #E8ECF2)",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-sm)",
+        border: "1px solid var(--color-border, var(--vi-border))",
         padding: "16px",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
+        boxShadow: "var(--vi-shadow-card)",
       }}
     >
       {/* Header: Label & Movement Badge */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "8px", marginBottom: "12px" }}>
-        <span style={{ fontSize: "13px", fontWeight: "600", color: "#64748B", lineHeight: "1.3", textOverflow: "ellipsis", overflow: "hidden" }}>
+        <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--vi-text-2)", lineHeight: "1.3", textOverflow: "ellipsis", overflow: "hidden" }}>
           {label}
         </span>
         <div
@@ -113,10 +113,10 @@ export const MetricCompareCard = ({ metric, currency = null }) => {
 
       {/* Period A Primary Value */}
       <div style={{ marginBottom: "10px" }}>
-        <div style={{ fontSize: "20px", fontWeight: "800", color: "#0F172A", lineHeight: "1.2" }}>
+        <div style={{ fontSize: "20px", fontWeight: "800", color: "var(--vi-text)", lineHeight: "1.2" }}>
           {valAStr}
         </div>
-        <span style={{ fontSize: "11px", fontWeight: "600", color: "#94A3B8" }}>
+        <span style={{ fontSize: "11px", fontWeight: "600", color: "var(--vi-text-3)" }}>
           Period A
         </span>
       </div>
@@ -125,7 +125,7 @@ export const MetricCompareCard = ({ metric, currency = null }) => {
       <div
         style={{
           paddingTop: "8px",
-          borderTop: "1px solid var(--color-border, #F1F5F9)",
+          borderTop: "1px solid var(--color-border, var(--vi-surface-muted))",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -133,8 +133,8 @@ export const MetricCompareCard = ({ metric, currency = null }) => {
         }}
       >
         <div>
-          <span style={{ color: "#64748B" }}>Period B: </span>
-          <span style={{ fontWeight: "600", color: "#334155" }}>{valBStr}</span>
+          <span style={{ color: "var(--vi-text-2)" }}>Period B: </span>
+          <span style={{ fontWeight: "600", color: "var(--vi-text-2)" }}>{valBStr}</span>
         </div>
         <span style={{ fontWeight: "700", color: badgeColor }}>
           {movement}

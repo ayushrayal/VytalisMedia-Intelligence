@@ -1,4 +1,5 @@
 import React from "react";
+import ViSelect from "../../../components/ui/vi-select.jsx";
 import { Search, ChevronDown } from "lucide-react";
 
 /**
@@ -35,124 +36,46 @@ export const AttributionFilters = ({
             left: "12px",
             top: "50%",
             transform: "translateY(-50%)",
-            color: "#94A3B8",
+            color: "var(--vi-text-3)",
             pointerEvents: "none",
           }}
         />
-        <input
+        <input className="vi-input vi-input--search"
           type="text"
           placeholder="Search Order ID or UTM Source..."
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
-          style={{
-            width: "100%",
-            height: "36px",
-            padding: "0 12px 0 36px",
-            borderRadius: "8px",
-            backgroundColor: "#FFFFFF",
-            border: "1px solid #E5E7EB",
-            fontSize: "13px",
-            color: "#0F172A",
-            outline: "none",
-            boxShadow: "0 1px 2px rgba(15, 23, 42, 0.03)",
-            transition: "all 0.15s ease",
-          }}
         />
       </div>
 
       {/* Filter Dropdowns Container */}
       <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
         {/* Top-Level Group Filter */}
-        <div style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
-          <select
-            value={groupFilter}
-            onChange={(e) => onGroupFilterChange(e.target.value)}
-            style={{
-              height: "36px",
-              padding: "0 28px 0 10px",
-              borderRadius: "8px",
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #E5E7EB",
-              fontSize: "13px",
-              fontWeight: "500",
-              color: "#0F172A",
-              outline: "none",
-              cursor: "pointer",
-              appearance: "none",
-              WebkitAppearance: "none",
-              boxShadow: "0 1px 2px rgba(15, 23, 42, 0.03)",
-            }}
-          >
-            <option value="">All Groups</option>
-            <option value="meta">Meta</option>
-            <option value="google">Google</option>
-            <option value="not_attribution">Not Attribution</option>
-          </select>
-          <ChevronDown size={14} style={{ position: "absolute", right: "8px", color: "#64748B", pointerEvents: "none" }} />
-        </div>
+        <ViSelect
+          value={groupFilter}
+          onChange={(v) => onGroupFilterChange(v)}
+          options={[{ value: "", label: "All Groups" }, { value: "meta", label: "Meta" }, { value: "google", label: "Google" }, { value: "not_attribution", label: "Not Attribution" }]}
+          active={Boolean(groupFilter)}
+          ariaLabel="All Groups"
+        />
 
         {/* Channel Filter */}
-        <div style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
-          <select
-            value={channelFilter}
-            onChange={(e) => onChannelFilterChange(e.target.value)}
-            style={{
-              height: "36px",
-              padding: "0 28px 0 10px",
-              borderRadius: "8px",
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #E5E7EB",
-              fontSize: "13px",
-              fontWeight: "500",
-              color: "#0F172A",
-              outline: "none",
-              cursor: "pointer",
-              appearance: "none",
-              WebkitAppearance: "none",
-              boxShadow: "0 1px 2px rgba(15, 23, 42, 0.03)",
-            }}
-          >
-            <option value="">All Channels</option>
-            <option value="Meta Ads">Meta Ads</option>
-            <option value="Google Ads">Google Ads</option>
-            <option value="Google Organic">Google Organic</option>
-            <option value="CRM / WhatsApp / Email">CRM / WhatsApp / Email</option>
-            <option value="AI / LLM Referral">AI / LLM Referral</option>
-            <option value="Other (Tagged)">Other (Tagged)</option>
-            <option value="Not Attributed">Not Attributed</option>
-          </select>
-          <ChevronDown size={14} style={{ position: "absolute", right: "8px", color: "#64748B", pointerEvents: "none" }} />
-        </div>
+        <ViSelect
+          value={channelFilter}
+          onChange={(v) => onChannelFilterChange(v)}
+          options={[{ value: "", label: "All Channels" }, { value: "Meta Ads", label: "Meta Ads" }, { value: "Google Ads", label: "Google Ads" }, { value: "Google Organic", label: "Google Organic" }, { value: "CRM / WhatsApp / Email", label: "CRM / WhatsApp / Email" }, { value: "AI / LLM Referral", label: "AI / LLM Referral" }, { value: "Other (Tagged)", label: "Other (Tagged)" }, { value: "Not Attributed", label: "Not Attributed" }]}
+          active={Boolean(channelFilter)}
+          ariaLabel="All Channels"
+        />
 
         {/* Financial Status Filter */}
-        <div style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
-          <select
-            value={financialStatusFilter}
-            onChange={(e) => onFinancialStatusFilterChange(e.target.value)}
-            style={{
-              height: "36px",
-              padding: "0 28px 0 10px",
-              borderRadius: "8px",
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #E5E7EB",
-              fontSize: "13px",
-              fontWeight: "500",
-              color: "#0F172A",
-              outline: "none",
-              cursor: "pointer",
-              appearance: "none",
-              WebkitAppearance: "none",
-              boxShadow: "0 1px 2px rgba(15, 23, 42, 0.03)",
-            }}
-          >
-            <option value="">All Statuses</option>
-            <option value="paid">Paid</option>
-            <option value="pending">Pending</option>
-            <option value="refunded">Refunded</option>
-            <option value="partially_paid">Partially Paid</option>
-          </select>
-          <ChevronDown size={14} style={{ position: "absolute", right: "8px", color: "#64748B", pointerEvents: "none" }} />
-        </div>
+        <ViSelect
+          value={financialStatusFilter}
+          onChange={(v) => onFinancialStatusFilterChange(v)}
+          options={[{ value: "", label: "All Statuses" }, { value: "paid", label: "Paid" }, { value: "pending", label: "Pending" }, { value: "refunded", label: "Refunded" }, { value: "partially_paid", label: "Partially Paid" }]}
+          active={Boolean(financialStatusFilter)}
+          ariaLabel="All Statuses"
+        />
       </div>
     </div>
   );

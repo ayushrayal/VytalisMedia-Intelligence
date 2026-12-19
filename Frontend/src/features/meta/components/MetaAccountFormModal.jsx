@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import Modal from "../../../components/ui/Modal.jsx";
+import Dialog from "../../../components/ui/dialog.jsx";
+import metaLogoImg from "../../../assets/mobile.png";
 import Input from "../../../components/ui/Input.jsx";
 import Button from "../../../components/ui/Button.jsx";
 
@@ -50,59 +51,42 @@ export const MetaAccountFormModal = ({
   const displayError = localError || error;
 
   return (
-    <Modal
-      isOpen={isOpen}
+    <Dialog
+      open={isOpen}
       onClose={onClose}
-      title={isEditMode ? "Edit Meta Account" : "Add Meta Ad Account"}
+      closeDisabled={isSubmitting}
+      icon={<img src={metaLogoImg} alt="" width={20} height={20} />}
+      tone="neutral"
+      title={isEditMode ? "Edit Meta account" : "Connect a Meta ad account"}
+      description={isEditMode ? "Update the name or ID used for this ad account." : "Add an ad account so its campaigns appear across Vytalis."}
+      width={480}
     >
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+      <form onSubmit={handleSubmit} className="vi-stack" noValidate={false}>
         {displayError && (
-          <div
-            style={{
-              padding: "10px 14px",
-              backgroundColor: "var(--color-error-light, rgba(229, 72, 77, 0.10))",
-              border: "1px solid rgba(229, 72, 77, 0.25)",
-              borderRadius: "var(--radius-input, 8px)",
-              color: "var(--color-error, #E5484D)",
-              fontSize: "0.85rem",
-            }}
-          >
+          <div className="vi-alert vi-alert--error" role="alert">
             {displayError}
           </div>
         )}
-
+        <Input label="Account name" placeholder="e.g. Vytalis main ads" value={accountName} onChange={(e) => setAccountName(e.target.value)} required autoFocus />
         <Input
-          label="Account Name"
-          placeholder="e.g. Vytalis Main Ads"
-          value={accountName}
-          onChange={(e) => setAccountName(e.target.value)}
+          label="Ad account ID"
+          placeholder="e.g. 1010101010101010"
+          value={accountId}
+          onChange={(e) => setAccountId(e.target.value)}
           required
+          inputMode="numeric"
+          hint="Find it in Meta Business Settings → Ad accounts."
         />
-
-        <div>
-          <Input
-            label="Meta Ad Account ID"
-            placeholder="e.g. 1010101010101010"
-            value={accountId}
-            onChange={(e) => setAccountId(e.target.value)}
-            required
-          />
-          <div style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, #64748B)", marginTop: "4px" }}>
-            Enter the Meta Ad Account ID connected to your advertising account.
-          </div>
-        </div>
-
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", marginTop: "12px" }}>
-          <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
+        <div className="vi-dlg__foot" style={{ padding: "8px 0 2px" }}>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
-
           <Button type="submit" isLoading={isSubmitting}>
-            {isEditMode ? "Save Changes" : "Add Account"}
+            {isEditMode ? "Save changes" : "Connect account"}
           </Button>
         </div>
       </form>
-    </Modal>
+    </Dialog>
   );
 };
 

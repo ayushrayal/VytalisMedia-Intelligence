@@ -1,4 +1,5 @@
 import React from "react";
+import MetricCard from "../../../components/ui/MetricCard.jsx";
 import { UserCheck, UserPlus, TrendingUp, DollarSign, Trophy } from "lucide-react";
 import { formatCurrency } from "../../../utils/formatCurrency.js";
 
@@ -24,35 +25,35 @@ export const AudienceKpiCards = ({
 }) => {
   const cards = [
     {
-      title: "Total Spend on Male",
+      title: "Spend on men",
       value: formatCurrency(maleSpend, currency),
-      subtitle: "Ad spend targeted at male audience",
+      subtitle: "Male audience",
       accentColor: "#0A84FF",
       icon: UserCheck,
     },
     {
-      title: "Total Spend on Female",
+      title: "Spend on women",
       value: formatCurrency(femaleSpend, currency),
-      subtitle: "Ad spend targeted at female audience",
+      subtitle: "Female audience",
       accentColor: "#EC4899",
       icon: UserPlus,
     },
     {
-      title: "Revenue Generated from Male",
+      title: "Revenue from men",
       value: formatCurrency(maleRevenue, currency),
-      subtitle: "Purchase conversion value from males",
+      subtitle: "Purchase value",
       accentColor: "#10B981",
       icon: DollarSign,
     },
     {
-      title: "Revenue Generated from Female",
+      title: "Revenue from women",
       value: formatCurrency(femaleRevenue, currency),
-      subtitle: "Purchase conversion value from females",
+      subtitle: "Purchase value",
       accentColor: "#8B5CF6",
       icon: TrendingUp,
     },
     {
-      title: "Best ROAS From Audience",
+      title: "Best ROAS segment",
       value: bestRoasSegment ? `${bestRoasSegment.roas.toFixed(2)}x` : "—",
       subtitle: bestRoasSegment ? `${bestRoasSegment.age} · ${bestRoasSegment.gender}` : "No valid ROAS segment",
       accentColor: "#F59E0B",
@@ -61,68 +62,10 @@ export const AudienceKpiCards = ({
   ];
 
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-        gap: "16px",
-      }}
-    >
-      {cards.map((card, idx) => {
-        const IconComponent = card.icon;
-        return (
-          <div
-            key={idx}
-            style={{
-              backgroundColor: "#FFFFFF",
-              borderRadius: "var(--radius-card, 12px)",
-              border: "1px solid var(--color-border, #E5E7EB)",
-              padding: "18px 20px",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "space-between",
-              boxShadow: "var(--shadow-subtle, 0 1px 3px rgba(15, 23, 42, 0.03))",
-              transition: "transform 0.15s ease, box-shadow 0.15s ease",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
-              <span style={{ fontSize: "0.825rem", fontWeight: "600", color: "var(--color-text-secondary, #64748B)" }}>
-                {card.title}
-              </span>
-              <div
-                style={{
-                  width: "32px",
-                  height: "32px",
-                  borderRadius: "8px",
-                  backgroundColor: `${card.accentColor}12`,
-                  color: card.accentColor,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <IconComponent size={18} strokeWidth={2} />
-              </div>
-            </div>
-
-            <div>
-              <div
-                style={{
-                  fontSize: "1.45rem",
-                  fontWeight: "700",
-                  color: "var(--color-text-primary, #0F172A)",
-                  letterSpacing: "-0.3px",
-                }}
-              >
-                {card.value}
-              </div>
-              <div style={{ fontSize: "0.78rem", color: "var(--color-text-muted, #94A3B8)", marginTop: "4px", textTransform: card.title === "Best ROAS From Audience" ? "capitalize" : "none" }}>
-                {card.subtitle}
-              </div>
-            </div>
-          </div>
-        );
-      })}
+    <div className="vi-grid vi-grid--kpi">
+      {cards.map((card) => (
+        <MetricCard key={card.title} title={card.title} value={card.value} subtitle={card.subtitle} icon={card.icon} />
+      ))}
     </div>
   );
 };

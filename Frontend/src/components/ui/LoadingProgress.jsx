@@ -84,7 +84,7 @@ export const usePageLoading = (isLoading) => {
  * - Progress speed slows down as it approaches 95%.
  * - When API finishes (isLoading becomes false), animates cleanly to 100%, holds 180ms, then calls onComplete.
  * - Visual bar & percentage number stay synchronized.
- * - Page background: #F7F9FC (transparent wrapper, no white background panel).
+ * - Redesign: quiet label + slim bar on the page background (the percentage is announced to screen readers only).
  */
 export const LoadingProgress = ({
   isLoading = true,
@@ -145,83 +145,10 @@ export const LoadingProgress = ({
   }, [isLoading, onComplete]);
 
   return (
-    <div
-      style={{
-        width: "100%",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "24px 20px 16px 20px",
-        backgroundColor: "transparent", // NO white panel container
-        userSelect: "none",
-        boxSizing: "border-box",
-        minHeight,
-      }}
-    >
-      <div
-        style={{
-          width: "100%",
-          maxWidth: "380px",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: "8px",
-        }}
-      >
-        {/* Percentage Text */}
-        <div
-          style={{
-            fontSize: "15px",
-            fontWeight: "600",
-            color: "#0F2742",
-            letterSpacing: "-0.2px",
-            fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-          }}
-        >
-          {progress}%
-        </div>
-
-        {/* Horizontal Track */}
-        <div
-          style={{
-            width: "100%",
-            height: "14px",
-            backgroundColor: "#E8F1FB",
-            borderRadius: "999px",
-            overflow: "hidden",
-            boxShadow: "0 2px 8px rgba(10, 132, 255, 0.12)",
-            position: "relative",
-          }}
-        >
-          {/* Progress Bar Fill */}
-          <div
-            style={{
-              width: `${progress}%`,
-              height: "100%",
-              backgroundColor: "#0A84FF", // Vytalis primary blue
-              borderRadius: "999px",
-              transition: "width 0.12s ease-out",
-              boxShadow: "0 0 10px rgba(10, 132, 255, 0.4)",
-            }}
-          />
-        </div>
-
-        {/* Secondary Contextual Label */}
-        {resolvedLabel && (
-          <div
-            style={{
-              fontSize: "13px",
-              fontWeight: "500",
-              color: "#60758F",
-              letterSpacing: "-0.1px",
-              fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-              marginTop: "2px",
-            }}
-          >
-            {resolvedLabel}
-          </div>
-        )}
+    <div className="vi-loader" style={{ minHeight }} role="status" aria-label={resolvedLabel || "Loading"}>
+      {resolvedLabel && <div className="vi-loader__label">{resolvedLabel}</div>}
+      <div className="vi-loader__track" aria-hidden="true">
+        <div className="vi-loader__bar" style={{ width: `${progress}%` }} />
       </div>
     </div>
   );

@@ -13,19 +13,19 @@ export const AttributionChannelTable = ({ channels = [], currency = "INR" }) => 
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "16px",
-        border: "1px solid #E5E7EB",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px solid var(--vi-border)",
         padding: "20px 24px",
         marginBottom: "24px",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.03)",
+        boxShadow: "var(--vi-shadow-card)",
       }}
     >
       <div style={{ marginBottom: "16px" }}>
-        <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+        <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
           Attribution Breakdown
         </h3>
-        <p style={{ margin: "2px 0 0 0", fontSize: "13px", color: "#64748B" }}>
+        <p style={{ margin: "2px 0 0 0", fontSize: "13px", color: "var(--vi-text-2)" }}>
           Detailed performance breakdown across all 7 attribution channels
         </p>
       </div>
@@ -33,7 +33,7 @@ export const AttributionChannelTable = ({ channels = [], currency = "INR" }) => 
       <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
           <thead>
-            <tr style={{ borderBottom: "1px solid #E5E7EB", color: "#64748B" }}>
+            <tr style={{ borderBottom: "1px solid var(--vi-border)", color: "var(--vi-text-2)" }}>
               <th style={{ padding: "10px 12px", fontWeight: "600" }}>Channel</th>
               <th style={{ padding: "10px 12px", fontWeight: "600", textAlign: "right" }}>Orders</th>
               <th style={{ padding: "10px 12px", fontWeight: "600", textAlign: "right" }}>Order %</th>
@@ -80,23 +80,23 @@ export const AttributionChannelTable = ({ channels = [], currency = "INR" }) => 
                     </span>
                   </td>
 
-                  <td style={{ padding: "12px", textAlign: "right", fontWeight: "600", color: "#0F172A" }}>
+                  <td style={{ padding: "12px", textAlign: "right", fontWeight: "600", color: "var(--vi-text)" }}>
                     {formatMetric(orders, "number")}
                   </td>
 
-                  <td style={{ padding: "12px", textAlign: "right", color: "#64748B" }}>
+                  <td style={{ padding: "12px", textAlign: "right", color: "var(--vi-text-2)" }}>
                     {formatMetric(orderPct, "percentage")}
                   </td>
 
-                  <td style={{ padding: "12px", textAlign: "right", fontWeight: "600", color: "#0F172A" }}>
+                  <td style={{ padding: "12px", textAlign: "right", fontWeight: "600", color: "var(--vi-text)" }}>
                     {formatMetric(netRev, "currency", currency)}
                   </td>
 
-                  <td style={{ padding: "12px", textAlign: "right", color: "#64748B" }}>
+                  <td style={{ padding: "12px", textAlign: "right", color: "var(--vi-text-2)" }}>
                     {formatMetric(revPct, "percentage")}
                   </td>
 
-                  <td style={{ padding: "12px", textAlign: "right", fontWeight: "500", color: "#0F172A" }}>
+                  <td style={{ padding: "12px", textAlign: "right", fontWeight: "500", color: "var(--vi-text)" }}>
                     {formatMetric(aov, "currency", currency)}
                   </td>
                 </tr>

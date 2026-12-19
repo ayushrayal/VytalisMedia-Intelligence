@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { getShopifyOrders } from "../services/shopify.api.js";
+import PageHeader from "../../../components/shared/PageHeader.jsx";
 import MetricCard from "../../../components/ui/MetricCard.jsx";
 import Skeleton from "../../../components/ui/Skeleton.jsx";
 import ContextualLoader, { usePageLoading } from "../../../components/ui/ContextualLoader.jsx";
@@ -132,32 +133,26 @@ export const ShopifyOrders = () => {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-      {/* Header & Toolbar */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: "26px", fontWeight: "700", color: "#0F172A", letterSpacing: "-0.4px" }}>
-            Shopify Orders
-          </h1>
-          <p style={{ margin: "4px 0 0 0", fontSize: "14px", color: "#64748B" }}>
-            Detailed store order headers, fulfillment rates, AOV, and payment status tracking.
-          </p>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-          <DateFilter onChange={(params) => setDateParams(params)} />
-          <ShopifyAccountSwitcher onAccountChanged={() => fetchData()} onAccountsLoaded={handleAccountsLoaded} />
-        </div>
-      </div>
+    <div className="vi-page">
+      <PageHeader
+        title="Orders"
+        subtitle="Every order in the selected period with its payment, fulfilment and value."
+        filters={
+          <>
+              <DateFilter onChange={(params) => setDateParams(params)} />
+              <ShopifyAccountSwitcher onAccountChanged={() => fetchData()} onAccountsLoaded={handleAccountsLoaded} />
+          </>
+        }
+      />
 
       {isDisplayLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className="vi-stack vi-stack--lg">
           <ContextualLoader isLoading={loading} onComplete={handleComplete} section="shopify-orders" minHeight="auto" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
+          <div className="vi-grid vi-grid--kpi">
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
           </div>
           <Skeleton height="350px" />
         </div>
@@ -168,7 +163,7 @@ export const ShopifyOrders = () => {
       ) : (
         <>
           {/* Top KPI Cards (7 Cards Grid) */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px" }}>
+          <div className="vi-grid vi-grid--kpi">
             <MetricCard
               title="Total Orders"
               subtitle="All store orders"
@@ -229,10 +224,10 @@ export const ShopifyOrders = () => {
           </div>
 
           {/* Payment Status Filter Bar */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", backgroundColor: "#FFFFFF", padding: "12px 16px", borderRadius: "12px", border: "1px solid #E2E8F0" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", backgroundColor: "var(--vi-surface)", padding: "12px 16px", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <Filter size={15} color="#64748B" />
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "#0F172A" }}>Filter Orders:</span>
+              <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--vi-text)" }}>Filter Orders:</span>
               <div style={{ display: "flex", gap: "6px" }}>
                 <button
                   type="button"
@@ -301,17 +296,17 @@ export const ShopifyOrders = () => {
               </div>
             </div>
 
-            <span style={{ fontSize: "12px", color: "#64748B" }}>
+            <span style={{ fontSize: "12px", color: "var(--vi-text-2)" }}>
               Showing {filteredOrders.length} of {placedOrders.length} total store orders
             </span>
           </div>
 
           {/* Orders Table with Pagination */}
-          <div style={{ backgroundColor: "#FFFFFF", borderRadius: "16px", border: "1px solid #E2E8F0", overflow: "hidden", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
+          <div style={{ backgroundColor: "var(--vi-surface)", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)", overflow: "hidden", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
                 <thead>
-                  <tr style={{ borderBottom: "1px solid #E2E8F0", backgroundColor: "#F8FAFC", color: "#64748B", fontSize: "11px", textTransform: "uppercase" }}>
+                  <tr style={{ borderBottom: "1px solid var(--vi-border-strong)", backgroundColor: "var(--vi-surface-hover)", color: "var(--vi-text-2)", fontSize: "11px", textTransform: "uppercase" }}>
                     <th style={{ padding: "12px 16px", width: "25%" }}>Order ID / Name</th>
                     <th style={{ padding: "12px 16px", width: "20%" }}>Created At</th>
                     <th style={{ padding: "12px 16px", width: "20%" }}>Financial Status</th>
@@ -331,16 +326,16 @@ export const ShopifyOrders = () => {
                     const orderNet = Number(order.order_net_sales !== undefined && order.order_net_sales !== null ? order.order_net_sales : order.order_total_price || 0);
 
                     return (
-                      <tr key={idx} style={{ borderBottom: "1px solid #F1F5F9" }}>
-                        <td style={{ padding: "12px 16px", fontWeight: "600", color: "#0F172A" }}>
+                      <tr key={idx} style={{ borderBottom: "1px solid var(--vi-surface-muted)" }}>
+                        <td style={{ padding: "12px 16px", fontWeight: "600", color: "var(--vi-text)" }}>
                           {order.order_name || order.order_id || `#${idx + 1001}`}
                           {isCancelled && (
-                            <span style={{ marginLeft: "6px", fontSize: "10px", fontWeight: "700", color: "#DC2626", backgroundColor: "rgba(220, 38, 38, 0.1)", padding: "1px 5px", borderRadius: "4px" }}>
+                            <span style={{ marginLeft: "6px", fontSize: "10px", fontWeight: "700", color: "var(--vi-negative)", backgroundColor: "rgba(220, 38, 38, 0.1)", padding: "1px 5px", borderRadius: "4px" }}>
                               CANCELLED
                             </span>
                           )}
                         </td>
-                        <td style={{ padding: "12px 16px", color: "#64748B" }}>
+                        <td style={{ padding: "12px 16px", color: "var(--vi-text-2)" }}>
                           {order.order_created_at ? new Date(order.order_created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—"}
                         </td>
                         <td style={{ padding: "12px 16px" }}>
@@ -371,7 +366,7 @@ export const ShopifyOrders = () => {
                             {fulStatus}
                           </span>
                         </td>
-                        <td style={{ padding: "12px 16px", fontWeight: "700", color: "#0F172A", textAlign: "right" }}>
+                        <td style={{ padding: "12px 16px", fontWeight: "700", color: "var(--vi-text)", textAlign: "right" }}>
                           {formatCurrency(orderNet, storeCurrency)}
                         </td>
                       </tr>

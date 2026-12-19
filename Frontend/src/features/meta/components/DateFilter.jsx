@@ -1,11 +1,21 @@
 import React, { useState } from "react";
 import { buildDateParams, getTodayISO } from "../../../utils/date.js";
-import { ChevronDown } from "lucide-react";
+import { CalendarDays } from "lucide-react";
+import ViSelect from "../../../components/ui/vi-select.jsx";
+import DateRangePicker from "../../../components/ui/date-range-picker.jsx";
+
+const PRESET_OPTIONS = [
+  { value: "today", label: "Today" },
+  { value: "yesterday", label: "Yesterday" },
+  { value: "last_7d", label: "Last 7 days" },
+  { value: "last_30d", label: "Last 30 days" },
+  { value: "this_month", label: "This month" },
+  { value: "custom", label: "Custom range…" },
+];
 
 /**
- * Meta Feature DateFilter component.
- * Height: 36px, Radius: 8px, Surface: #FFFFFF, Border: #E5E7EB.
- * 
+ * Date range filter: preset list plus a themed calendar for custom ranges.
+ *
  * STRICT CONTRACT: Never sends datePreset together with dateFrom/dateTo.
  */
 export const DateFilter = ({ onChange, initialPreset = "last_7d" }) => {
@@ -30,17 +40,14 @@ export const DateFilter = ({ onChange, initialPreset = "last_7d" }) => {
     }
   };
 
-  const handleApplyCustom = (e) => {
-    e.preventDefault();
-    if (!customFrom || !customTo) {
-      alert("Both From and To dates are required for a custom range.");
-      return;
-    }
-
+  const handleApplyCustom = ({ from, to }) => {
+    if (!from || !to) return;
+    setCustomFrom(from);
+    setCustomTo(to);
     const params = buildDateParams({
       type: "custom",
-      dateFrom: customFrom,
-      dateTo: customTo,
+      dateFrom: from,
+      dateTo: to,
     });
 
     if (onChange) {
@@ -49,95 +56,21 @@ export const DateFilter = ({ onChange, initialPreset = "last_7d" }) => {
   };
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-        <span style={{ fontSize: "12px", color: "#64748B", fontWeight: "600" }}>Date Range:</span>
-        <div style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
-          <select
-            value={selectedPreset}
-            onChange={handlePresetChange}
-            style={{
-              height: "36px",
-              padding: "0 28px 0 10px",
-              borderRadius: "8px",
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #E5E7EB",
-              color: "#0F172A",
-              fontSize: "13px",
-              fontWeight: "500",
-              outline: "none",
-              cursor: "pointer",
-              transition: "all 0.15s ease",
-              boxShadow: "0 1px 2px rgba(15, 23, 42, 0.03)",
-              appearance: "none",
-              WebkitAppearance: "none",
-              MozAppearance: "none",
-            }}
-          >
-            <option value="today">Today</option>
-            <option value="yesterday">Yesterday</option>
-            <option value="last_7d">Last 7 Days</option>
-            <option value="last_30d">Last 30 Days</option>
-            <option value="this_month">This Month</option>
-            <option value="custom">Custom Range</option>
-          </select>
-          <ChevronDown size={14} style={{ position: "absolute", right: "8px", color: "#64748B", pointerEvents: "none" }} />
-        </div>
-      </div>
-
+    <span className="vi-toolbar" style={{ gap: 6 }}>
+      <ViSelect
+        value={selectedPreset}
+        onChange={(v) => handlePresetChange({ target: { value: v } })}
+        options={PRESET_OPTIONS}
+        lead={<CalendarDays size={15} />}
+        active={isCustom}
+        ariaLabel="Date range"
+        title="Date range"
+        menuMinWidth={180}
+      />
       {isCustom && (
-        <form
-          onSubmit={handleApplyCustom}
-          style={{ display: "flex", alignItems: "center", gap: "6px" }}
-        >
-          <input
-            type="date"
-            value={customFrom}
-            onChange={(e) => setCustomFrom(e.target.value)}
-            style={{
-              height: "36px",
-              padding: "0 8px",
-              borderRadius: "8px",
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #E5E7EB",
-              color: "#0F172A",
-              fontSize: "12px",
-            }}
-          />
-          <span style={{ color: "#64748B", fontSize: "12px" }}>to</span>
-          <input
-            type="date"
-            value={customTo}
-            onChange={(e) => setCustomTo(e.target.value)}
-            style={{
-              height: "36px",
-              padding: "0 8px",
-              borderRadius: "8px",
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #E5E7EB",
-              color: "#0F172A",
-              fontSize: "12px",
-            }}
-          />
-          <button
-            type="submit"
-            style={{
-              height: "36px",
-              padding: "0 12px",
-              backgroundColor: "#0A84FF",
-              color: "#FFFFFF",
-              border: "none",
-              borderRadius: "8px",
-              fontSize: "13px",
-              fontWeight: "600",
-              cursor: "pointer",
-            }}
-          >
-            Apply
-          </button>
-        </form>
+        <DateRangePicker from={customFrom} to={customTo} onApply={handleApplyCustom} defaultOpen ariaLabel="Custom date range" active />
       )}
-    </div>
+    </span>
   );
 };
 

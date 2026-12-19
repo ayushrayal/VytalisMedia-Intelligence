@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import ViSelect from "./vi-select.jsx";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 /**
@@ -57,160 +58,55 @@ export const Pagination = ({
 
   if (totalItems === 0) return null;
 
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "12px 20px",
-        borderTop: "1px solid var(--color-border, #E5E7EB)",
-        backgroundColor: "var(--color-surface, #FFFFFF)",
-        flexWrap: "wrap",
-        gap: "12px",
-        fontSize: "0.825rem",
-        color: "var(--color-text-secondary, #64748B)",
-      }}
-    >
-      {/* Left Info & Page Size Selector */}
-      <div style={{ display: "flex", alignItems: "center", gap: "16px", flexWrap: "wrap" }}>
-        <span>
-          Showing <strong>{startIndex.toLocaleString()}</strong>–<strong>{endIndex.toLocaleString()}</strong> of{" "}
-          <strong>{totalItems.toLocaleString()}</strong>
-        </span>
+  const atStart = safeCurrentPage <= 1;
+  const atEnd = safeCurrentPage >= totalPages || totalPages === 0;
 
+  return (
+    <div className="vi-pagination" style={{ borderTop: "1px solid var(--vi-border)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+        <span className="vi-num">
+          {startIndex.toLocaleString()}–{endIndex.toLocaleString()} of {totalItems.toLocaleString()}
+        </span>
         {onPageSizeChange && (
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <label htmlFor="page-size-select" style={{ fontSize: "0.78rem", color: "var(--color-text-muted, #94A3B8)" }}>
-              Rows per page:
-            </label>
-            <select
-              id="page-size-select"
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <span>Rows</span>
+            <ViSelect
               value={pageSize}
-              onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              aria-label="Select rows per page"
-              style={{
-                padding: "3px 8px",
-                borderRadius: "6px",
-                border: "1px solid var(--color-border, #E5E7EB)",
-                backgroundColor: "#FFFFFF",
-                color: "var(--color-text-primary, #0F172A)",
-                fontSize: "0.78rem",
-                fontWeight: "600",
-                cursor: "pointer",
-                outline: "none",
-              }}
-            >
-              {pageSizeOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </div>
+              onChange={(v) => onPageSizeChange(Number(v))}
+              options={pageSizeOptions.map((opt) => ({ value: opt, label: String(opt) }))}
+              ariaLabel="Rows per page"
+              size="sm"
+              menuMinWidth={88}
+            />
+          </span>
         )}
       </div>
-
-      {/* Right Controls: Previous / Page Numbers / Next */}
-      <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-        {/* Previous Button */}
-        <button
-          onClick={() => onPageChange && onPageChange(safeCurrentPage - 1)}
-          disabled={safeCurrentPage <= 1}
-          aria-label="Go to previous page"
-          style={{
-            padding: "5px 10px",
-            borderRadius: "6px",
-            border: "1px solid var(--color-border, #E5E7EB)",
-            backgroundColor: safeCurrentPage <= 1 ? "transparent" : "#FFFFFF",
-            color: safeCurrentPage <= 1 ? "var(--color-text-muted, #94A3B8)" : "var(--color-text-primary, #0F172A)",
-            fontSize: "0.8rem",
-            fontWeight: "500",
-            cursor: safeCurrentPage <= 1 ? "not-allowed" : "pointer",
-            transition: "all 0.15s ease",
-            opacity: safeCurrentPage <= 1 ? 0.5 : 1,
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "4px",
-          }}
-        >
-          <ChevronLeft size={14} />
-          Previous
+      <nav className="vi-pagination__pages" aria-label="Pagination">
+        <button type="button" className="vi-page-btn" onClick={() => onPageChange && onPageChange(safeCurrentPage - 1)} disabled={atStart} aria-label="Previous page">
+          <ChevronLeft size={15} />
         </button>
-
-        {/* Page Number Buttons */}
-        <div style={{ display: "flex", alignItems: "center", gap: "3px" }}>
-          {pageNumbers.map((page, idx) => {
-            if (page === "...") {
-              return (
-                <span
-                  key={`ellipsis-${idx}`}
-                  style={{
-                    padding: "2px 5px",
-                    color: "var(--color-text-muted, #94A3B8)",
-                    fontSize: "0.78rem",
-                  }}
-                >
-                  …
-                </span>
-              );
-            }
-
-            const isSelected = page === safeCurrentPage;
-            return (
-              <button
-                key={page}
-                onClick={() => onPageChange && onPageChange(page)}
-                aria-label={`Go to page ${page}`}
-                aria-current={isSelected ? "page" : undefined}
-                style={{
-                  minWidth: "28px",
-                  height: "28px",
-                  padding: "0 4px",
-                  borderRadius: "6px",
-                  border: isSelected ? "1px solid #0A84FF" : "1px solid var(--color-border, #E5E7EB)",
-                  backgroundColor: isSelected ? "#0A84FF" : "#FFFFFF",
-                  color: isSelected ? "#FFFFFF" : "var(--color-text-primary, #0F172A)",
-                  fontSize: "0.78rem",
-                  fontWeight: isSelected ? "700" : "500",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                {page}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Next Button */}
-        <button
-          onClick={() => onPageChange && onPageChange(safeCurrentPage + 1)}
-          disabled={safeCurrentPage >= totalPages || totalPages === 0}
-          aria-label="Go to next page"
-          style={{
-            padding: "5px 10px",
-            borderRadius: "6px",
-            border: "1px solid var(--color-border, #E5E7EB)",
-            backgroundColor: safeCurrentPage >= totalPages || totalPages === 0 ? "transparent" : "#FFFFFF",
-            color: safeCurrentPage >= totalPages || totalPages === 0 ? "var(--color-text-muted, #94A3B8)" : "var(--color-text-primary, #0F172A)",
-            fontSize: "0.8rem",
-            fontWeight: "500",
-            cursor: safeCurrentPage >= totalPages || totalPages === 0 ? "not-allowed" : "pointer",
-            transition: "all 0.15s ease",
-            opacity: safeCurrentPage >= totalPages || totalPages === 0 ? 0.5 : 1,
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "4px",
-          }}
-        >
-          Next
-          <ChevronRight size={14} />
+        {pageNumbers.map((page, idx) =>
+          page === "..." ? (
+            <span key={`ellipsis-${idx}`} style={{ padding: "0 4px", color: "var(--vi-text-3)" }}>
+              …
+            </span>
+          ) : (
+            <button
+              type="button"
+              key={page}
+              className="vi-page-btn"
+              onClick={() => onPageChange && onPageChange(page)}
+              aria-label={`Page ${page}`}
+              aria-current={page === safeCurrentPage ? "page" : undefined}
+            >
+              {page}
+            </button>
+          )
+        )}
+        <button type="button" className="vi-page-btn" onClick={() => onPageChange && onPageChange(safeCurrentPage + 1)} disabled={atEnd} aria-label="Next page">
+          <ChevronRight size={15} />
         </button>
-      </div>
+      </nav>
     </div>
   );
 };

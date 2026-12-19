@@ -11,12 +11,12 @@ export const PerformanceSummaryCard = ({ summary = "", periodA, periodB }) => {
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "12px",
-        border: "1px solid var(--color-border, #E8ECF2)",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px solid var(--color-border, var(--vi-border))",
         padding: "20px 24px",
         marginBottom: "24px",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
+        boxShadow: "var(--vi-shadow-card)",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
@@ -24,9 +24,9 @@ export const PerformanceSummaryCard = ({ summary = "", periodA, periodB }) => {
           style={{
             width: "32px",
             height: "32px",
-            borderRadius: "8px",
+            borderRadius: "var(--vi-r-sm)",
             backgroundColor: "rgba(10, 132, 255, 0.1)",
-            color: "#0A84FF",
+            color: "var(--vi-blue)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -35,11 +35,11 @@ export const PerformanceSummaryCard = ({ summary = "", periodA, periodB }) => {
           <Sparkles size={18} />
         </div>
         <div>
-          <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+          <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
             Performance Summary
           </h3>
           {periodA && periodB && (
-            <span style={{ fontSize: "12px", color: "#64748B" }}>
+            <span style={{ fontSize: "12px", color: "var(--vi-text-2)" }}>
               Comparing Period A ({periodA.dateFrom} → {periodA.dateTo}) vs Period B ({periodB.dateFrom} → {periodB.dateTo})
             </span>
           )}
@@ -50,7 +50,7 @@ export const PerformanceSummaryCard = ({ summary = "", periodA, periodB }) => {
           margin: 0,
           fontSize: "14px",
           lineHeight: "1.6",
-          color: "#334155",
+          color: "var(--vi-text-2)",
           fontWeight: "500",
         }}
       >

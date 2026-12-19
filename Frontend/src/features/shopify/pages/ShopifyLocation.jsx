@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { getShopifyLocation } from "../services/shopify.api.js";
+import PageHeader from "../../../components/shared/PageHeader.jsx";
 import MetricCard from "../../../components/ui/MetricCard.jsx";
 import Skeleton from "../../../components/ui/Skeleton.jsx";
 import ContextualLoader, { usePageLoading } from "../../../components/ui/ContextualLoader.jsx";
@@ -120,32 +121,26 @@ export const ShopifyLocation = () => {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-      {/* Header & Controls */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: "26px", fontWeight: "700", color: "#0F172A", letterSpacing: "-0.4px" }}>
-            Shopify Location
-          </h1>
-          <p style={{ margin: "4px 0 0 0", fontSize: "14px", color: "#64748B" }}>
-            Geographic order shipping locations, regional sales, city distribution, and Location AOV.
-          </p>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-          <DateFilter onChange={(params) => setDateParams(params)} />
-          <ShopifyAccountSwitcher onAccountChanged={() => fetchData()} onAccountsLoaded={handleAccountsLoaded} />
-        </div>
-      </div>
+    <div className="vi-page">
+      <PageHeader
+        title="Locations"
+        subtitle="Orders and sales by state and city for the selected period."
+        filters={
+          <>
+              <DateFilter onChange={(params) => setDateParams(params)} />
+              <ShopifyAccountSwitcher onAccountChanged={() => fetchData()} onAccountsLoaded={handleAccountsLoaded} />
+          </>
+        }
+      />
 
       {isDisplayLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className="vi-stack vi-stack--lg">
           <ContextualLoader isLoading={loading} onComplete={handleComplete} section="shopify-location" minHeight="auto" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
+          <div className="vi-grid vi-grid--kpi">
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
           </div>
           <Skeleton height="350px" />
         </div>
@@ -159,7 +154,7 @@ export const ShopifyLocation = () => {
       ) : (
         <>
           {/* Top 4 KPI Cards strictly adhering to P0 specifications */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
+          <div className="vi-grid vi-grid--kpi">
             <MetricCard
               title="Total Orders"
               value={formatNumber(locationMetrics.totalOrders)}
@@ -189,17 +184,17 @@ export const ShopifyLocation = () => {
           </div>
 
           {/* Top Aggregated Locations Summary Card with View Switcher */}
-          <div style={{ backgroundColor: "#FFFFFF", borderRadius: "16px", border: "1px solid #E2E8F0", padding: "20px", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
+          <div style={{ backgroundColor: "var(--vi-surface)", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)", padding: "20px", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px", flexWrap: "wrap", gap: "12px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <MapPin size={18} color="#0A84FF" />
-                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
                   Regional Sales Breakdown
                 </h3>
               </div>
 
               {/* View Switcher Pills */}
-              <div style={{ display: "inline-flex", backgroundColor: "#F1F5F9", borderRadius: "8px", padding: "3px", gap: "2px" }}>
+              <div style={{ display: "inline-flex", backgroundColor: "var(--vi-surface-muted)", borderRadius: "var(--vi-r-sm)", padding: "3px", gap: "2px" }}>
                 <button
                   type="button"
                   onClick={() => setViewTab("city")}
@@ -240,7 +235,7 @@ export const ShopifyLocation = () => {
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
                 <thead>
-                  <tr style={{ borderBottom: "1px solid #E2E8F0", color: "#64748B", fontSize: "11px", textTransform: "uppercase" }}>
+                  <tr style={{ borderBottom: "1px solid var(--vi-border-strong)", color: "var(--vi-text-2)", fontSize: "11px", textTransform: "uppercase" }}>
                     <th style={{ padding: "8px 10px" }}>{viewTab === "city" ? "City" : "State / Province"}</th>
                     {viewTab === "city" && <th style={{ padding: "8px 10px" }}>Province / State</th>}
                     <th style={{ padding: "8px 10px" }}>Order Count</th>
@@ -252,18 +247,18 @@ export const ShopifyLocation = () => {
                 </thead>
                 <tbody>
                   {(viewTab === "city" ? locationMetrics.cityList : locationMetrics.provinceList).slice(0, 8).map((l, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #F1F5F9" }}>
-                      <td style={{ padding: "10px", fontWeight: "600", color: "#0F172A" }}>
+                    <tr key={idx} style={{ borderBottom: "1px solid var(--vi-surface-muted)" }}>
+                      <td style={{ padding: "10px", fontWeight: "600", color: "var(--vi-text)" }}>
                         {viewTab === "city" ? l.city : l.province}
                       </td>
-                      {viewTab === "city" && <td style={{ padding: "10px", color: "#475569" }}>{l.province}</td>}
-                      <td style={{ padding: "10px", color: "#475569" }}>{l.orderCount}</td>
-                      <td style={{ padding: "10px", color: "#475569" }}>{l.quantity}</td>
-                      <td style={{ padding: "10px", color: "#475569" }}>{formatCurrency(l.aov, storeCurrency)}</td>
-                      <td style={{ padding: "10px", fontWeight: "600", color: "#64748B", textAlign: "right" }}>
+                      {viewTab === "city" && <td style={{ padding: "10px", color: "var(--vi-text-2)" }}>{l.province}</td>}
+                      <td style={{ padding: "10px", color: "var(--vi-text-2)" }}>{l.orderCount}</td>
+                      <td style={{ padding: "10px", color: "var(--vi-text-2)" }}>{l.quantity}</td>
+                      <td style={{ padding: "10px", color: "var(--vi-text-2)" }}>{formatCurrency(l.aov, storeCurrency)}</td>
+                      <td style={{ padding: "10px", fontWeight: "600", color: "var(--vi-text-2)", textAlign: "right" }}>
                         {l.shareOfSales}%
                       </td>
-                      <td style={{ padding: "10px", fontWeight: "700", color: "#16A34A", textAlign: "right" }}>
+                      <td style={{ padding: "10px", fontWeight: "700", color: "var(--vi-positive)", textAlign: "right" }}>
                         {formatCurrency(l.netSales, storeCurrency)}
                       </td>
                     </tr>
@@ -274,32 +269,24 @@ export const ShopifyLocation = () => {
           </div>
 
           {/* Detailed Location Lookup Table Header with Search */}
-          <div style={{ backgroundColor: "#FFFFFF", borderRadius: "16px", border: "1px solid #E2E8F0", overflow: "hidden", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
-            <div style={{ padding: "14px 16px", borderBottom: "1px solid #E2E8F0", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+          <div style={{ backgroundColor: "var(--vi-surface)", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)", overflow: "hidden", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
+            <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--vi-border-strong)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <Filter size={15} color="#64748B" />
-                <h4 style={{ margin: 0, fontSize: "14px", fontWeight: "700", color: "#0F172A" }}>
+                <h4 style={{ margin: 0, fontSize: "14px", fontWeight: "700", color: "var(--vi-text)" }}>
                   Detailed Order Location Records
                 </h4>
               </div>
 
               <div style={{ position: "relative", width: "240px" }}>
                 <Search size={14} color="#94A3B8" style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)" }} />
-                <input
+                <input className="vi-input vi-input--search"
                   type="text"
                   placeholder="Search city, state, zip..."
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
                     setCurrentPage(1);
-                  }}
-                  style={{
-                    width: "100%",
-                    padding: "6px 10px 6px 30px",
-                    borderRadius: "6px",
-                    border: "1px solid #CBD5E1",
-                    fontSize: "12px",
-                    outline: "none",
                   }}
                 />
               </div>
@@ -308,7 +295,7 @@ export const ShopifyLocation = () => {
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
                 <thead>
-                  <tr style={{ borderBottom: "1px solid #E2E8F0", backgroundColor: "#F8FAFC", color: "#64748B", fontSize: "11px", textTransform: "uppercase" }}>
+                  <tr style={{ borderBottom: "1px solid var(--vi-border-strong)", backgroundColor: "var(--vi-surface-hover)", color: "var(--vi-text-2)", fontSize: "11px", textTransform: "uppercase" }}>
                     <th style={{ padding: "12px 16px" }}>Order ID</th>
                     <th style={{ padding: "12px 16px" }}>City</th>
                     <th style={{ padding: "12px 16px" }}>Province / State</th>
@@ -321,23 +308,23 @@ export const ShopifyLocation = () => {
                   {paginatedLocations.map((row, idx) => {
                     const rowNet = Number(row.order_net_sales !== undefined && row.order_net_sales !== null ? row.order_net_sales : row.order_total_price || 0);
                     return (
-                      <tr key={idx} style={{ borderBottom: "1px solid #F1F5F9" }}>
-                        <td style={{ padding: "12px 16px", fontWeight: "500", color: "#64748B" }}>
+                      <tr key={idx} style={{ borderBottom: "1px solid var(--vi-surface-muted)" }}>
+                        <td style={{ padding: "12px 16px", fontWeight: "500", color: "var(--vi-text-2)" }}>
                           {row.order_id || `#${idx + 1001}`}
                         </td>
-                        <td style={{ padding: "12px 16px", fontWeight: "600", color: "#0F172A" }}>
+                        <td style={{ padding: "12px 16px", fontWeight: "600", color: "var(--vi-text)" }}>
                           {row.order_shipping_address_city || "Unknown City"}
                         </td>
-                        <td style={{ padding: "12px 16px", color: "#475569" }}>
+                        <td style={{ padding: "12px 16px", color: "var(--vi-text-2)" }}>
                           {row.order_shipping_address_province || "—"}
                         </td>
-                        <td style={{ padding: "12px 16px", color: "#64748B" }}>
+                        <td style={{ padding: "12px 16px", color: "var(--vi-text-2)" }}>
                           {row.order_shipping_address_zip || "—"}
                         </td>
                         <td style={{ padding: "12px 16px", fontWeight: "500" }}>
                           {row.order_quantity || 1}
                         </td>
-                        <td style={{ padding: "12px 16px", fontWeight: "700", color: "#0A84FF", textAlign: "right" }}>
+                        <td style={{ padding: "12px 16px", fontWeight: "700", color: "var(--vi-blue)", textAlign: "right" }}>
                           {formatCurrency(rowNet, storeCurrency)}
                         </td>
                       </tr>

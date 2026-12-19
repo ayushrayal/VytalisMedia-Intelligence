@@ -1,4 +1,5 @@
 import React from "react";
+import ViSelect from "../../../../components/ui/vi-select.jsx";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 /**
@@ -49,21 +50,21 @@ export const DailyBreakdownPagination = ({
     <div
       style={{
         padding: "14px 20px",
-        borderTop: "1px solid #E5E7EB",
-        backgroundColor: "#FFFFFF",
+        borderTop: "1px solid var(--vi-border)",
+        backgroundColor: "var(--vi-surface)",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
         flexWrap: "wrap",
         gap: "12px",
         fontSize: "13px",
-        color: "#64748B",
+        color: "var(--vi-text-2)",
       }}
     >
       {/* 1. Showing Records Range */}
       <div>
-        Showing <strong style={{ color: "#0F172A" }}>{startIndex}–{endIndex}</strong> of{" "}
-        <strong style={{ color: "#0F172A" }}>{totalRecords}</strong>
+        Showing <strong style={{ color: "var(--vi-text)" }}>{startIndex}–{endIndex}</strong> of{" "}
+        <strong style={{ color: "var(--vi-text)" }}>{totalRecords}</strong>
       </div>
 
       {/* 2. Rows Per Page Selector & Page Buttons */}
@@ -71,31 +72,14 @@ export const DailyBreakdownPagination = ({
         {/* Rows Per Page Dropdown */}
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <span>Rows per page:</span>
-          <select
+          <ViSelect
             value={rowsPerPage}
-            onChange={(e) => {
-              const val = e.target.value === "all" ? "all" : Number(e.target.value);
-              onRowsPerPageChange(val);
-            }}
-            style={{
-              height: "32px",
-              padding: "0 8px",
-              borderRadius: "6px",
-              border: "1px solid #E2E8F0",
-              backgroundColor: "#FFFFFF",
-              color: "#0F172A",
-              fontSize: "13px",
-              fontWeight: "600",
-              outline: "none",
-              cursor: "pointer",
-            }}
-          >
-            <option value={10}>10</option>
-            <option value={25}>25</option>
-            <option value={50}>50</option>
-            <option value={100}>100</option>
-            <option value="all">All</option>
-          </select>
+            onChange={(v) => onRowsPerPageChange(v === "all" ? "all" : Number(v))}
+            options={[10, 25, 50, 100].map((n) => ({ value: n, label: String(n) })).concat([{ value: "all", label: "All" }])}
+            ariaLabel="Rows per page"
+            size="sm"
+            menuMinWidth={88}
+          />
         </div>
 
         {/* Navigation Page Buttons (Hidden if "All" is selected) */}
@@ -113,8 +97,8 @@ export const DailyBreakdownPagination = ({
                 height: "32px",
                 padding: "0 10px",
                 borderRadius: "6px",
-                border: "1px solid #E2E8F0",
-                backgroundColor: "#FFFFFF",
+                border: "1px solid var(--vi-border-strong)",
+                backgroundColor: "var(--vi-surface)",
                 color: currentPage <= 1 ? "#CBD5E1" : "#0F172A",
                 fontSize: "12.5px",
                 fontWeight: "500",
@@ -130,7 +114,7 @@ export const DailyBreakdownPagination = ({
             {filteredPageNumbers.map((p, idx) => {
               if (p === "...") {
                 return (
-                  <span key={`ellipsis-${idx}`} style={{ padding: "0 4px", color: "#94A3B8" }}>
+                  <span key={`ellipsis-${idx}`} style={{ padding: "0 4px", color: "var(--vi-text-3)" }}>
                     ...
                   </span>
                 );
@@ -172,8 +156,8 @@ export const DailyBreakdownPagination = ({
                 height: "32px",
                 padding: "0 10px",
                 borderRadius: "6px",
-                border: "1px solid #E2E8F0",
-                backgroundColor: "#FFFFFF",
+                border: "1px solid var(--vi-border-strong)",
+                backgroundColor: "var(--vi-surface)",
                 color: currentPage >= totalPages ? "#CBD5E1" : "#0F172A",
                 fontSize: "12.5px",
                 fontWeight: "500",

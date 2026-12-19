@@ -1,36 +1,33 @@
 import React from "react";
 
 /**
- * Shared PageHeader component.
- * Page title 26px (fontWeight 700), subtitle 14px #64748B.
+ * Page header: title, optional subtitle, an actions area (buttons) on the right, and an optional
+ * filter bar underneath. Everything wraps cleanly on small screens.
  */
-export const PageHeader = ({ title, subtitle, actions }) => {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "flex-start",
-        justifyContent: "space-between",
-        marginBottom: "24px",
-        flexWrap: "wrap",
-        gap: "16px",
-      }}
-    >
-      <div>
-        <h1 style={{ margin: 0, fontSize: "26px", fontWeight: "700", color: "#0F172A", letterSpacing: "-0.4px", lineHeight: "1.2" }}>
-          {title}
-        </h1>
-        {subtitle && (
-          <p style={{ margin: "4px 0 0 0", fontSize: "14px", color: "#64748B" }}>{subtitle}</p>
-        )}
+export const PageHeader = ({ title, subtitle, actions, filters, filtersEnd }) => (
+  <div className="vi-page-head">
+    <div className="vi-page-header">
+      <div className="vi-page-header__text">
+        <h1 className="vi-page-title">{title}</h1>
+        {subtitle && <p className="vi-page-subtitle">{subtitle}</p>}
       </div>
-      {actions && (
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-          {actions}
-        </div>
-      )}
+      {actions && <div className="vi-page-header__actions">{actions}</div>}
     </div>
-  );
-};
+    {(filters || filtersEnd) && (
+      <div className="vi-filterbar">
+        {filters}
+        {filtersEnd && <div className="vi-filterbar__end">{filtersEnd}</div>}
+      </div>
+    )}
+  </div>
+);
+
+/** Small "cached at" status chip used beside page actions. */
+export const CachedChip = ({ cachedAt, icon }) => (
+  <span className="vi-chip-note" title="Data is served from cache and refreshes automatically">
+    {icon}
+    {cachedAt ? `Updated ${new Date(cachedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "Cached"}
+  </span>
+);
 
 export default PageHeader;

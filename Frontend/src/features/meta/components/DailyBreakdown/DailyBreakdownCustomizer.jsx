@@ -112,8 +112,8 @@ export const DailyBreakdownCustomizer = ({
     <div
       style={{
         padding: "18px 20px",
-        backgroundColor: "#FFFFFF",
-        borderBottom: "1px solid #E5E7EB",
+        backgroundColor: "var(--vi-surface)",
+        borderBottom: "1px solid var(--vi-border)",
         display: "flex",
         flexDirection: "column",
         gap: "14px",
@@ -123,28 +123,28 @@ export const DailyBreakdownCustomizer = ({
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "12px" }}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "4px" }}>
-            <h3 style={{ margin: 0, fontSize: "17px", fontWeight: "700", color: "#0F172A" }}>
+            <h3 style={{ margin: 0, fontSize: "17px", fontWeight: "700", color: "var(--vi-text)" }}>
               Daily Breakdown
             </h3>
             <span
               style={{
                 fontSize: "12px",
                 fontWeight: "600",
-                color: "#64748B",
-                backgroundColor: "#F1F5F9",
+                color: "var(--vi-text-2)",
+                backgroundColor: "var(--vi-surface-muted)",
                 padding: "2px 8px",
                 borderRadius: "999px",
-                border: "1px solid #E2E8F0",
+                border: "1px solid var(--vi-border-strong)",
               }}
             >
               {totalRecordsCount} records
             </span>
           </div>
 
-          <p style={{ margin: "2px 0 0 0", fontSize: "14px", fontWeight: "600", color: "#0F172A" }}>
+          <p style={{ margin: "2px 0 0 0", fontSize: "14px", fontWeight: "600", color: "var(--vi-text)" }}>
             What do you want to see today?
           </p>
-          <p style={{ margin: "2px 0 0 0", fontSize: "12px", color: "#64748B" }}>
+          <p style={{ margin: "2px 0 0 0", fontSize: "12px", color: "var(--vi-text-2)" }}>
             Choose the metrics you want to see in your daily performance breakdown.
           </p>
         </div>
@@ -188,7 +188,7 @@ export const DailyBreakdownCustomizer = ({
                   gap: "6px",
                   height: "32px",
                   padding: isDate ? "0 12px" : "0 8px 0 10px",
-                  borderRadius: "8px",
+                  borderRadius: "var(--vi-r-sm)",
                   backgroundColor: isPopoverOpen ? "#F1F5F9" : "#FFFFFF",
                   border: isPopoverOpen ? "1px solid #1683FF" : "1px solid #E2E8F0",
                   color: isPopoverOpen ? "#1683FF" : "#0F172A",
@@ -196,7 +196,7 @@ export const DailyBreakdownCustomizer = ({
                   fontWeight: "500",
                   cursor: "pointer",
                   userSelect: "none",
-                  boxShadow: "0 1px 2px rgba(15, 23, 42, 0.03)",
+                  boxShadow: "var(--vi-shadow-card)",
                   transition: "all 0.15s ease",
                 }}
               >
@@ -225,7 +225,7 @@ export const DailyBreakdownCustomizer = ({
                       padding: "2px",
                       marginLeft: "2px",
                       cursor: "pointer",
-                      color: "#94A3B8",
+                      color: "var(--vi-text-3)",
                       borderRadius: "4px",
                       display: "flex",
                       alignItems: "center",
@@ -250,9 +250,9 @@ export const DailyBreakdownCustomizer = ({
                     width: "240px",
                     maxHeight: "300px",
                     overflowY: "auto",
-                    backgroundColor: "#FFFFFF",
-                    border: "1px solid #E2E8F0",
-                    borderRadius: "10px",
+                    backgroundColor: "var(--vi-surface)",
+                    border: "1px solid var(--vi-border-strong)",
+                    borderRadius: "var(--vi-r-sm)",
                     boxShadow: "0 10px 25px rgba(15, 23, 42, 0.12)",
                     padding: "6px",
                   }}
@@ -263,7 +263,7 @@ export const DailyBreakdownCustomizer = ({
                         style={{
                           fontSize: "10px",
                           fontWeight: "700",
-                          color: "#64748B",
+                          color: "var(--vi-text-2)",
                           letterSpacing: "0.5px",
                           padding: "6px 8px 2px 8px",
                         }}
@@ -330,14 +330,14 @@ export const DailyBreakdownCustomizer = ({
               gap: "4px",
               height: "32px",
               padding: "0 10px",
-              borderRadius: "8px",
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #E2E8F0",
+              borderRadius: "var(--vi-r-sm)",
+              backgroundColor: "var(--vi-surface)",
+              border: "1px solid var(--vi-border-strong)",
               color: isAddDisabled ? "#94A3B8" : "#0F172A",
               fontSize: "12.5px",
               fontWeight: "600",
               cursor: isAddDisabled ? "not-allowed" : "pointer",
-              boxShadow: "0 1px 2px rgba(15, 23, 42, 0.02)",
+              boxShadow: "var(--vi-shadow-card)",
               transition: "all 0.15s ease",
             }}
           >
@@ -355,10 +355,10 @@ export const DailyBreakdownCustomizer = ({
               gap: "4px",
               height: "32px",
               padding: "0 10px",
-              borderRadius: "8px",
+              borderRadius: "var(--vi-r-sm)",
               backgroundColor: "transparent",
               border: "none",
-              color: "#64748B",
+              color: "var(--vi-text-2)",
               fontSize: "12.5px",
               fontWeight: "600",
               cursor: "pointer",
@@ -380,10 +380,10 @@ export const DailyBreakdownCustomizer = ({
               alignItems: "center",
               height: "32px",
               padding: "0 14px",
-              borderRadius: "8px",
-              backgroundColor: "#1683FF",
+              borderRadius: "var(--vi-r-sm)",
+              backgroundColor: "var(--vi-blue)",
               border: "none",
-              color: "#FFFFFF",
+              color: "var(--vi-surface)",
               fontSize: "12.5px",
               fontWeight: "600",
               cursor: "pointer",

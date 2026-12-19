@@ -20,9 +20,9 @@ export const AttributionOrderTable = ({
     return (
       <div
         style={{
-          backgroundColor: "#FFFFFF",
-          borderRadius: "16px",
-          border: "1px solid #E5E7EB",
+          backgroundColor: "var(--vi-surface)",
+          borderRadius: "var(--vi-r-lg)",
+          border: "1px solid var(--vi-border)",
           padding: "32px 20px",
           textAlign: "center",
         }}
@@ -38,18 +38,18 @@ export const AttributionOrderTable = ({
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "16px",
-        border: "1px solid #E5E7EB",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.03)",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px solid var(--vi-border)",
+        boxShadow: "var(--vi-shadow-card)",
         overflow: "hidden",
       }}
     >
-      <div style={{ padding: "20px 24px 12px 24px", borderBottom: "1px solid #E5E7EB" }}>
-        <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "#0F172A" }}>
+      <div style={{ padding: "20px 24px 12px 24px", borderBottom: "1px solid var(--vi-border)" }}>
+        <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
           Attributed Orders
         </h3>
-        <p style={{ margin: "2px 0 0 0", fontSize: "13px", color: "#64748B" }}>
+        <p style={{ margin: "2px 0 0 0", fontSize: "13px", color: "var(--vi-text-2)" }}>
           Order-level attribution breakdowns and parameters
         </p>
       </div>
@@ -57,7 +57,7 @@ export const AttributionOrderTable = ({
       <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
           <thead>
-            <tr style={{ borderBottom: "1px solid #E5E7EB", color: "#64748B", backgroundColor: "#FAFCFF" }}>
+            <tr style={{ borderBottom: "1px solid var(--vi-border)", color: "var(--vi-text-2)", backgroundColor: "#FAFCFF" }}>
               <th style={{ padding: "10px 16px", fontWeight: "600" }}>Order ID</th>
               <th style={{ padding: "10px 16px", fontWeight: "600" }}>Date</th>
               <th style={{ padding: "10px 16px", fontWeight: "600" }}>Attribution</th>
@@ -81,18 +81,18 @@ export const AttributionOrderTable = ({
                   key={o.orderId}
                   onClick={() => onSelectOrder && onSelectOrder(o)}
                   style={{
-                    borderBottom: "1px solid #F1F5F9",
+                    borderBottom: "1px solid var(--vi-surface-muted)",
                     cursor: "pointer",
                     transition: "background-color 0.15s ease",
                   }}
                   onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#F8FAFC")}
                   onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
                 >
-                  <td style={{ padding: "12px 16px", fontWeight: "700", color: "#0A84FF", whiteSpace: "nowrap" }}>
+                  <td style={{ padding: "12px 16px", fontWeight: "700", color: "var(--vi-blue)", whiteSpace: "nowrap" }}>
                     #{o.orderId}
                   </td>
 
-                  <td style={{ padding: "12px 16px", color: "#475569", whiteSpace: "nowrap" }}>
+                  <td style={{ padding: "12px 16px", color: "var(--vi-text-2)", whiteSpace: "nowrap" }}>
                     {formattedDate}
                   </td>
 
@@ -115,14 +115,14 @@ export const AttributionOrderTable = ({
                     </span>
                   </td>
 
-                  <td style={{ padding: "12px 16px", color: "#0F172A", fontWeight: "500" }}>
+                  <td style={{ padding: "12px 16px", color: "var(--vi-text)", fontWeight: "500" }}>
                     {sourceMedium}
                   </td>
 
                   <td
                     style={{
                       padding: "12px 16px",
-                      color: "#475569",
+                      color: "var(--vi-text-2)",
                       maxWidth: "220px",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
@@ -133,11 +133,11 @@ export const AttributionOrderTable = ({
                     {o.utmCampaign || "—"}
                   </td>
 
-                  <td style={{ padding: "12px 16px", textAlign: "right", fontWeight: "600", color: "#0F172A" }}>
+                  <td style={{ padding: "12px 16px", textAlign: "right", fontWeight: "600", color: "var(--vi-text)" }}>
                     {formatMetric(o.netRevenue, "currency", currency)}
                   </td>
 
-                  <td style={{ padding: "12px 16px", textAlign: "right", fontWeight: "600", color: "#0F172A" }}>
+                  <td style={{ padding: "12px 16px", textAlign: "right", fontWeight: "600", color: "var(--vi-text)" }}>
                     {formatMetric(o.grossRevenue, "currency", currency)}
                   </td>
 

@@ -11,15 +11,15 @@ export const KeyChangesList = ({ keyChanges = [] }) => {
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "12px",
-        border: "1px solid var(--color-border, #E8ECF2)",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px solid var(--color-border, var(--vi-border))",
         padding: "20px 24px",
         marginBottom: "24px",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
+        boxShadow: "var(--vi-shadow-card)",
       }}
     >
-      <h3 style={{ margin: "0 0 14px 0", fontSize: "15px", fontWeight: "700", color: "#0F172A" }}>
+      <h3 style={{ margin: "0 0 14px 0", fontSize: "15px", fontWeight: "700", color: "var(--vi-text)" }}>
         Key Changes
       </h3>
       <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -40,12 +40,12 @@ export const KeyChangesList = ({ keyChanges = [] }) => {
                 alignItems: "center",
                 gap: "12px",
                 padding: "10px 14px",
-                borderRadius: "8px",
+                borderRadius: "var(--vi-r-sm)",
                 backgroundColor: bgColor,
               }}
             >
               <IconComponent size={18} color={iconColor} style={{ flexShrink: 0 }} />
-              <span style={{ fontSize: "13.5px", fontWeight: "500", color: "#1E293B" }}>
+              <span style={{ fontSize: "13.5px", fontWeight: "500", color: "var(--vi-text)" }}>
                 {item.text}
               </span>
             </div>

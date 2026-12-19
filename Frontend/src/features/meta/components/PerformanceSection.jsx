@@ -3,6 +3,7 @@ import { formatCurrency } from "../../../utils/formatCurrency.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { formatPercentage } from "../../../utils/formatPercentage.js";
 import { getActionValue, calculateCpm } from "../utils/actionParser.js";
+import StatGroup from "../../../components/ui/stat-group.jsx";
 
 export const PerformanceSection = ({ creative }) => {
   const currency = creative.currency || "INR";
@@ -44,72 +45,45 @@ export const PerformanceSection = ({ creative }) => {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-      {/* 1. PERFORMANCE SECTION */}
-      <div>
-        <h4 style={{ margin: "0 0 12px 0", fontSize: "0.85rem", fontWeight: "700", color: "#64748B", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-          Performance Metrics
-        </h4>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "12px" }}>
-          <MetricCard label="Spend" value={formatVal(spend, "currency")} />
-          <MetricCard label="Cost per Result" value={formatVal(costPerResult, "currency")} />
-          <MetricCard label="Purchases" value={formatVal(purchases, "number")} />
-          <MetricCard label="Purchase Value" value={formatVal(purchaseValue, "currency")} />
-          <MetricCard label="Purchase ROAS" value={formatVal(purchaseRoas, "roas")} />
-          <MetricCard label="Avg Purchase Value" value={formatVal(avgPurchaseValue, "currency")} />
-        </div>
-      </div>
-
-      {/* 2. FUNNEL SECTION */}
-      <div>
-        <h4 style={{ margin: "0 0 12px 0", fontSize: "0.85rem", fontWeight: "700", color: "#64748B", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-          Conversion Funnel
-        </h4>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "12px" }}>
-          <MetricCard label="Add to Cart" value={formatVal(addToCart, "number")} />
-          <MetricCard label="Checkout Initiated" value={formatVal(checkoutInitiated, "number")} />
-          <MetricCard label="Purchases" value={formatVal(purchases, "number")} />
-        </div>
-      </div>
-
-      {/* 3. DELIVERY SECTION */}
-      <div>
-        <h4 style={{ margin: "0 0 12px 0", fontSize: "0.85rem", fontWeight: "700", color: "#64748B", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-          Delivery & Efficiency
-        </h4>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "12px" }}>
-          <MetricCard label="Reach" value={formatVal(reach, "number")} />
-          <MetricCard label="Impressions" value={formatVal(impressions, "number")} />
-          <MetricCard label="Clicks" value={formatVal(clicks, "number")} />
-          {linkClicks > 0 && <MetricCard label="Link Clicks" value={formatVal(linkClicks, "number")} />}
-          <MetricCard label="CTR" value={formatVal(ctr, "percentage")} />
-          <MetricCard label="Unique Outbound CTR" value={formatVal(uniqueOutboundCtr, "percentage")} />
-          <MetricCard label="CPC" value={formatVal(cpc, "currency")} />
-          <MetricCard label="Frequency" value={formatVal(frequency, "decimal")} />
-          <MetricCard label="CPM" value={formatVal(cpm, "currency")} />
-        </div>
-      </div>
-    </div>
+    <>
+      <StatGroup
+        title="Results"
+        cols={3}
+        items={[
+          { label: "Spend", value: formatVal(spend, "currency") },
+          { label: "Purchases", value: formatVal(purchases, "number") },
+          { label: "Purchase value", value: formatVal(purchaseValue, "currency") },
+          { label: "Purchase ROAS", value: formatVal(purchaseRoas, "roas"), tone: "accent" },
+          { label: "Cost per result", value: formatVal(costPerResult, "currency") },
+          { label: "Avg. order value", value: formatVal(avgPurchaseValue, "currency") },
+        ]}
+      />
+      <StatGroup
+        title="Conversion funnel"
+        cols={3}
+        items={[
+          { label: "Add to cart", value: formatVal(addToCart, "number") },
+          { label: "Checkout initiated", value: formatVal(checkoutInitiated, "number") },
+          { label: "Purchases", value: formatVal(purchases, "number") },
+        ]}
+      />
+      <StatGroup
+        title="Delivery and efficiency"
+        cols={3}
+        items={[
+          { label: "Reach", value: formatVal(reach, "number") },
+          { label: "Impressions", value: formatVal(impressions, "number") },
+          { label: "Frequency", value: formatVal(frequency, "decimal") },
+          { label: "Clicks", value: formatVal(clicks, "number") },
+          { label: "Link clicks", value: formatVal(linkClicks, "number"), hidden: !(linkClicks > 0) },
+          { label: "CTR", value: formatVal(ctr, "percentage") },
+          { label: "Unique outbound CTR", value: formatVal(uniqueOutboundCtr, "percentage") },
+          { label: "CPC", value: formatVal(cpc, "currency") },
+          { label: "CPM", value: formatVal(cpm, "currency") },
+        ]}
+      />
+    </>
   );
 };
-
-const MetricCard = ({ label, value }) => (
-  <div
-    style={{
-      backgroundColor: "var(--color-surface, #F7F9FC)",
-      borderRadius: "12px",
-      border: "1px solid var(--color-border, #E8EAED)",
-      padding: "14px 16px",
-      display: "flex",
-      flexDirection: "column",
-      gap: "4px",
-    }}
-  >
-    <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, #64748B)", fontWeight: "500" }}>{label}</span>
-    <strong style={{ fontSize: "1.1rem", color: "#0F172A", fontWeight: "700" }}>
-      {value !== undefined && value !== null ? value : "—"}
-    </strong>
-  </div>
-);
 
 export default PerformanceSection;

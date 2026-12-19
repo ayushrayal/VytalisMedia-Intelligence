@@ -11,17 +11,17 @@ export const InsightsSection = ({ insights = [] }) => {
   return (
     <div
       style={{
-        backgroundColor: "#FFFFFF",
-        borderRadius: "12px",
-        border: "1px solid var(--color-border, #E8ECF2)",
+        backgroundColor: "var(--vi-surface)",
+        borderRadius: "var(--vi-r-lg)",
+        border: "1px solid var(--color-border, var(--vi-border))",
         padding: "20px 24px",
         marginBottom: "24px",
-        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
+        boxShadow: "var(--vi-shadow-card)",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "14px" }}>
         <Lightbulb size={18} color="#F59E0B" />
-        <h3 style={{ margin: 0, fontSize: "15px", fontWeight: "700", color: "#0F172A" }}>
+        <h3 style={{ margin: 0, fontSize: "15px", fontWeight: "700", color: "var(--vi-text)" }}>
           Insights & Context
         </h3>
       </div>
@@ -31,12 +31,12 @@ export const InsightsSection = ({ insights = [] }) => {
             key={idx}
             style={{
               padding: "12px 16px",
-              borderRadius: "8px",
-              borderLeft: "3px solid #0A84FF",
-              backgroundColor: "var(--color-background, #F8FAFC)",
+              borderRadius: "var(--vi-r-sm)",
+              borderLeft: "3px solid var(--vi-blue)",
+              backgroundColor: "var(--color-background, var(--vi-surface-hover))",
               fontSize: "13.5px",
               lineHeight: "1.5",
-              color: "#334155",
+              color: "var(--vi-text-2)",
             }}
           >
             {insight}

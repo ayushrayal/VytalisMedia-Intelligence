@@ -3,6 +3,7 @@ import ColumnCustomizer from "../../../components/table/ColumnCustomizer.jsx";
 import useColumnPreferences from "../../../hooks/useColumnPreferences.js";
 import { ADSET_COLUMNS } from "../../../config/tableColumns.js";
 import { getAdsets } from "../services/meta.api.js";
+import { ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import PageHeader from "../../../components/shared/PageHeader.jsx";
 import AccountSwitcher from "../components/AccountSwitcher.jsx";
 import DateFilter from "../components/DateFilter.jsx";
@@ -64,7 +65,6 @@ export const AdSets = () => {
   const [pageSize, setPageSize] = useState(10);
 
   // Hover state for sticky cell background styling
-  const [hoveredIndex, setHoveredIndex] = useState(null);
 
   // Drawer States
   const [selectedAdSet, setSelectedAdSet] = useState(null);
@@ -176,8 +176,8 @@ export const AdSets = () => {
   };
 
   const renderSortIndicator = (field) => {
-    if (sortField !== field) return <span style={{ opacity: 0.3, marginLeft: "4px" }}>↕</span>;
-    return <span style={{ marginLeft: "4px", color: "#0A84FF" }}>{sortOrder === "asc" ? "▲" : "▼"}</span>;
+    if (sortField !== field) return <ArrowUpDown size={12} style={{ opacity: 0.45 }} aria-hidden="true" />;
+    return sortOrder === "asc" ? <ArrowUp size={12} aria-hidden="true" /> : <ArrowDown size={12} aria-hidden="true" />;
   };
 
   const handleClearFilters = () => {
@@ -197,18 +197,14 @@ export const AdSets = () => {
       case "adset_name":
         return (
           <>
-            <strong style={{ fontWeight: "600", color: "#0F172A", display: "block" }}>
+            <div className="vi-table__primary vi-truncate" style={{ maxWidth: 320 }} title={row.adset_name || row.adset || "—"}>
               {row.adset_name || row.adset || "—"}
-            </strong>
-            {adsetId && (
-              <span style={{ fontSize: "11px", color: "#94A3B8", fontWeight: "400" }}>
-                ID: {adsetId}
-              </span>
-            )}
+            </div>
+            {adsetId && <div className="vi-table__secondary vi-mono">ID {adsetId}</div>}
           </>
         );
       case "campaign":
-        return <span style={{ color: "#64748B" }}>{row.campaign || "—"}</span>;
+        return <span className="vi-truncate" style={{ display: "inline-block", maxWidth: 260, color: "var(--vi-text-2)" }} title={row.campaign || ""}>{row.campaign || "—"}</span>;
       case "status":
         return <StatusBadge status={rawStatus} />;
       case "spend":
@@ -227,7 +223,7 @@ export const AdSets = () => {
           : "—";
       case "purchase_roas":
         return row.purchase_roas !== null && row.purchase_roas !== undefined ? (
-          <span style={{ color: "#16A34A", fontWeight: "600" }}>
+          <span style={{ color: "var(--vi-positive)", fontWeight: 600 }}>
             {`${Number(row.purchase_roas).toFixed(2)}x`}
           </span>
         ) : (
@@ -269,31 +265,31 @@ export const AdSets = () => {
   };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+    <div className="vi-page">
       <PageHeader
-        title="Meta Ad Sets"
-        subtitle="Ad Set target audience delivery and performance"
+        title="Ad sets"
+        subtitle="Audience-level delivery and results for every ad set in the selected period."
         actions={
-          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
-            {/* Column Customizer Button & Panel */}
-            <ColumnCustomizer
-              allColumns={allColumns}
-              orderedKeys={orderedKeys}
-              visibleKeys={visibleKeys}
-              onApply={savePreferences}
-              onReset={resetToDefaults}
-            />
-
-            <AccountSwitcher onAccountSwitched={fetchData} />
+          <ColumnCustomizer
+            allColumns={allColumns}
+            orderedKeys={orderedKeys}
+            visibleKeys={visibleKeys}
+            onApply={savePreferences}
+            onReset={resetToDefaults}
+          />
+        }
+        filters={
+          <>
             <DateFilter onChange={(params) => setDateParams(params)} />
+            <AccountSwitcher onAccountSwitched={fetchData} />
             <SpendFilter value={spendFilter} onChange={setSpendFilter} />
             <StatusFilter value={statusFilter} onChange={setStatusFilter} />
-          </div>
+          </>
         }
       />
 
       {isDisplayLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className="vi-stack vi-stack--lg">
           <ContextualLoader isLoading={loading} onComplete={handleComplete} section="meta-adsets" minHeight="auto" />
           <Skeleton height="360px" />
         </div>
@@ -306,96 +302,50 @@ export const AdSets = () => {
           title="No matching results found"
           description="No ad set records match your selected spend or status filters."
           action={
-            <Button variant="outline" onClick={handleClearFilters}>
-              Clear Filters
+            <Button variant="secondary" onClick={handleClearFilters}>
+              Clear filters
             </Button>
           }
         />
       ) : (
-        <div
-          style={{
-            backgroundColor: "#FFFFFF",
-            borderRadius: "16px",
-            border: "1px solid #E5E7EB",
-            overflow: "hidden",
-            boxShadow: "0 1px 3px rgba(15, 23, 42, 0.03)",
-          }}
-        >
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0, color: "#0F172A", fontSize: "13px" }}>
+        <div className="vi-card vi-card--flush">
+          <div className="vi-table-wrap vi-table-wrap--flat">
+            <table className="vi-table">
               <thead>
-                <tr style={{ borderBottom: "1px solid #E5E7EB", textAlign: "left", backgroundColor: "#F1F5F9", color: "#64748B", whiteSpace: "nowrap" }}>
-                  {visibleColumns.map((col, colIdx) => {
-                    const isSticky = colIdx === 0;
-                    return (
-                      <th
-                        key={col.id}
-                        onClick={() => handleSort(col.id)}
-                        style={{
-                          padding: "12px 16px",
-                          textAlign: col.align,
-                          cursor: "pointer",
-                          userSelect: "none",
-                          fontWeight: sortField === col.id ? "700" : "600",
-                          color: sortField === col.id ? "#0A84FF" : "#64748B",
-                          whiteSpace: "nowrap",
-                          position: isSticky ? "sticky" : "static",
-                          left: isSticky ? 0 : "auto",
-                          backgroundColor: "#F1F5F9",
-                          zIndex: isSticky ? 2 : 1,
-                          borderBottom: "1px solid #E5E7EB",
-                          boxShadow: isSticky ? "2px 0 5px rgba(15, 23, 42, 0.04)" : "none",
-                        }}
-                      >
+                <tr>
+                  {visibleColumns.map((col, colIdx) => (
+                    <th
+                      key={col.id}
+                      className={`${colIdx === 0 ? "is-sticky" : ""}${col.align === "right" ? " is-num" : ""}`}
+                      style={{ textAlign: col.align }}
+                      aria-sort={sortField === col.id ? (sortOrder === "asc" ? "ascending" : "descending") : undefined}
+                    >
+                      <button type="button" className={`vi-th-sort${sortField === col.id ? " is-sorted" : ""}`} onClick={() => handleSort(col.id)}>
                         {col.label}
                         {renderSortIndicator(col.id)}
-                      </th>
-                    );
-                  })}
+                      </button>
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {paginatedData.map((row, idx) => {
-                  const isHovered = hoveredIndex === idx;
-
-                  return (
-                    <tr
-                      key={idx}
-                      onClick={() => handleRowClick(row)}
-                      onMouseEnter={() => setHoveredIndex(idx)}
-                      onMouseLeave={() => setHoveredIndex(null)}
-                      style={{
-                        borderBottom: "1px solid #E5E7EB",
-                        transition: "background-color 0.15s ease",
-                        cursor: "pointer",
-                        whiteSpace: "nowrap",
-                        backgroundColor: isHovered ? "#F8FAFC" : "transparent",
-                      }}
-                    >
-                      {visibleColumns.map((col, colIdx) => {
-                        const isSticky = colIdx === 0;
-                        return (
-                          <td
-                            key={col.id}
-                            style={{
-                              padding: "12px 16px",
-                              textAlign: col.align,
-                              fontWeight: ["spend", "cost_per_result", "purchases", "purchase_conversion_value", "ctr", "cpc", "cpm"].includes(col.id) ? "600" : "normal",
-                              position: isSticky ? "sticky" : "static",
-                              left: isSticky ? 0 : "auto",
-                              backgroundColor: isSticky ? (isHovered ? "#F8FAFC" : "#FFFFFF") : "transparent",
-                              zIndex: isSticky ? 1 : 0,
-                              borderBottom: "1px solid #E5E7EB",
-                              boxShadow: isSticky ? "2px 0 5px rgba(15, 23, 42, 0.04)" : "none",
-                            }}
-                          >
-                            {renderCellContent(row, col.id)}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
+                {paginatedData.map((row, idx) => (
+                  <tr
+                    key={idx}
+                    className="is-clickable"
+                    tabIndex={0}
+                    onClick={() => handleRowClick(row)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleRowClick(row);
+                    }}
+                  >
+                    {visibleColumns.map((col, colIdx) => (
+                      <td key={col.id} className={`${colIdx === 0 ? "is-sticky" : ""}${col.align === "right" ? " is-num" : ""}`} style={{ textAlign: col.align }}>
+                        {renderCellContent(row, col.id)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

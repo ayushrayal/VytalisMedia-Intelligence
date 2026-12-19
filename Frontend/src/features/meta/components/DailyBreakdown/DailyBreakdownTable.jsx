@@ -24,17 +24,17 @@ export const DailyBreakdownTable = ({
         style={{
           width: "100%",
           borderCollapse: "collapse",
-          color: "#0F172A",
+          color: "var(--vi-text)",
           fontSize: "13px",
         }}
       >
         <thead>
           <tr
             style={{
-              borderBottom: "1px solid #E5E7EB",
+              borderBottom: "1px solid var(--vi-border)",
               textAlign: "left",
-              backgroundColor: "#FFFFFF",
-              color: "#64748B",
+              backgroundColor: "var(--vi-surface)",
+              color: "var(--vi-text-2)",
               whiteSpace: "nowrap",
               userSelect: "none",
             }}
@@ -100,7 +100,7 @@ export const DailyBreakdownTable = ({
               <tr
                 key={row.date || row.id || idx}
                 style={{
-                  borderBottom: "1px solid #E5E7EB",
+                  borderBottom: "1px solid var(--vi-border)",
                   transition: "background-color 0.15s ease",
                   whiteSpace: "nowrap",
                 }}

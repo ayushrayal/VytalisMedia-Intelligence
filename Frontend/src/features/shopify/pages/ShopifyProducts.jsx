@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { getShopifyProducts, getShopifyCompare } from "../services/shopify.api.js";
+import PageHeader from "../../../components/shared/PageHeader.jsx";
 import MetricCard from "../../../components/ui/MetricCard.jsx";
 import Skeleton from "../../../components/ui/Skeleton.jsx";
 import ContextualLoader, { usePageLoading } from "../../../components/ui/ContextualLoader.jsx";
@@ -148,33 +149,27 @@ export const ShopifyProducts = () => {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-      {/* Header & Controls */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: "26px", fontWeight: "700", color: "#0F172A", letterSpacing: "-0.4px" }}>
-            Shopify Products
-          </h1>
-          <p style={{ margin: "4px 0 0 0", fontSize: "14px", color: "#64748B" }}>
-            Product line items, performance segments, growth trends, and catalog analytics.
-          </p>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-          <DateFilter onChange={(params) => setDateParams(params)} />
-          <ShopifyAccountSwitcher onAccountChanged={() => fetchData()} onAccountsLoaded={handleAccountsLoaded} />
-        </div>
-      </div>
+    <div className="vi-page">
+      <PageHeader
+        title="Products"
+        subtitle="Units, revenue and trends for each product in the selected period."
+        filters={
+          <>
+              <DateFilter onChange={(params) => setDateParams(params)} />
+              <ShopifyAccountSwitcher onAccountChanged={() => fetchData()} onAccountsLoaded={handleAccountsLoaded} />
+          </>
+        }
+      />
 
       {isDisplayLoading ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className="vi-stack vi-stack--lg">
           <ContextualLoader isLoading={loading} onComplete={handleComplete} section="shopify-products" minHeight="auto" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
-            <Skeleton height="110px" />
+          <div className="vi-grid vi-grid--kpi">
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
+            <Skeleton height="132px" />
           </div>
           <Skeleton height="350px" />
         </div>
@@ -188,7 +183,7 @@ export const ShopifyProducts = () => {
       ) : (
         <>
           {/* Top KPI Cards (5 Cards) */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
+          <div className="vi-grid vi-grid--kpi">
             <MetricCard
               title="Total Products"
               subtitle="Unique products"
@@ -229,7 +224,7 @@ export const ShopifyProducts = () => {
                     style={{
                       fontSize: "14px",
                       fontWeight: "600",
-                      color: "#0F172A",
+                      color: "var(--vi-text)",
                       display: "-webkit-box",
                       WebkitLineClamp: 2,
                       WebkitBoxOrient: "vertical",
@@ -258,10 +253,10 @@ export const ShopifyProducts = () => {
           <ShopifyProductTrendChart timeline={trendCalculated.timeline} currency={storeCurrency} />
 
           {/* Product Performance Segment Filter Bar */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", backgroundColor: "#FFFFFF", padding: "12px 16px", borderRadius: "12px", border: "1px solid #E2E8F0" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", backgroundColor: "var(--vi-surface)", padding: "12px 16px", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
               <Filter size={15} color="#64748B" />
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "#0F172A" }}>Performance Segments:</span>
+              <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--vi-text)" }}>Performance Segments:</span>
               <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                 <button
                   type="button"
@@ -373,17 +368,17 @@ export const ShopifyProducts = () => {
               </div>
             </div>
 
-            <span style={{ fontSize: "12px", color: "#64748B" }}>
+            <span style={{ fontSize: "12px", color: "var(--vi-text-2)" }}>
               Showing {filteredList.length} products
             </span>
           </div>
 
           {/* Products Table with Pagination */}
-          <div style={{ backgroundColor: "#FFFFFF", borderRadius: "16px", border: "1px solid #E2E8F0", overflow: "hidden", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
+          <div style={{ backgroundColor: "var(--vi-surface)", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)", overflow: "hidden", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "13px" }}>
                 <thead>
-                  <tr style={{ borderBottom: "1px solid #E2E8F0", backgroundColor: "#F8FAFC", color: "#64748B", fontSize: "11px", textTransform: "uppercase" }}>
+                  <tr style={{ borderBottom: "1px solid var(--vi-border-strong)", backgroundColor: "var(--vi-surface-hover)", color: "var(--vi-text-2)", fontSize: "11px", textTransform: "uppercase" }}>
                     <th style={{ padding: "12px 16px", width: "35%", maxWidth: "300px" }}>Product Name</th>
                     <th style={{ padding: "12px 16px", width: "12%" }}>Orders</th>
                     <th style={{ padding: "12px 16px", width: "12%" }}>Qty Sold</th>
@@ -394,11 +389,11 @@ export const ShopifyProducts = () => {
                 </thead>
                 <tbody>
                   {paginatedList.map((row, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #F1F5F9" }}>
+                    <tr key={idx} style={{ borderBottom: "1px solid var(--vi-surface-muted)" }}>
                       <td style={{ padding: "12px 16px", maxWidth: "300px" }}>
                         <div
                           title={row.name}
-                          style={{ fontWeight: "600", color: "#0F172A", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                          style={{ fontWeight: "600", color: "var(--vi-text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                         >
                           {row.name}
                         </div>
@@ -422,19 +417,19 @@ export const ShopifyProducts = () => {
                           </div>
                         )}
                       </td>
-                      <td style={{ padding: "12px 16px", color: "#475569" }}>
+                      <td style={{ padding: "12px 16px", color: "var(--vi-text-2)" }}>
                         {row.orderCount}
                       </td>
-                      <td style={{ padding: "12px 16px", fontWeight: "600", color: "#0F172A" }}>
+                      <td style={{ padding: "12px 16px", fontWeight: "600", color: "var(--vi-text)" }}>
                         {row.quantity}
                       </td>
-                      <td style={{ padding: "12px 16px", color: "#475569" }}>
+                      <td style={{ padding: "12px 16px", color: "var(--vi-text-2)" }}>
                         {formatCurrency(row.avgUnitPrice, storeCurrency)}
                       </td>
-                      <td style={{ padding: "12px 16px", fontWeight: "600", color: "#64748B", textAlign: "right" }}>
+                      <td style={{ padding: "12px 16px", fontWeight: "600", color: "var(--vi-text-2)", textAlign: "right" }}>
                         {row.shareOfSales}%
                       </td>
-                      <td style={{ padding: "12px 16px", fontWeight: "700", color: "#0A84FF", textAlign: "right" }}>
+                      <td style={{ padding: "12px 16px", fontWeight: "700", color: "var(--vi-blue)", textAlign: "right" }}>
                         {formatCurrency(row.value, storeCurrency)}
                       </td>
                     </tr>
@@ -461,9 +456,9 @@ export const ShopifyProducts = () => {
           {/* Category Analysis Availability Card */}
           <div
             style={{
-              backgroundColor: "#FFFFFF",
-              borderRadius: "16px",
-              border: "1px solid #E2E8F0",
+              backgroundColor: "var(--vi-surface)",
+              borderRadius: "var(--vi-r-lg)",
+              border: "1px solid var(--vi-border-strong)",
               padding: "20px",
               boxShadow: "0 1px 3px rgba(15,23,42,0.03)",
               display: "flex",
@@ -476,7 +471,7 @@ export const ShopifyProducts = () => {
                 width: "36px",
                 height: "36px",
                 borderRadius: "50%",
-                backgroundColor: "#F1F5F9",
+                backgroundColor: "var(--vi-surface-muted)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -487,10 +482,10 @@ export const ShopifyProducts = () => {
             </div>
 
             <div>
-              <h4 style={{ margin: "0 0 4px 0", fontSize: "14px", fontWeight: "700", color: "#0F172A" }}>
+              <h4 style={{ margin: "0 0 4px 0", fontSize: "14px", fontWeight: "700", color: "var(--vi-text)" }}>
                 Category Data Unavailable
               </h4>
-              <p style={{ margin: 0, fontSize: "13px", color: "#64748B", lineHeight: "1.4" }}>
+              <p style={{ margin: 0, fontSize: "13px", color: "var(--vi-text-2)", lineHeight: "1.4" }}>
                 The connected Shopify data connector does not expose product collection/category tags. Product performance operates at the individual item and SKU level.
               </p>
             </div>

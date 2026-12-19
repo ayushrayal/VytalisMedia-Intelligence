@@ -58,38 +58,13 @@ export const CustomizeFieldsModal = ({ activeMetricKeys = [], onChange }) => {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: "6px",
-          height: "36px",
-          padding: "0 14px",
-          borderRadius: "8px",
-          backgroundColor: isOpen ? "rgba(10, 132, 255, 0.08)" : "#FFFFFF",
-          border: isOpen ? "1px solid #0A84FF" : "1px solid var(--color-border, #E5E7EB)",
-          color: isOpen ? "#0A84FF" : "var(--color-text-primary, #0F172A)",
-          fontSize: "13px",
-          fontWeight: "600",
-          cursor: "pointer",
-          boxShadow: "0 1px 2px rgba(15, 23, 42, 0.03)",
-          transition: "all 0.15s ease",
-        }}
+        className={`vi-btn vi-btn--secondary${isOpen ? " is-pressed" : ""}`}
+        aria-expanded={isOpen}
+        style={{ height: 36 }}
       >
-        <SlidersHorizontal size={15} color={isOpen ? "#0A84FF" : "#64748B"} />
-        <span>Customize Fields</span>
-        <span
-          style={{
-            marginLeft: "4px",
-            backgroundColor: "#0A84FF",
-            color: "#FFFFFF",
-            borderRadius: "999px",
-            padding: "1px 6px",
-            fontSize: "11px",
-            fontWeight: "700",
-          }}
-        >
-          {activeMetricKeys.length}
-        </span>
+        <SlidersHorizontal size={15} />
+        <span>Metrics</span>
+        <span className="vi-tab-btn__count">{activeMetricKeys.length}</span>
       </button>
 
       {/* Popover Content */}
@@ -100,9 +75,9 @@ export const CustomizeFieldsModal = ({ activeMetricKeys = [], onChange }) => {
             top: "calc(100% + 8px)",
             right: 0,
             width: "340px",
-            backgroundColor: "#FFFFFF",
-            borderRadius: "12px",
-            border: "1px solid var(--color-border, #E5E7EB)",
+            backgroundColor: "var(--vi-surface)",
+            borderRadius: "var(--vi-r-lg)",
+            border: "1px solid var(--color-border, var(--vi-border))",
             boxShadow: "0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.04)",
             zIndex: 100,
             padding: "16px",
@@ -114,23 +89,23 @@ export const CustomizeFieldsModal = ({ activeMetricKeys = [], onChange }) => {
           {/* Header */}
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <div>
-              <h4 style={{ margin: 0, fontSize: "0.95rem", fontWeight: "700", color: "#0F172A" }}>
+              <h4 style={{ margin: 0, fontSize: "0.95rem", fontWeight: "700", color: "var(--vi-text)" }}>
                 Customize Metrics
               </h4>
-              <span style={{ fontSize: "0.78rem", color: "#64748B" }}>
+              <span style={{ fontSize: "0.78rem", color: "var(--vi-text-2)" }}>
                 Select fields to display across cards, charts, and tables
               </span>
             </div>
             <button
               onClick={() => setIsOpen(false)}
-              style={{ border: "none", backgroundColor: "transparent", cursor: "pointer", color: "#94A3B8", padding: "2px" }}
+              style={{ border: "none", backgroundColor: "transparent", cursor: "pointer", color: "var(--vi-text-3)", padding: "2px" }}
             >
               <X size={16} />
             </button>
           </div>
 
           {/* Preset Buttons */}
-          <div style={{ display: "flex", gap: "8px", borderBottom: "1px solid #E5E7EB", paddingBottom: "12px" }}>
+          <div style={{ display: "flex", gap: "8px", borderBottom: "1px solid var(--vi-border)", paddingBottom: "12px" }}>
             <button
               type="button"
               onClick={handleSelectAll}
@@ -138,9 +113,9 @@ export const CustomizeFieldsModal = ({ activeMetricKeys = [], onChange }) => {
                 flex: 1,
                 padding: "6px 10px",
                 borderRadius: "6px",
-                border: "1px solid #CBD5E1",
-                backgroundColor: "#F8FAFC",
-                color: "#334155",
+                border: "1px solid var(--vi-border-strong)",
+                backgroundColor: "var(--vi-surface-hover)",
+                color: "var(--vi-text-2)",
                 fontSize: "12px",
                 fontWeight: "600",
                 cursor: "pointer",
@@ -160,9 +135,9 @@ export const CustomizeFieldsModal = ({ activeMetricKeys = [], onChange }) => {
                 flex: 1,
                 padding: "6px 10px",
                 borderRadius: "6px",
-                border: "1px solid #CBD5E1",
-                backgroundColor: "#F8FAFC",
-                color: "#334155",
+                border: "1px solid var(--vi-border-strong)",
+                backgroundColor: "var(--vi-surface-hover)",
+                color: "var(--vi-text-2)",
                 fontSize: "12px",
                 fontWeight: "600",
                 cursor: "pointer",
@@ -213,7 +188,7 @@ export const CustomizeFieldsModal = ({ activeMetricKeys = [], onChange }) => {
                   />
                   <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <span style={{ fontSize: "0.85rem", fontWeight: isChecked ? "700" : "500", color: "#0F172A" }}>
+                      <span style={{ fontSize: "0.85rem", fontWeight: isChecked ? "700" : "500", color: "var(--vi-text)" }}>
                         {metric.label}
                       </span>
                       <span
@@ -240,7 +215,7 @@ export const CustomizeFieldsModal = ({ activeMetricKeys = [], onChange }) => {
                         {metric.category}
                       </span>
                     </div>
-                    <span style={{ fontSize: "0.72rem", color: "#64748B", marginTop: "1px" }}>
+                    <span style={{ fontSize: "0.72rem", color: "var(--vi-text-2)", marginTop: "1px" }}>
                       {metric.description}
                     </span>
                   </div>

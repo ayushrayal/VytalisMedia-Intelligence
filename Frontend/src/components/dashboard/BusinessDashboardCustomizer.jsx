@@ -220,8 +220,8 @@ export const BusinessDashboardCustomizer = ({
           width: "440px",
           maxWidth: "100%",
           height: "100vh",
-          backgroundColor: "#FFFFFF",
-          borderLeft: "1px solid #E8EAED",
+          backgroundColor: "var(--vi-surface)",
+          borderLeft: "1px solid var(--vi-border)",
           display: "flex",
           flexDirection: "column",
           boxShadow: "-10px 0 25px rgba(15, 23, 42, 0.08)",
@@ -231,11 +231,11 @@ export const BusinessDashboardCustomizer = ({
         <div
           style={{
             padding: "20px 24px",
-            borderBottom: "1px solid #E8EAED",
+            borderBottom: "1px solid var(--vi-border)",
             display: "flex",
             alignItems: "flex-start",
             justifyContent: "space-between",
-            backgroundColor: "#FFFFFF",
+            backgroundColor: "var(--vi-surface)",
           }}
         >
           <div>
@@ -244,13 +244,13 @@ export const BusinessDashboardCustomizer = ({
                 margin: "0 0 4px 0",
                 fontSize: "18px",
                 fontWeight: "700",
-                color: "#0F2742",
+                color: "var(--vi-text)",
                 letterSpacing: "-0.3px",
               }}
             >
               Customize Dashboard
             </h2>
-            <p style={{ margin: 0, fontSize: "13px", color: "#60758F" }}>
+            <p style={{ margin: 0, fontSize: "13px", color: "var(--vi-text-2)" }}>
               Choose which metrics appear on your dashboard.
             </p>
           </div>
@@ -261,7 +261,7 @@ export const BusinessDashboardCustomizer = ({
             style={{
               background: "none",
               border: "none",
-              color: "#64748B",
+              color: "var(--vi-text-2)",
               cursor: "pointer",
               padding: "4px",
               borderRadius: "6px",
@@ -277,7 +277,7 @@ export const BusinessDashboardCustomizer = ({
             flex: 1,
             padding: "20px 24px",
             overflowY: "auto",
-            backgroundColor: "#F7F9FC",
+            backgroundColor: "var(--vi-surface-hover)",
             display: "flex",
             flexDirection: "column",
             gap: "24px",
@@ -289,8 +289,8 @@ export const BusinessDashboardCustomizer = ({
                 padding: "10px 14px",
                 backgroundColor: "rgba(229, 72, 77, 0.10)",
                 border: "1px solid rgba(229, 72, 77, 0.25)",
-                borderRadius: "10px",
-                color: "#E5484D",
+                borderRadius: "var(--vi-r-sm)",
+                color: "var(--vi-negative)",
                 fontSize: "13px",
                 fontWeight: "500",
                 display: "flex",
@@ -308,9 +308,9 @@ export const BusinessDashboardCustomizer = ({
           {/* ========================================== */}
           <div
             style={{
-              backgroundColor: "#FFFFFF",
+              backgroundColor: "var(--vi-surface)",
               borderRadius: "14px",
-              border: "1px solid #E8EAED",
+              border: "1px solid var(--vi-border)",
               padding: "20px",
             }}
           >
@@ -323,10 +323,10 @@ export const BusinessDashboardCustomizer = ({
               }}
             >
               <div>
-                <h3 style={{ margin: 0, fontSize: "14px", fontWeight: "700", color: "#0F2742", letterSpacing: "0.5px" }}>
+                <h3 style={{ margin: 0, fontSize: "14px", fontWeight: "700", color: "var(--vi-text)", letterSpacing: "0.5px" }}>
                   META
                 </h3>
-                <span style={{ fontSize: "12px", color: "#60758F" }}>Choose up to 5 metrics</span>
+                <span style={{ fontSize: "12px", color: "var(--vi-text-2)" }}>Choose up to 5 metrics</span>
               </div>
               <span
                 style={{
@@ -344,7 +344,7 @@ export const BusinessDashboardCustomizer = ({
 
             {/* Selected Meta Metrics (Order) */}
             <div style={{ marginBottom: "16px" }}>
-              <span style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", color: "#60758F", display: "block", marginBottom: "8px" }}>
+              <span style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", color: "var(--vi-text-2)", display: "block", marginBottom: "8px" }}>
                 Selected Order on Dashboard
               </span>
               <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
@@ -360,7 +360,7 @@ export const BusinessDashboardCustomizer = ({
                         padding: "8px 12px",
                         backgroundColor: "rgba(10, 132, 255, 0.05)",
                         border: "1px solid rgba(10, 132, 255, 0.2)",
-                        borderRadius: "8px",
+                        borderRadius: "var(--vi-r-sm)",
                       }}
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
@@ -390,8 +390,8 @@ export const BusinessDashboardCustomizer = ({
                             width: "18px",
                             height: "18px",
                             borderRadius: "4px",
-                            backgroundColor: "#0A84FF",
-                            color: "#FFFFFF",
+                            backgroundColor: "var(--vi-blue)",
+                            color: "var(--vi-surface)",
                             border: "none",
                             display: "flex",
                             alignItems: "center",
@@ -403,11 +403,11 @@ export const BusinessDashboardCustomizer = ({
                         </button>
 
                         <div>
-                          <span style={{ fontSize: "13px", fontWeight: "600", color: "#0F2742", display: "block" }}>
+                          <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--vi-text)", display: "block" }}>
                             {metaObj.label}
                           </span>
                           {metaObj.desc && (
-                            <span style={{ fontSize: "11px", color: "#60758F" }}>{metaObj.desc}</span>
+                            <span style={{ fontSize: "11px", color: "var(--vi-text-2)" }}>{metaObj.desc}</span>
                           )}
                         </div>
                       </div>
@@ -419,7 +419,7 @@ export const BusinessDashboardCustomizer = ({
 
             {/* Unselected Available Meta Metrics */}
             <div>
-              <span style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", color: "#60758F", display: "block", marginBottom: "8px" }}>
+              <span style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", color: "var(--vi-text-2)", display: "block", marginBottom: "8px" }}>
                 Available Metrics
               </span>
               <div style={{ display: "flex", flexDirection: "column", gap: "4px", maxHeight: "200px", overflowY: "auto" }}>
@@ -434,9 +434,9 @@ export const BusinessDashboardCustomizer = ({
                         alignItems: "center",
                         gap: "10px",
                         padding: "8px 12px",
-                        borderRadius: "8px",
-                        backgroundColor: "#FFFFFF",
-                        border: "1px solid #E8EAED",
+                        borderRadius: "var(--vi-r-sm)",
+                        backgroundColor: "var(--vi-surface)",
+                        border: "1px solid var(--vi-border)",
                         cursor: isMaxedOut ? "not-allowed" : "pointer",
                         opacity: isMaxedOut ? 0.6 : 1,
                         transition: "all 0.15s ease",
@@ -447,17 +447,17 @@ export const BusinessDashboardCustomizer = ({
                           width: "18px",
                           height: "18px",
                           borderRadius: "4px",
-                          border: "1.5px solid #CBD5E1",
-                          backgroundColor: "#FFFFFF",
+                          border: "1.5px solid var(--vi-border-strong)",
+                          backgroundColor: "var(--vi-surface)",
                           flexShrink: 0,
                         }}
                       />
                       <div>
-                        <span style={{ fontSize: "13px", fontWeight: "500", color: "#0F2742", display: "block" }}>
+                        <span style={{ fontSize: "13px", fontWeight: "500", color: "var(--vi-text)", display: "block" }}>
                           {metaObj.label}
                         </span>
                         {metaObj.desc && (
-                          <span style={{ fontSize: "11px", color: "#60758F" }}>{metaObj.desc}</span>
+                          <span style={{ fontSize: "11px", color: "var(--vi-text-2)" }}>{metaObj.desc}</span>
                         )}
                       </div>
                     </div>
@@ -473,9 +473,9 @@ export const BusinessDashboardCustomizer = ({
           {isShopifyEnabled && (
             <div
               style={{
-                backgroundColor: "#FFFFFF",
+                backgroundColor: "var(--vi-surface)",
                 borderRadius: "14px",
-                border: "1px solid #E8EAED",
+                border: "1px solid var(--vi-border)",
                 padding: "20px",
               }}
             >
@@ -488,10 +488,10 @@ export const BusinessDashboardCustomizer = ({
                 }}
               >
                 <div>
-                  <h3 style={{ margin: 0, fontSize: "14px", fontWeight: "700", color: "#0F2742", letterSpacing: "0.5px" }}>
+                  <h3 style={{ margin: 0, fontSize: "14px", fontWeight: "700", color: "var(--vi-text)", letterSpacing: "0.5px" }}>
                     SHOPIFY
                   </h3>
-                  <span style={{ fontSize: "12px", color: "#60758F" }}>Choose up to 5 metrics</span>
+                  <span style={{ fontSize: "12px", color: "var(--vi-text-2)" }}>Choose up to 5 metrics</span>
                 </div>
                 <span
                   style={{
@@ -509,7 +509,7 @@ export const BusinessDashboardCustomizer = ({
 
               {/* Selected Shopify Metrics (Order) */}
               <div style={{ marginBottom: "16px" }}>
-                <span style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", color: "#60758F", display: "block", marginBottom: "8px" }}>
+                <span style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", color: "var(--vi-text-2)", display: "block", marginBottom: "8px" }}>
                   Selected Order on Dashboard
                 </span>
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
@@ -525,7 +525,7 @@ export const BusinessDashboardCustomizer = ({
                           padding: "8px 12px",
                           backgroundColor: "rgba(10, 132, 255, 0.05)",
                           border: "1px solid rgba(10, 132, 255, 0.2)",
-                          borderRadius: "8px",
+                          borderRadius: "var(--vi-r-sm)",
                         }}
                       >
                         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
@@ -555,8 +555,8 @@ export const BusinessDashboardCustomizer = ({
                               width: "18px",
                               height: "18px",
                               borderRadius: "4px",
-                              backgroundColor: "#0A84FF",
-                              color: "#FFFFFF",
+                              backgroundColor: "var(--vi-blue)",
+                              color: "var(--vi-surface)",
                               border: "none",
                               display: "flex",
                               alignItems: "center",
@@ -568,11 +568,11 @@ export const BusinessDashboardCustomizer = ({
                           </button>
 
                           <div>
-                            <span style={{ fontSize: "13px", fontWeight: "600", color: "#0F2742", display: "block" }}>
+                            <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--vi-text)", display: "block" }}>
                               {shopifyObj.label}
                             </span>
                             {shopifyObj.desc && (
-                              <span style={{ fontSize: "11px", color: "#60758F" }}>{shopifyObj.desc}</span>
+                              <span style={{ fontSize: "11px", color: "var(--vi-text-2)" }}>{shopifyObj.desc}</span>
                             )}
                           </div>
                         </div>
@@ -584,7 +584,7 @@ export const BusinessDashboardCustomizer = ({
 
               {/* Unselected Available Shopify Metrics */}
               <div>
-                <span style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", color: "#60758F", display: "block", marginBottom: "8px" }}>
+                <span style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", color: "var(--vi-text-2)", display: "block", marginBottom: "8px" }}>
                   Available Metrics
                 </span>
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px", maxHeight: "200px", overflowY: "auto" }}>
@@ -599,9 +599,9 @@ export const BusinessDashboardCustomizer = ({
                           alignItems: "center",
                           gap: "10px",
                           padding: "8px 12px",
-                          borderRadius: "8px",
-                          backgroundColor: "#FFFFFF",
-                          border: "1px solid #E8EAED",
+                          borderRadius: "var(--vi-r-sm)",
+                          backgroundColor: "var(--vi-surface)",
+                          border: "1px solid var(--vi-border)",
                           cursor: isMaxedOut ? "not-allowed" : "pointer",
                           opacity: isMaxedOut ? 0.6 : 1,
                           transition: "all 0.15s ease",
@@ -612,17 +612,17 @@ export const BusinessDashboardCustomizer = ({
                             width: "18px",
                             height: "18px",
                             borderRadius: "4px",
-                            border: "1.5px solid #CBD5E1",
-                            backgroundColor: "#FFFFFF",
+                            border: "1.5px solid var(--vi-border-strong)",
+                            backgroundColor: "var(--vi-surface)",
                             flexShrink: 0,
                           }}
                         />
                         <div>
-                          <span style={{ fontSize: "13px", fontWeight: "500", color: "#0F2742", display: "block" }}>
+                          <span style={{ fontSize: "13px", fontWeight: "500", color: "var(--vi-text)", display: "block" }}>
                             {shopifyObj.label}
                           </span>
                           {shopifyObj.desc && (
-                            <span style={{ fontSize: "11px", color: "#60758F" }}>{shopifyObj.desc}</span>
+                            <span style={{ fontSize: "11px", color: "var(--vi-text-2)" }}>{shopifyObj.desc}</span>
                           )}
                         </div>
                       </div>
@@ -638,8 +638,8 @@ export const BusinessDashboardCustomizer = ({
         <div
           style={{
             padding: "16px 24px",
-            borderTop: "1px solid #E8EAED",
-            backgroundColor: "#FFFFFF",
+            borderTop: "1px solid var(--vi-border)",
+            backgroundColor: "var(--vi-surface)",
             display: "flex",
             alignItems: "center",
             justifyContent: "flex-end",
@@ -653,10 +653,10 @@ export const BusinessDashboardCustomizer = ({
             style={{
               height: "40px",
               padding: "0 16px",
-              borderRadius: "8px",
-              backgroundColor: "#FFFFFF",
-              border: "1px solid #E8EAED",
-              color: "#334155",
+              borderRadius: "var(--vi-r-sm)",
+              backgroundColor: "var(--vi-surface)",
+              border: "1px solid var(--vi-border)",
+              color: "var(--vi-text-2)",
               fontSize: "13.5px",
               fontWeight: "600",
               cursor: "pointer",
@@ -672,10 +672,10 @@ export const BusinessDashboardCustomizer = ({
             style={{
               height: "40px",
               padding: "0 20px",
-              borderRadius: "8px",
-              backgroundColor: "#0A84FF",
+              borderRadius: "var(--vi-r-sm)",
+              backgroundColor: "var(--vi-blue)",
               border: "none",
-              color: "#FFFFFF",
+              color: "var(--vi-surface)",
               fontSize: "13.5px",
               fontWeight: "600",
               cursor: isSaving ? "wait" : "pointer",
