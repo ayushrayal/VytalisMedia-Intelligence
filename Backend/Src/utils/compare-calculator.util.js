@@ -69,6 +69,13 @@ const validateEqualPeriodLengths = (pAFrom, pATo, pBFrom, pBTo) => {
  * For "this_month" (Month-to-Date):
  * e.g., if today is Aug 20: Period A = Aug 1 → Aug 20 (20d), Period B = Jul 1 → Jul 20 (20d).
  */
+/**
+ * Rolling-day presets whose Period A (N complete days ending yesterday) is identical to the Windsor preset of the
+ * same name (Windsor presets exclude today unless suffixed with "T"). Services may read Period A through the
+ * preset's cache entry for these presets (Phase 2 - P2.3).
+ */
+const SUPPORTED_ROLLING_PRESETS = ["last_7d", "last_14d", "last_30d"];
+
 const buildPresetDateRanges = (preset) => {
   const now = new Date();
   const formatDate = (d) => {
@@ -564,6 +571,7 @@ module.exports = {
   calculateDaysBetween,
   validateEqualPeriodLengths,
   buildPresetDateRanges,
+  SUPPORTED_ROLLING_PRESETS,
   METRIC_DIRECTIONS,
   computeMetricComparison,
   computeShopifyDerivedMetrics,

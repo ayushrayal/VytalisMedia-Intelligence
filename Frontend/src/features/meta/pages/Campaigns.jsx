@@ -21,6 +21,8 @@ import { formatCurrency } from "../../../utils/formatCurrency.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { formatPercentage } from "../../../utils/formatPercentage.js";
 import { getErrorMessage } from "../../../utils/error.js";
+import { useLatestRequest } from "../../../hooks/useLatestRequest.js";
+import { isAbortError } from "../../../lib/query-client.js";
 
 /**
  * Campaigns Page Component.
@@ -71,20 +73,28 @@ export const Campaigns = () => {
   const [selectedCreative, setSelectedCreative] = useState(null);
   const [isCreativeDrawerOpen, setIsCreativeDrawerOpen] = useState(false);
 
+  const startDataRequest = useLatestRequest(["meta"]);
+
   const fetchData = useCallback(async () => {
+    const request = startDataRequest();
     try {
-      setLoading(true);
+      if (request.needsLoader) setLoading(true);
       setError(null);
-      const res = await getCampaigns(dateParams);
+      const res = await getCampaigns(dateParams, { signal: request.signal });
+      if (!request.isCurrent()) return;
       if (res.data) {
         setData(Array.isArray(res.data) ? res.data : []);
       }
+      request.markLoaded();
     } catch (err) {
+      if (!request.isCurrent() || isAbortError(err)) return;
       setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (request.isCurrent()) {
+        setLoading(false);
+      }
     }
-  }, [dateParams]);
+  }, [dateParams, startDataRequest]);
 
   useEffect(() => {
     fetchData();

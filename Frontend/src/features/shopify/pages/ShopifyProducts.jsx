@@ -26,6 +26,8 @@ import {
   Info,
   AlertCircle,
 } from "lucide-react";
+import { useLatestRequest } from "../../../hooks/useLatestRequest.js";
+import { isAbortError } from "../../../lib/query-client.js";
 
 const RupeeIcon = ({ size = 18 }) => (
   <img src={rupeeImg} alt="Rupee" style={{ width: `${size}px`, height: `${size}px`, objectFit: "contain" }} />
@@ -58,16 +60,20 @@ export const ShopifyProducts = () => {
     }
   }, []);
 
+  const startDataRequest = useLatestRequest(["shopify"]);
+
   const fetchData = useCallback(async () => {
     if (isLocked) return;
+    const request = startDataRequest();
     try {
-      setLoading(true);
+      if (request.needsLoader) setLoading(true);
       setError(null);
 
       const [prodRes, compareRes] = await Promise.allSettled([
-        getShopifyProducts(dateParams),
-        getShopifyCompare(dateParams),
+        getShopifyProducts(dateParams, { signal: request.signal }),
+        getShopifyCompare(dateParams, { signal: request.signal }),
       ]);
+      if (!request.isCurrent()) return;
 
       if (prodRes.status === "fulfilled" && prodRes.value?.data) {
         setProductsData(Array.isArray(prodRes.value.data) ? prodRes.value.data : []);
@@ -81,12 +87,16 @@ export const ShopifyProducts = () => {
       } else {
         setCompareProductsData([]);
       }
+      request.markLoaded();
     } catch (err) {
+      if (!request.isCurrent() || isAbortError(err)) return;
       setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (request.isCurrent()) {
+        setLoading(false);
+      }
     }
-  }, [dateParams, isLocked]);
+  }, [dateParams, isLocked, startDataRequest]);
 
   useEffect(() => {
     fetchData();

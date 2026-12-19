@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import AppLogo from "../components/shared/AppLogo.jsx";
 import LogoutConfirmationModal from "../components/shared/LogoutConfirmationModal.jsx";
 import useEffectivePermissions from "../hooks/useEffectivePermissions.js";
 import { PERMISSION_KEYS } from "../config/permission-registry.js";
+import { useIsFetching } from "@tanstack/react-query";
 import { http } from "../lib/http.js";
+import { clearAnalyticsCache } from "../lib/query-client.js";
+import ContextualLoader from "../components/ui/ContextualLoader.jsx";
 import {
   LayoutDashboard,
   BarChart3,
@@ -145,6 +148,10 @@ export const DashboardLayout = ({ user, setUser }) => {
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
+  // Phase 2 - P2.1: pages keep their previous data on screen while new filters load; this thin bar shows that
+  // analytics requests are in progress.
+  const isFetchingAnalytics = useIsFetching() > 0;
+
   // Group expansion state
   const [expandedGroups, setExpandedGroups] = useState({
     meta: true,
@@ -174,6 +181,7 @@ export const DashboardLayout = ({ user, setUser }) => {
     } catch (err) {
       // Ignore API logout error, proceed with client cleanup
     } finally {
+      clearAnalyticsCache(); // never keep one user's analytics in memory for the next sign-in
       if (setUser) setUser(null);
       navigate("/login");
     }
@@ -200,6 +208,23 @@ export const DashboardLayout = ({ user, setUser }) => {
 
   return (
     <div style={{ display: "flex", minHeight: "100vh", backgroundColor: "var(--color-background, #F8FAFC)", color: "var(--color-text-primary, #0F172A)" }}>
+      {isFetchingAnalytics && (
+        <div
+          role="progressbar"
+          aria-label="Loading data"
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: "2px",
+            zIndex: 1000,
+            backgroundColor: "var(--color-primary, #0A84FF)",
+            animation: "pulse 1.2s ease-in-out infinite",
+            pointerEvents: "none",
+          }}
+        />
+      )}
       {/* Fixed Desktop Sidebar with Hidden Scrollbar */}
       <aside
         style={{
@@ -596,7 +621,10 @@ export const DashboardLayout = ({ user, setUser }) => {
 
       {/* Main Content Area */}
       <main style={{ flex: 1, padding: "28px 32px", overflowY: "auto", minWidth: 0 }}>
-        <Outlet context={{ user, setUser }} />
+        {/* Pages are loaded on demand (Phase 2 - P2.6); the shell stays mounted while a page chunk loads. */}
+        <Suspense fallback={<ContextualLoader isLoading section="overview" minHeight="auto" />}>
+          <Outlet context={{ user, setUser }} />
+        </Suspense>
       </main>
 
       {/* Logout Confirmation Modal */}

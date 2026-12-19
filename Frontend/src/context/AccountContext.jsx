@@ -1,6 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { getMetaAccounts, setActiveMetaAccount as apiSetActiveMetaAccount } from "../features/meta/services/meta.api.js";
 import { http, invalidateAccountScopedRequests } from "../lib/http.js";
+import {
+  beginAccountSwitch,
+  markAccountScopeReady,
+  setActiveAccountScope,
+  setCacheOwner,
+} from "../lib/query-client.js";
 
 // Minimum time between background re-validations of the server-side active accounts (tab focus).
 const REVALIDATE_INTERVAL_MS = 30 * 1000;
@@ -30,6 +36,11 @@ export const AccountProvider = ({ children, user }) => {
   // Switching States
   const [switchingMeta, setSwitchingMeta] = useState(false);
   const [switchingShopify, setSwitchingShopify] = useState(false);
+
+  // Phase 2 - P2.1: keep the analytics query cache scoped to this user and to the active accounts.
+  // Done during render (both calls are idempotent) so pages rendered below see the scope before their effects run.
+  setCacheOwner(user?._id || null);
+  setActiveAccountScope({ meta: activeMetaAccount, shopify: activeShopifyAccount });
 
   // Fetches both Meta and Shopify accounts once concurrently
   const fetchAllAccounts = useCallback(async () => {
@@ -62,6 +73,7 @@ export const AccountProvider = ({ children, user }) => {
     } finally {
       setMetaLoading(false);
       setShopifyLoading(false);
+      markAccountScopeReady();
     }
   }, []);
 
@@ -142,6 +154,8 @@ export const AccountProvider = ({ children, user }) => {
   // Switch Active Meta Account
   const switchMetaAccount = useCallback(async (targetAccountId) => {
     if (!targetAccountId || targetAccountId === activeMetaAccount) return activeMetaAccount;
+    // Meta analytics requests wait until the switch completes; in-flight ones are cancelled and re-requested.
+    const cacheSwitch = beginAccountSwitch("meta");
     try {
       setSwitchingMeta(true);
       const res = await apiSetActiveMetaAccount(targetAccountId);
@@ -149,6 +163,7 @@ export const AccountProvider = ({ children, user }) => {
         const newActive = res.data.activeMetaAccount;
         // Requests still in flight were started for the previous account: re-scope them before updating state.
         invalidateAccountScopedRequests();
+        cacheSwitch.finish(newActive);
         lastValidatedAtRef.current = Date.now();
         setActiveMetaAccount(newActive);
         return newActive;
@@ -156,6 +171,7 @@ export const AccountProvider = ({ children, user }) => {
     } catch (err) {
       throw err;
     } finally {
+      cacheSwitch.fail(); // no-op when the switch already finished
       setSwitchingMeta(false);
     }
   }, [activeMetaAccount]);
@@ -163,17 +179,21 @@ export const AccountProvider = ({ children, user }) => {
   // Switch Active Shopify Account
   const switchShopifyAccount = useCallback(async (selectedDomain) => {
     if (!selectedDomain || selectedDomain === activeShopifyAccount) return activeShopifyAccount;
+    // Shopify and attribution requests wait until the switch completes; in-flight ones are cancelled and re-requested.
+    const cacheSwitch = beginAccountSwitch("shopify");
     try {
       setSwitchingShopify(true);
       await http.patch("/shopify/accounts/active", { accountName: selectedDomain });
       // Requests still in flight were started for the previous store: re-scope them before updating state.
       invalidateAccountScopedRequests();
+      cacheSwitch.finish(selectedDomain);
       lastValidatedAtRef.current = Date.now();
       setActiveShopifyAccount(selectedDomain);
       return selectedDomain;
     } catch (err) {
       throw err;
     } finally {
+      cacheSwitch.fail(); // no-op when the switch already finished
       setSwitchingShopify(false);
     }
   }, [activeShopifyAccount]);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -9,39 +9,42 @@ import {
   useOutletContext,
 } from "react-router-dom";
 import { http } from "../lib/http.js";
+import { clearAnalyticsCache } from "../lib/query-client.js";
 import { useRateLimitState } from "../hooks/useRateLimitState.js";
 import AuthLayout from "../layouts/AuthLayout.jsx";
 import DashboardLayout from "../layouts/DashboardLayout.jsx";
-import Welcome from "../features/onboarding/pages/Welcome.jsx";
-import DashboardOverview from "../features/dashboard/pages/DashboardOverview.jsx";
-import MetaOverview from "../features/meta/pages/MetaOverview.jsx";
-import Campaigns from "../features/meta/pages/Campaigns.jsx";
-import AdSets from "../features/meta/pages/AdSets.jsx";
-import Creatives from "../features/meta/pages/Creatives.jsx";
-import WinningCreatives from "../features/meta/pages/WinningCreatives.jsx";
-import PoorPerformers from "../features/meta/pages/PoorPerformers.jsx";
-import Audience from "../features/meta/pages/Audience.jsx";
-import Places from "../features/meta/pages/Places.jsx";
-import MetaCompare from "../features/meta/pages/MetaCompare.jsx";
-import MetaAccounts from "../features/meta/pages/MetaAccounts.jsx";
-import ShopifyOverview from "../features/shopify/pages/ShopifyOverview.jsx";
-import ShopifyOrders from "../features/shopify/pages/ShopifyOrders.jsx";
-import ShopifyProducts from "../features/shopify/pages/ShopifyProducts.jsx";
-import ShopifyCustomers from "../features/shopify/pages/ShopifyCustomers.jsx";
-import ShopifyLocation from "../features/shopify/pages/ShopifyLocation.jsx";
-import ShopifyInventory from "../features/shopify/pages/ShopifyInventory.jsx";
-import ShopifyCompare from "../features/shopify/pages/ShopifyCompare.jsx";
-import ShopifyAccounts from "../features/shopify/pages/ShopifyAccounts.jsx";
-import AttributionOverview from "../features/attribution/pages/AttributionOverview.jsx";
-import Profile from "../features/profile/pages/Profile.jsx";
-import GoogleIntegration from "../features/integrations/pages/GoogleIntegration.jsx";
-import UserManagement from "../features/admin/pages/UserManagement.jsx";
-import ClientTeamManagement from "../features/client/pages/ClientTeamManagement.jsx";
 import Input from "../components/ui/Input.jsx";
 
 import Button from "../components/ui/Button.jsx";
 import PermissionRouteGuard from "../components/shared/PermissionRouteGuard.jsx";
 import { PERMISSION_KEYS } from "../config/permission-registry.js";
+
+// Pages are split into separate chunks and loaded on demand (Phase 2 - P2.6).
+const Welcome = lazy(() => import("../features/onboarding/pages/Welcome.jsx"));
+const DashboardOverview = lazy(() => import("../features/dashboard/pages/DashboardOverview.jsx"));
+const MetaOverview = lazy(() => import("../features/meta/pages/MetaOverview.jsx"));
+const Campaigns = lazy(() => import("../features/meta/pages/Campaigns.jsx"));
+const AdSets = lazy(() => import("../features/meta/pages/AdSets.jsx"));
+const Creatives = lazy(() => import("../features/meta/pages/Creatives.jsx"));
+const WinningCreatives = lazy(() => import("../features/meta/pages/WinningCreatives.jsx"));
+const PoorPerformers = lazy(() => import("../features/meta/pages/PoorPerformers.jsx"));
+const Audience = lazy(() => import("../features/meta/pages/Audience.jsx"));
+const Places = lazy(() => import("../features/meta/pages/Places.jsx"));
+const MetaCompare = lazy(() => import("../features/meta/pages/MetaCompare.jsx"));
+const MetaAccounts = lazy(() => import("../features/meta/pages/MetaAccounts.jsx"));
+const ShopifyOverview = lazy(() => import("../features/shopify/pages/ShopifyOverview.jsx"));
+const ShopifyOrders = lazy(() => import("../features/shopify/pages/ShopifyOrders.jsx"));
+const ShopifyProducts = lazy(() => import("../features/shopify/pages/ShopifyProducts.jsx"));
+const ShopifyCustomers = lazy(() => import("../features/shopify/pages/ShopifyCustomers.jsx"));
+const ShopifyLocation = lazy(() => import("../features/shopify/pages/ShopifyLocation.jsx"));
+const ShopifyInventory = lazy(() => import("../features/shopify/pages/ShopifyInventory.jsx"));
+const ShopifyCompare = lazy(() => import("../features/shopify/pages/ShopifyCompare.jsx"));
+const ShopifyAccounts = lazy(() => import("../features/shopify/pages/ShopifyAccounts.jsx"));
+const AttributionOverview = lazy(() => import("../features/attribution/pages/AttributionOverview.jsx"));
+const Profile = lazy(() => import("../features/profile/pages/Profile.jsx"));
+const GoogleIntegration = lazy(() => import("../features/integrations/pages/GoogleIntegration.jsx"));
+const UserManagement = lazy(() => import("../features/admin/pages/UserManagement.jsx"));
+const ClientTeamManagement = lazy(() => import("../features/client/pages/ClientTeamManagement.jsx"));
 
 // ==========================================
 // AUTH FORM COMPONENTS
@@ -380,6 +383,7 @@ export const Router = () => {
     restoreSession();
 
     const handleAuthExpired = () => {
+      clearAnalyticsCache();
       setUser(null);
     };
 
@@ -391,6 +395,8 @@ export const Router = () => {
 
   return (
     <BrowserRouter>
+      {/* Dashboard pages have their own Suspense boundary inside DashboardLayout; this one covers the rest. */}
+      <Suspense fallback={<LoadingScreen />}>
       <Routes>
         {/* Public Auth Routes */}
         <Route element={<PublicRoute user={user} authLoading={authLoading} />}>
@@ -469,6 +475,7 @@ export const Router = () => {
         {/* Fallback Catch-all Route */}
         <Route path="*" element={<FallbackRoute user={user} authLoading={authLoading} />} />
       </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 };

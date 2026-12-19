@@ -25,6 +25,8 @@ import {
   Bell,
   ShieldAlert,
 } from "lucide-react";
+import { useLatestRequest } from "../../../hooks/useLatestRequest.js";
+import { isAbortError } from "../../../lib/query-client.js";
 
 const RupeeIcon = ({ size = 18 }) => (
   <img src={rupeeImg} alt="Rupee" style={{ width: `${size}px`, height: `${size}px`, objectFit: "contain" }} />
@@ -70,22 +72,30 @@ export const ShopifyInventory = () => {
     }
   }, []);
 
+  const startDataRequest = useLatestRequest(["shopify"]);
+
   const fetchData = useCallback(async () => {
     if (isLocked) return;
+    const request = startDataRequest();
     try {
-      setLoading(true);
+      if (request.needsLoader) setLoading(true);
       setError(null);
       // Inventory represents current catalog stock state and operates independently of sales date parameters
-      const res = await getShopifyInventory();
+      const res = await getShopifyInventory({}, { signal: request.signal });
+      if (!request.isCurrent()) return;
       if (res.data) {
         setInventoryData(Array.isArray(res.data) ? res.data : []);
       }
+      request.markLoaded();
     } catch (err) {
+      if (!request.isCurrent() || isAbortError(err)) return;
       setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (request.isCurrent()) {
+        setLoading(false);
+      }
     }
-  }, [isLocked]);
+  }, [isLocked, startDataRequest]);
 
   useEffect(() => {
     fetchData();

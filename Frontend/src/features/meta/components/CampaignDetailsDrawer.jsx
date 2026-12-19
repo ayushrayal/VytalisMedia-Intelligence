@@ -12,6 +12,8 @@ import { formatNumber } from "../../../utils/formatNumber.js";
 import { formatPercentage } from "../../../utils/formatPercentage.js";
 import { getErrorMessage } from "../../../utils/error.js";
 import { checkIsSingleDay, aggregateCreativesData } from "../utils/creativeAggregator.js";
+import { useLatestRequest } from "../../../hooks/useLatestRequest.js";
+import { isAbortError } from "../../../lib/query-client.js";
 
 /**
  * Metric Formatter displaying '—' for unavailable (null/undefined) metrics.
@@ -70,19 +72,26 @@ export const CampaignDetailsDrawer = ({
   const contentRef = useRef(null);
 
   // Fetch campaign details on drawer open or campaignId / dateParams change
+  const startDetailsRequest = useLatestRequest(["meta"]);
   const fetchDetails = async () => {
     if (!campaignId) return;
+    const request = startDetailsRequest();
     try {
       setLoading(true);
       setError(null);
-      const res = await getCampaignDetails(campaignId, dateParams);
+      const res = await getCampaignDetails(campaignId, dateParams, { signal: request.signal });
+      if (!request.isCurrent()) return;
       if (res && res.data) {
         setData(res.data);
       }
+      request.markLoaded();
     } catch (err) {
+      if (!request.isCurrent() || isAbortError(err)) return;
       setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (request.isCurrent()) {
+        setLoading(false);
+      }
     }
   };
 

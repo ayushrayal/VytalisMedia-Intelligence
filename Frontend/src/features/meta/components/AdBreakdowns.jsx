@@ -6,6 +6,8 @@ import ErrorState from "../../../components/ui/ErrorState.jsx";
 import { formatCurrency } from "../../../utils/formatCurrency.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { getErrorMessage } from "../../../utils/error.js";
+import { useLatestRequest } from "../../../hooks/useLatestRequest.js";
+import { isAbortError } from "../../../lib/query-client.js";
 
 /**
  * Metric formatter displaying '—' for null or undefined values.
@@ -46,6 +48,8 @@ export const AdBreakdowns = ({ adId, dateParams = {}, currency = "INR" }) => {
     activeAdIdRef.current = adId;
   }, [adId]);
 
+  const startBreakdownDataRequest = useLatestRequest(["meta"]);
+
   const fetchBreakdownData = useCallback(async () => {
     const currentAdId = adId ? String(adId).trim() : "";
     if (!currentAdId) {
@@ -54,6 +58,8 @@ export const AdBreakdowns = ({ adId, dateParams = {}, currency = "INR" }) => {
       return;
     }
 
+    const request = startBreakdownDataRequest();
+
     try {
       setLoading(true);
       setError(null);
@@ -61,7 +67,8 @@ export const AdBreakdowns = ({ adId, dateParams = {}, currency = "INR" }) => {
       const res = await getAdBreakdowns(currentAdId, {
         ...dateParams,
         breakdown: activeCategory,
-      });
+      }, { signal: request.signal });
+      if (!request.isCurrent()) return;
 
       // Ignore out-of-order response if adId changed mid-flight
       if (activeAdIdRef.current !== currentAdId) return;
@@ -71,16 +78,20 @@ export const AdBreakdowns = ({ adId, dateParams = {}, currency = "INR" }) => {
       } else {
         setRows([]);
       }
+      request.markLoaded();
     } catch (err) {
+      if (!request.isCurrent() || isAbortError(err)) return;
       if (activeAdIdRef.current !== currentAdId) return;
       setError(getErrorMessage(err));
       setRows([]);
     } finally {
-      if (activeAdIdRef.current === currentAdId) {
-        setLoading(false);
+      if (request.isCurrent()) {
+        if (activeAdIdRef.current === currentAdId) {
+          setLoading(false);
+        }
       }
     }
-  }, [adId, activeCategory, dateParams]);
+  }, [adId, activeCategory, dateParams, startBreakdownDataRequest]);
 
   // Reset state immediately on adId change to prevent stale data display
   useEffect(() => {

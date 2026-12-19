@@ -6,6 +6,8 @@ import ErrorState from "../../../components/ui/ErrorState.jsx";
 import { formatCurrency } from "../../../utils/formatCurrency.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { getErrorMessage } from "../../../utils/error.js";
+import { useLatestRequest } from "../../../hooks/useLatestRequest.js";
+import { isAbortError } from "../../../lib/query-client.js";
 
 /**
  * Metric formatter displaying '—' for null or undefined values.
@@ -38,28 +40,36 @@ export const AdSetBreakdowns = ({ adSetId, dateParams = {}, currency = "INR", ti
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  const startBreakdownDataRequest = useLatestRequest(["meta"]);
+
   const fetchBreakdownData = useCallback(async () => {
     if (!adSetId) return;
+    const request = startBreakdownDataRequest();
     try {
       setLoading(true);
       setError(null);
       const res = await getAdSetBreakdowns(adSetId, {
         ...dateParams,
         breakdown: activeCategory,
-      });
+      }, { signal: request.signal });
+      if (!request.isCurrent()) return;
 
       if (res && res.data && Array.isArray(res.data.rows)) {
         setRows(res.data.rows);
       } else {
         setRows([]);
       }
+      request.markLoaded();
     } catch (err) {
+      if (!request.isCurrent() || isAbortError(err)) return;
       setError(getErrorMessage(err));
       setRows([]);
     } finally {
-      setLoading(false);
+      if (request.isCurrent()) {
+        setLoading(false);
+      }
     }
-  }, [adSetId, activeCategory, dateParams]);
+  }, [adSetId, activeCategory, dateParams, startBreakdownDataRequest]);
 
   // Reset state and immediately trigger fresh fetch whenever adSetId, category, or dateParams change
   useEffect(() => {

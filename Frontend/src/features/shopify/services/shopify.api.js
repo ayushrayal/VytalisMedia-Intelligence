@@ -1,4 +1,14 @@
 import { http } from "../../../lib/http.js";
+import { fetchCached, STALE_TIMES } from "../../../lib/query-client.js";
+
+// Responses are cached per active Shopify store and request (lib/query-client.js, Phase 2 - P2.1).
+// Every function accepts an optional `{ signal }` for cancelling obsolete requests (P2.5).
+const cachedShopifyGet = (path, { signal, fresh } = {}) =>
+  fetchCached("shopify", path, (requestSignal) => http.get(path, { signal: requestSignal }), {
+    staleTime: STALE_TIMES.standard,
+    signal,
+    fresh,
+  });
 
 /**
  * Builds normalized query string for Shopify Analytics API requests.
@@ -16,37 +26,37 @@ export const buildShopifyQueryString = (params = {}) => {
   return str ? `?${str}` : "";
 };
 
-export const getShopifyOverview = (params = {}) => {
+export const getShopifyOverview = (params = {}, options) => {
   const q = buildShopifyQueryString(params);
-  return http.get(`/shopify/overview${q}`);
+  return cachedShopifyGet(`/shopify/overview${q}`, options);
 };
 
-export const getShopifyOrders = (params = {}) => {
+export const getShopifyOrders = (params = {}, options) => {
   const q = buildShopifyQueryString(params);
-  return http.get(`/shopify/orders${q}`);
+  return cachedShopifyGet(`/shopify/orders${q}`, options);
 };
 
-export const getShopifyProducts = (params = {}) => {
+export const getShopifyProducts = (params = {}, options) => {
   const q = buildShopifyQueryString(params);
-  return http.get(`/shopify/products${q}`);
+  return cachedShopifyGet(`/shopify/products${q}`, options);
 };
 
-export const getShopifyCustomers = (params = {}) => {
+export const getShopifyCustomers = (params = {}, options) => {
   const q = buildShopifyQueryString(params);
-  return http.get(`/shopify/customers${q}`);
+  return cachedShopifyGet(`/shopify/customers${q}`, options);
 };
 
-export const getShopifyLocation = (params = {}) => {
+export const getShopifyLocation = (params = {}, options) => {
   const q = buildShopifyQueryString(params);
-  return http.get(`/shopify/location${q}`);
+  return cachedShopifyGet(`/shopify/location${q}`, options);
 };
 
-export const getShopifyInventory = (params = {}) => {
+export const getShopifyInventory = (params = {}, options) => {
   const q = buildShopifyQueryString(params);
-  return http.get(`/shopify/inventory${q}`);
+  return cachedShopifyGet(`/shopify/inventory${q}`, options);
 };
 
-export const getShopifyCohorts = (params = {}) => {
+export const getShopifyCohorts = (params = {}, options) => {
   const query = new URLSearchParams();
   if (params.retentionWindow || params.retention_window) {
     query.append("retentionWindow", params.retentionWindow || params.retention_window);
@@ -61,10 +71,10 @@ export const getShopifyCohorts = (params = {}) => {
     query.append("date_to", params.dateTo || params.date_to);
   }
   const str = query.toString();
-  return http.get(`/shopify/cohorts${str ? `?${str}` : ""}`);
+  return cachedShopifyGet(`/shopify/cohorts${str ? `?${str}` : ""}`, options);
 };
 
-export const getShopifyCompare = (params = {}) => {
+export const getShopifyCompare = (params = {}, options) => {
   const query = new URLSearchParams();
   if (params.datePreset || params.preset) {
     query.append("datePreset", params.datePreset || params.preset);
@@ -75,15 +85,21 @@ export const getShopifyCompare = (params = {}) => {
     if (params.dateTo2) query.append("dateTo2", params.dateTo2);
   }
   const str = query.toString();
-  return http.get(`/shopify/compare${str ? `?${str}` : ""}`);
+  return cachedShopifyGet(`/shopify/compare${str ? `?${str}` : ""}`, options);
 };
 
-export const getShopifyOverviewBundle = async (params = {}) => {
+export const getShopifyOverviewBundle = async (params = {}, options) => {
   const [overviewRes, ordersRes, customersRes] = await Promise.allSettled([
-    getShopifyOverview(params),
-    getShopifyOrders(params),
-    getShopifyCustomers(params),
+    getShopifyOverview(params, options),
+    getShopifyOrders(params, options),
+    getShopifyCustomers(params, options),
   ]);
+  // A cancelled bundle must not be reported as an empty result.
+  if (options?.signal?.aborted) {
+    const err = new Error("The request was cancelled.");
+    err.name = "AbortError";
+    throw err;
+  }
 
   return {
     overviewData: overviewRes.status === "fulfilled" && Array.isArray(overviewRes.value?.data) ? overviewRes.value.data : [],

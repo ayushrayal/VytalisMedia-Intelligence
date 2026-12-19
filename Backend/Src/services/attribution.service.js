@@ -16,6 +16,27 @@ const { executeFormula } = require("../config/formula-registry.config");
 const logger = require("../utils/logger.util");
 
 const { getEffectiveIntegrationContext } = require("../utils/integration-context.util");
+const { canonicalRangeKey, buildAnalyticsCacheKey, getOrFetch } = require("../utils/analytics-cache.util");
+
+/**
+ * Canonical attribution cache key (Phase 2 - P2.2): scoped to the organisation and store, not to the caller,
+ * so the client and every member of the organisation share one entry (and one Windsor call).
+ */
+const attributionKey = ({ integrationUser, organization, activeShopifyAccount, resolved, resource, params }) =>
+  buildAnalyticsCacheKey({
+    provider: "attribution",
+    organization,
+    integrationUser,
+    account: activeShopifyAccount,
+    resource,
+    rangeKey: canonicalRangeKey({
+      datePreset: resolved.datePreset,
+      dateFrom: resolved.dateFrom,
+      dateTo: resolved.dateTo,
+      timezone: resolved.timezone || "Asia/Kolkata",
+    }),
+    params,
+  });
 
 /**
  * Extracts verified merchant domains from authenticated user object.
@@ -76,66 +97,53 @@ const resolveAttributionDateParams = (query = {}) => {
  * Fetches and classifies raw Windsor Shopify orders for a user and date range.
  * Shared helper to avoid fetching Windsor multiple times for identical date ranges.
  */
-const getProcessedAttributionOrders = async ({ user, activeShopifyAccount, datePreset, dateFrom, dateTo }) => {
-  const userId = user._id ? user._id.toString() : user.id ? user.id.toString() : "anonymous";
+const getProcessedAttributionOrders = async ({ integrationUser, organization, activeShopifyAccount, datePreset, dateFrom, dateTo }) => {
   const resolved = resolveAttributionDateParams({ datePreset, dateFrom, dateTo });
-  const dateRangeKey = resolved.dateRangeKey;
-  const reqPreset = resolved.datePreset;
-  const reqFrom = resolved.dateFrom;
-  const reqTo = resolved.dateTo;
 
-  // Cache key for processed raw orders array
-  const baseCacheKey = `attribution:raw_processed:v2:${userId}:${activeShopifyAccount}:${dateRangeKey}`;
+  const result = await getOrFetch({
+    key: attributionKey({ integrationUser, organization, activeShopifyAccount, resolved, resource: "raw_processed" }),
+    baseTtl: ATTRIBUTION_CONSTANTS.BASE_TTL,
+    fetcher: async () => {
+      const rawData = await attributionAdapter.fetchAttributionOrders({
+        activeShopifyAccount,
+        datePreset: resolved.datePreset,
+        dateFrom: resolved.dateFrom,
+        dateTo: resolved.dateTo,
+      });
 
-  try {
-    const cached = await cacheUtil.get(baseCacheKey);
-    if (cached && Array.isArray(cached)) {
-      return cached;
-    }
-  } catch (cacheErr) {
-    logger.warn(`[Redis ERROR] Raw processed orders lookup failed: ${cacheErr.message}`);
-  }
+      // Merchant domains come from the organisation's integration owner (previously the caller).
+      const merchantDomains = extractMerchantDomains(integrationUser);
 
-  const rawData = await attributionAdapter.fetchAttributionOrders({
-    activeShopifyAccount,
-    datePreset: reqPreset,
-    dateFrom: reqFrom,
-    dateTo: reqTo,
+      return (rawData || []).map((row) => {
+        const orderId = String(row.order_id || row.id || "");
+        const createdAt = row.order_created_at || null;
+        const grossRevenue = parseFloat(row.order_gross_sales || row.gross_sales || row.order_total_price) || 0;
+        const netRevenue = parseFloat(row.order_net_sales || row.net_sales) || 0;
+        const paymentStatus = (row.order_financial_status || "unknown").toLowerCase();
+
+        const parsedAttr = parseOrderCustomAttributes(row.order_custom_attributes);
+        const classification = classifyAttributionOrder(parsedAttr, merchantDomains);
+
+        return {
+          orderId,
+          createdAt,
+          grossRevenue,
+          netRevenue,
+          paymentStatus,
+          channel: classification.channel,
+          topLevelGroup: classification.topLevelGroup,
+          hadClickId: classification.hadClickId,
+          utmSource: parsedAttr.utm_source,
+          utmMedium: parsedAttr.utm_medium,
+          utmCampaign: parsedAttr.utm_campaign,
+          utmContent: parsedAttr.utm_content,
+          referrerHost: normalizeReferrer(parsedAttr.orig_referrer),
+        };
+      });
+    },
   });
 
-  const merchantDomains = extractMerchantDomains(user);
-
-  const processedOrders = (rawData || []).map((row) => {
-    const orderId = String(row.order_id || row.id || "");
-    const createdAt = row.order_created_at || null;
-    const grossRevenue = parseFloat(row.order_gross_sales || row.gross_sales || row.order_total_price) || 0;
-    const netRevenue = parseFloat(row.order_net_sales || row.net_sales) || 0;
-    const paymentStatus = (row.order_financial_status || "unknown").toLowerCase();
-
-    const parsedAttr = parseOrderCustomAttributes(row.order_custom_attributes);
-    const classification = classifyAttributionOrder(parsedAttr, merchantDomains);
-
-    return {
-      orderId,
-      createdAt,
-      grossRevenue,
-      netRevenue,
-      paymentStatus,
-      channel: classification.channel,
-      topLevelGroup: classification.topLevelGroup,
-      hadClickId: classification.hadClickId,
-      utmSource: parsedAttr.utm_source,
-      utmMedium: parsedAttr.utm_medium,
-      utmCampaign: parsedAttr.utm_campaign,
-      utmContent: parsedAttr.utm_content,
-      referrerHost: normalizeReferrer(parsedAttr.orig_referrer),
-    };
-  });
-
-  const jitteredTtl = calculateJitteredTtl(ATTRIBUTION_CONSTANTS.BASE_TTL);
-  await cacheUtil.set(baseCacheKey, processedOrders, jitteredTtl);
-
-  return processedOrders;
+  return Array.isArray(result.data) ? result.data : [];
 };
 
 /**
@@ -143,7 +151,7 @@ const getProcessedAttributionOrders = async ({ user, activeShopifyAccount, dateP
  * Returns overall totals, top-level UI groups, 7 channels breakdown, and daily breakdown.
  */
 const getAttributionOverview = async ({ user, query = {} }) => {
-  const { integrationUser } = await getEffectiveIntegrationContext(user, query.organizationId);
+  const { integrationUser, organization } = await getEffectiveIntegrationContext(user, query.organizationId);
   const targetUser = integrationUser || user;
 
   if (!targetUser || !targetUser.preferences || !targetUser.preferences.activeShopifyAccount) {
@@ -159,11 +167,17 @@ const getAttributionOverview = async ({ user, query = {} }) => {
     throw error;
   }
 
-  const userId = targetUser._id ? targetUser._id.toString() : "anonymous";
-  const { dateRangeKey, datePreset, dateFrom, dateTo } = resolveAttributionDateParams(query);
+  const resolvedRange = resolveAttributionDateParams(query);
+  const { datePreset, dateFrom, dateTo } = resolvedRange;
 
-  // Redis cache key includes userId, activeShopifyAccount, dateRangeKey
-  const overviewCacheKey = `attribution:overview:v2:${userId}:${activeShopifyAccount}:${dateRangeKey}`;
+  // Canonical organisation/store/range key (Phase 2)
+  const overviewCacheKey = attributionKey({
+    integrationUser: targetUser,
+    organization,
+    activeShopifyAccount,
+    resolved: resolvedRange,
+    resource: "overview",
+  });
 
   try {
     const cached = await cacheUtil.get(overviewCacheKey);
@@ -182,7 +196,8 @@ const getAttributionOverview = async ({ user, query = {} }) => {
   }
 
   const orders = await getProcessedAttributionOrders({
-    user,
+    integrationUser: targetUser,
+    organization,
     activeShopifyAccount,
     datePreset,
     dateFrom,
@@ -358,7 +373,7 @@ const getAttributionOverview = async ({ user, query = {} }) => {
  * Includes all response-affecting parameters in Redis cache key.
  */
 const getAttributionOrders = async ({ user, query = {} }) => {
-  const { integrationUser } = await getEffectiveIntegrationContext(user, query.organizationId);
+  const { integrationUser, organization } = await getEffectiveIntegrationContext(user, query.organizationId);
   const targetUser = integrationUser || user;
 
   if (!targetUser || !targetUser.preferences || !targetUser.preferences.activeShopifyAccount) {
@@ -374,8 +389,8 @@ const getAttributionOrders = async ({ user, query = {} }) => {
     throw error;
   }
 
-  const userId = targetUser._id ? targetUser._id.toString() : "anonymous";
-  const { dateRangeKey, datePreset, dateFrom, dateTo } = resolveAttributionDateParams(query);
+  const resolvedRange = resolveAttributionDateParams(query);
+  const { datePreset, dateFrom, dateTo } = resolvedRange;
 
   const page = Math.max(1, parseInt(query.page, 10) || 1);
   const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
@@ -385,7 +400,21 @@ const getAttributionOrders = async ({ user, query = {} }) => {
   const searchFilter = (query.search || "").trim().toLowerCase();
 
   // Construct deterministic Redis key containing ALL response-affecting parameters
-  const ordersCacheKey = `attribution:orders:v2:${userId}:${activeShopifyAccount}:${dateRangeKey}:${page}:${limit}:${channelFilter}:${groupFilter}:${financialStatusFilter}:${searchFilter}`;
+  const ordersCacheKey = attributionKey({
+    integrationUser: targetUser,
+    organization,
+    activeShopifyAccount,
+    resolved: resolvedRange,
+    resource: "orders",
+    params: {
+      page,
+      limit,
+      channel: channelFilter,
+      group: groupFilter,
+      financialStatus: financialStatusFilter,
+      search: searchFilter ? encodeURIComponent(searchFilter) : "",
+    },
+  });
 
   try {
     const cached = await cacheUtil.get(ordersCacheKey);
@@ -400,7 +429,8 @@ const getAttributionOrders = async ({ user, query = {} }) => {
   }
 
   const orders = await getProcessedAttributionOrders({
-    user,
+    integrationUser: targetUser,
+    organization,
     activeShopifyAccount,
     datePreset,
     dateFrom,
