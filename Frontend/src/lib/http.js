@@ -118,8 +118,11 @@ const request = async (endpoint, options = {}) => {
   const url = `${BASE_URL}${cleanEndpoint}`;
   const scopeVersion = accountScopeVersion;
 
-  // Only deduplicate idempotent GET requests (scoped to the current account version)
-  const dedupKey = method === "GET" && !options.skipDedup ? `${method}:${url}#${scopeVersion}` : null;
+  // Only deduplicate idempotent GET requests (scoped to the current account version).
+  // Requests carrying an AbortSignal are not shared here: one caller aborting must not cancel the request for
+  // others. Analytics GETs with a signal are de-duplicated by the query cache (lib/query-client.js) instead.
+  const dedupKey =
+    method === "GET" && !options.skipDedup && !options.signal ? `${method}:${url}#${scopeVersion}` : null;
   if (dedupKey && inFlightFrontendRequests.has(dedupKey)) {
     return inFlightFrontendRequests.get(dedupKey);
   }

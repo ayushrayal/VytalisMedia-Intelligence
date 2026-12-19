@@ -19,6 +19,8 @@ import { formatCurrency } from "../../../utils/formatCurrency.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { formatPercentage } from "../../../utils/formatPercentage.js";
 import { getErrorMessage } from "../../../utils/error.js";
+import { useLatestRequest } from "../../../hooks/useLatestRequest.js";
+import { isAbortError } from "../../../lib/query-client.js";
 
 /**
  * Format raw date string ("2026-08-11") into short date ("Aug 11").
@@ -97,19 +99,22 @@ export const MetaOverview = () => {
   }, []);
 
   // Parallel Data Fetching for All Meta Datasets
+  const startDataRequest = useLatestRequest(["meta"]);
   const fetchData = useCallback(
     async (isManualRefresh = false) => {
+      const request = startDataRequest();
       try {
         if (isManualRefresh) setRefreshing(true);
-        else setLoading(true);
+        else if (request.needsLoader) setLoading(true);
         setError(null);
 
         const [overviewRes, campaignsRes, adsetsRes, placesRes] = await Promise.allSettled([
-          getMetaOverview(dateParams),
-          getCampaigns(dateParams),
-          getAdsets(dateParams),
-          getPlaces(dateParams),
+          getMetaOverview(dateParams, { signal: request.signal, fresh: isManualRefresh }),
+          getCampaigns(dateParams, { signal: request.signal, fresh: isManualRefresh }),
+          getAdsets(dateParams, { signal: request.signal, fresh: isManualRefresh }),
+          getPlaces(dateParams, { signal: request.signal, fresh: isManualRefresh }),
         ]);
+        if (!request.isCurrent()) return;
 
         if (overviewRes.status === "fulfilled" && overviewRes.value?.data) {
           setOverviewData(Array.isArray(overviewRes.value.data) ? overviewRes.value.data : []);
@@ -129,14 +134,18 @@ export const MetaOverview = () => {
         if (placesRes.status === "fulfilled" && placesRes.value?.data) {
           setPlacesData(Array.isArray(placesRes.value.data) ? placesRes.value.data : []);
         }
+        request.markLoaded();
       } catch (err) {
+        if (!request.isCurrent() || isAbortError(err)) return;
         setError(getErrorMessage(err));
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (request.isCurrent()) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
-    [dateParams]
+    [dateParams, startDataRequest]
   );
 
   useEffect(() => {

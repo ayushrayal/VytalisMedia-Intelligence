@@ -261,4 +261,15 @@ describe("creative payload de-duplication", () => {
     const before = JSON.stringify(ADS.flatMap((ad) => DAYS.map((date) => ({ ...ad, creative_id: ad.ad_id, date, object_story_spec: SPEC })))).length;
     assert.ok(JSON.stringify(rows).length < before * 0.6);
   });
+
+  test("keeps a creative's spec on every row where it differs from the first row", () => {
+    const rows = facebookAdapter.dedupeCreativeMetadata([
+      { creative_id: "c1", date: "d1", object_story_spec: { a: 1 } },
+      { creative_id: "c1", date: "d2", object_story_spec: { a: 1 } },
+      { creative_id: "c1", date: "d3", object_story_spec: { a: 2 } },
+    ]);
+    assert.deepEqual(rows[0].object_story_spec, { a: 1 });
+    assert.equal("object_story_spec" in rows[1], false);
+    assert.deepEqual(rows[2].object_story_spec, { a: 2 });
+  });
 });

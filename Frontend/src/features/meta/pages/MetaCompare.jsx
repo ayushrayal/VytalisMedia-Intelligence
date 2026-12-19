@@ -15,6 +15,8 @@ import EmptyState from "../../../components/ui/EmptyState.jsx";
 import ErrorState from "../../../components/ui/ErrorState.jsx";
 import Button from "../../../components/ui/Button.jsx";
 import { getErrorMessage } from "../../../utils/error.js";
+import { useLatestRequest } from "../../../hooks/useLatestRequest.js";
+import { isAbortError } from "../../../lib/query-client.js";
 
 export const MetaCompare = () => {
   const [compareData, setCompareData] = useState(null);
@@ -29,20 +31,28 @@ export const MetaCompare = () => {
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
 
+  const startCompareDataRequest = useLatestRequest(["meta"]);
+
   const fetchCompareData = useCallback(async (params) => {
+    const request = startCompareDataRequest();
     try {
-      setLoading(true);
+      if (request.needsLoader) setLoading(true);
       setError(null);
-      const res = await getMetaCompare(params);
+      const res = await getMetaCompare(params, { signal: request.signal });
+      if (!request.isCurrent()) return;
       if (res && res.data) {
         setCompareData(res.data);
       }
+      request.markLoaded();
     } catch (err) {
+      if (!request.isCurrent() || isAbortError(err)) return;
       setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (request.isCurrent()) {
+        setLoading(false);
+      }
     }
-  }, []);
+  }, [startCompareDataRequest]);
 
   const handleCompareTrigger = (newParams) => {
     setDateParams(newParams);

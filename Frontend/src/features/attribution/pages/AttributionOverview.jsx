@@ -19,6 +19,8 @@ import EmptyState from "../../../components/ui/EmptyState.jsx";
 import { useDebounce } from "../../../hooks/useDebounce.js";
 import { getErrorMessage } from "../../../utils/error.js";
 import { RotateCcw } from "lucide-react";
+import { useLatestRequest } from "../../../hooks/useLatestRequest.js";
+import { isAbortError } from "../../../lib/query-client.js";
 
 /**
  * AttributionOverview Page Component.
@@ -83,27 +85,36 @@ export const AttributionOverview = () => {
   }, []);
 
   // Fetch Overview Data
+  const startOverviewRequest = useLatestRequest(["attribution"]);
   const fetchOverview = useCallback(async () => {
     if (isLocked) return;
+    const request = startOverviewRequest();
     try {
-      setOverviewLoading(true);
+      if (request.needsLoader) setOverviewLoading(true);
       setOverviewError(null);
-      const res = await getAttributionOverview(dateParams);
+      const res = await getAttributionOverview(dateParams, { signal: request.signal });
+      if (!request.isCurrent()) return;
       if (res && res.data) {
         setOverviewData(res.data);
       }
+      request.markLoaded();
     } catch (err) {
+      if (!request.isCurrent() || isAbortError(err)) return;
       setOverviewError(getErrorMessage(err));
     } finally {
-      setOverviewLoading(false);
+      if (request.isCurrent()) {
+        setOverviewLoading(false);
+      }
     }
-  }, [dateParams, isLocked]);
+  }, [dateParams, isLocked, startOverviewRequest]);
 
   // Fetch Orders Data
+  const startOrdersRequest = useLatestRequest(["attribution"]);
   const fetchOrders = useCallback(async () => {
     if (isLocked) return;
+    const request = startOrdersRequest();
     try {
-      setOrdersLoading(true);
+      if (request.needsLoader) setOrdersLoading(true);
       setOrdersError(null);
       const query = {
         ...dateParams,
@@ -114,17 +125,22 @@ export const AttributionOverview = () => {
         channel: channelFilter,
         financialStatus: financialStatusFilter,
       };
-      const res = await getAttributionOrders(query);
+      const res = await getAttributionOrders(query, { signal: request.signal });
+      if (!request.isCurrent()) return;
       if (res && res.data) {
         setOrders(Array.isArray(res.data) ? res.data : []);
         setOrdersPagination(res.meta?.pagination || { currentPage: page, totalPages: 1, limit, totalItems: res.data.length });
       }
+      request.markLoaded();
     } catch (err) {
+      if (!request.isCurrent() || isAbortError(err)) return;
       setOrdersError(getErrorMessage(err));
     } finally {
-      setOrdersLoading(false);
+      if (request.isCurrent()) {
+        setOrdersLoading(false);
+      }
     }
-  }, [dateParams, page, limit, debouncedSearch, groupFilter, channelFilter, financialStatusFilter, isLocked]);
+  }, [dateParams, page, limit, debouncedSearch, groupFilter, channelFilter, financialStatusFilter, isLocked, startOrdersRequest]);
 
   // Trigger data fetches
   useEffect(() => {

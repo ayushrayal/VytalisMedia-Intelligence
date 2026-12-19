@@ -9,6 +9,7 @@
  */
 
 import { http } from "../../../lib/http.js";
+import { fetchCached, STALE_TIMES } from "../../../lib/query-client.js";
 
 /**
  * Builds clean URL query string from parameter object.
@@ -55,62 +56,98 @@ export const deleteMetaAccount = async (accountId) => {
 // ==========================================
 // META ANALYTICS APIs (No accountId allowed!)
 // ==========================================
+// Responses are cached per active Meta account and request (lib/query-client.js, Phase 2 - P2.1).
+// Every function accepts an optional `{ signal }` so pages can cancel requests made obsolete by a filter or
+// account change (P2.5).
 
-export const getMetaOverview = async (params = {}) => {
-  const query = buildQueryString(params);
-  return await http.get(`/meta/analytics/overview${query}`);
+const cachedMetaGet = (path, staleTime, { signal, fresh } = {}, transform) =>
+  fetchCached(
+    "meta",
+    path,
+    async (requestSignal) => {
+      const res = await http.get(path, { signal: requestSignal });
+      return transform ? transform(res) : res;
+    },
+    { staleTime, signal, fresh }
+  );
+
+const creativeRowKey = (row) => String(row?.creative_id || row?.ad_id || row?.id || "");
+
+/**
+ * The backend sends `object_story_spec` only once per creative (Phase 2 - P2.4, see
+ * facebook.adapter.js#dedupeCreativeMetadata). Restore it onto every row of that creative so all existing consumers
+ * keep receiving the same row structure. Rows share the same object reference, so no extra copies are made.
+ */
+export const restoreCreativeMetadata = (rows) => {
+  if (!Array.isArray(rows)) return rows;
+  const specByKey = new Map();
+  rows.forEach((row) => {
+    if (row && typeof row === "object" && "object_story_spec" in row) {
+      const key = creativeRowKey(row);
+      if (key && !specByKey.has(key)) specByKey.set(key, row.object_story_spec);
+    }
+  });
+  if (specByKey.size === 0) return rows;
+  return rows.map((row) => {
+    if (!row || typeof row !== "object" || "object_story_spec" in row) return row;
+    const key = creativeRowKey(row);
+    return key && specByKey.has(key) ? { ...row, object_story_spec: specByKey.get(key) } : row;
+  });
 };
 
-export const getCampaigns = async (params = {}) => {
-  const query = buildQueryString(params);
-  return await http.get(`/meta/analytics/campaigns${query}`);
-};
+export const getMetaOverview = (params = {}, options) =>
+  cachedMetaGet(`/meta/analytics/overview${buildQueryString(params)}`, STALE_TIMES.standard, options);
 
-export const getAdsets = async (params = {}) => {
-  const query = buildQueryString(params);
-  return await http.get(`/meta/analytics/adsets${query}`);
-};
+export const getCampaigns = (params = {}, options) =>
+  cachedMetaGet(`/meta/analytics/campaigns${buildQueryString(params)}`, STALE_TIMES.standard, options);
 
-export const getCreatives = async (params = {}) => {
-  const query = buildQueryString(params);
-  return await http.get(`/meta/analytics/creatives${query}`);
-};
+export const getAdsets = (params = {}, options) =>
+  cachedMetaGet(`/meta/analytics/adsets${buildQueryString(params)}`, STALE_TIMES.standard, options);
 
-export const getAudience = async (params = {}) => {
-  const query = buildQueryString(params);
-  return await http.get(`/meta/analytics/audience${query}`);
-};
+export const getCreatives = (params = {}, options) =>
+  cachedMetaGet(`/meta/analytics/creatives${buildQueryString(params)}`, STALE_TIMES.creatives, options, (res) => ({
+    ...res,
+    data: restoreCreativeMetadata(res?.data),
+  }));
 
-export const getCampaignDetails = async (campaignId, params = {}) => {
-  const query = buildQueryString(params);
-  return await http.get(`/meta/campaigns/${encodeURIComponent(campaignId)}/details${query}`);
-};
+export const getAudience = (params = {}, options) =>
+  cachedMetaGet(`/meta/analytics/audience${buildQueryString(params)}`, STALE_TIMES.slow, options);
 
-export const getCampaignBreakdowns = async (campaignId, params = {}) => {
-  const query = buildQueryString(params);
-  return await http.get(`/meta/campaigns/${encodeURIComponent(campaignId)}/breakdowns${query}`);
-};
+export const getCampaignDetails = (campaignId, params = {}, options) =>
+  cachedMetaGet(
+    `/meta/campaigns/${encodeURIComponent(campaignId)}/details${buildQueryString(params)}`,
+    STALE_TIMES.standard,
+    options
+  );
 
-export const getAdSetBreakdowns = async (adSetId, params = {}) => {
-  const query = buildQueryString(params);
-  return await http.get(`/meta/adsets/${encodeURIComponent(adSetId)}/breakdowns${query}`);
-};
+export const getCampaignBreakdowns = (campaignId, params = {}, options) =>
+  cachedMetaGet(
+    `/meta/campaigns/${encodeURIComponent(campaignId)}/breakdowns${buildQueryString(params)}`,
+    STALE_TIMES.standard,
+    options
+  );
 
-export const getAdBreakdowns = async (adId, params = {}) => {
-  const query = buildQueryString(params);
-  return await http.get(`/meta/ads/${encodeURIComponent(adId)}/breakdowns${query}`);
-};
+export const getAdSetBreakdowns = (adSetId, params = {}, options) =>
+  cachedMetaGet(
+    `/meta/adsets/${encodeURIComponent(adSetId)}/breakdowns${buildQueryString(params)}`,
+    STALE_TIMES.standard,
+    options
+  );
 
-export const getPlaces = async (params = {}) => {
-  const query = buildQueryString(params);
-  return await http.get(`/meta/analytics/places${query}`);
-};
+export const getAdBreakdowns = (adId, params = {}, options) =>
+  cachedMetaGet(
+    `/meta/ads/${encodeURIComponent(adId)}/breakdowns${buildQueryString(params)}`,
+    STALE_TIMES.standard,
+    options
+  );
 
-export const getMetaCompare = async (params = {}) => {
-  const query = buildQueryString(params);
-  return await http.get(`/meta/compare${query}`);
-};
+export const getPlaces = (params = {}, options) =>
+  cachedMetaGet(`/meta/analytics/places${buildQueryString(params)}`, STALE_TIMES.slow, options);
 
+export const getMetaCompare = (params = {}, options) =>
+  cachedMetaGet(`/meta/compare${buildQueryString(params)}`, STALE_TIMES.standard, options);
+
+// Preferences are user settings, not analytics: never cached.
 export const getCreativeCardPreferences = async () => {
   return await http.get("/meta/preferences/creative-card");
 };

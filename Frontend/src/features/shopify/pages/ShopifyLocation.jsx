@@ -15,6 +15,8 @@ import { getErrorMessage } from "../../../utils/error.js";
 import { calculateShopifyLocationMetrics } from "../utils/shopify-calculator.jsx";
 import rupeeImg from "../../../assets/rupee.png";
 import { MapPin, ShoppingCart, Clock3, Filter, Search } from "lucide-react";
+import { useLatestRequest } from "../../../hooks/useLatestRequest.js";
+import { isAbortError } from "../../../lib/query-client.js";
 
 const RupeeIcon = ({ size = 18 }) => (
   <img src={rupeeImg} alt="Rupee" style={{ width: `${size}px`, height: `${size}px`, objectFit: "contain" }} />
@@ -49,21 +51,29 @@ export const ShopifyLocation = () => {
     }
   }, []);
 
+  const startDataRequest = useLatestRequest(["shopify"]);
+
   const fetchData = useCallback(async () => {
     if (isLocked) return;
+    const request = startDataRequest();
     try {
-      setLoading(true);
+      if (request.needsLoader) setLoading(true);
       setError(null);
-      const res = await getShopifyLocation(dateParams);
+      const res = await getShopifyLocation(dateParams, { signal: request.signal });
+      if (!request.isCurrent()) return;
       if (res.data) {
         setLocationData(Array.isArray(res.data) ? res.data : []);
       }
+      request.markLoaded();
     } catch (err) {
+      if (!request.isCurrent() || isAbortError(err)) return;
       setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (request.isCurrent()) {
+        setLoading(false);
+      }
     }
-  }, [dateParams, isLocked]);
+  }, [dateParams, isLocked, startDataRequest]);
 
   useEffect(() => {
     fetchData();

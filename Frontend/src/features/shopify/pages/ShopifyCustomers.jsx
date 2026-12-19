@@ -32,6 +32,8 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import rupeeImg from "../../../assets/rupee.png";
+import { useLatestRequest } from "../../../hooks/useLatestRequest.js";
+import { isAbortError } from "../../../lib/query-client.js";
 
 const RupeeIcon = ({ size = 18 }) => (
   <img src={rupeeImg} alt="Rupee" style={{ width: `${size}px`, height: `${size}px`, objectFit: "contain" }} />
@@ -94,40 +96,54 @@ export const ShopifyCustomers = () => {
   }, []);
 
   // Fetch Directory Customers
+  const startCustomersDataRequest = useLatestRequest(["shopify"]);
   const fetchCustomersData = useCallback(async () => {
     if (isLocked) return;
+    const request = startCustomersDataRequest();
     try {
-      setCustomersLoading(true);
+      if (request.needsLoader) setCustomersLoading(true);
       setCustomersError(null);
-      const res = await getShopifyCustomers(dateParams);
+      const res = await getShopifyCustomers(dateParams, { signal: request.signal });
+      if (!request.isCurrent()) return;
       if (res.data) {
         setCustomersData(Array.isArray(res.data) ? res.data : []);
       }
+      request.markLoaded();
     } catch (err) {
+      if (!request.isCurrent() || isAbortError(err)) return;
       setCustomersError(getErrorMessage(err));
     } finally {
-      setCustomersLoading(false);
+      if (request.isCurrent()) {
+        setCustomersLoading(false);
+      }
     }
-  }, [dateParams, isLocked]);
+  }, [dateParams, isLocked, startCustomersDataRequest]);
 
   // Fetch Backend Aggregated Cohorts Data (Independent from generic page date filter)
+  const startCohortsDataRequest = useLatestRequest(["shopify"]);
   const fetchCohortsData = useCallback(async () => {
     if (isLocked) return;
+    const request = startCohortsDataRequest();
     try {
-      setCohortsLoading(true);
+      if (request.needsLoader) setCohortsLoading(true);
       setCohortsError(null);
-      const res = await getShopifyCohorts({ retentionWindow, periodType });
+      const res = await getShopifyCohorts({ retentionWindow, periodType }, { signal: request.signal });
+      if (!request.isCurrent()) return;
       if (res.data) {
         setCohortPayload(res.data);
       } else {
         setCohortPayload(null);
       }
+      request.markLoaded();
     } catch (err) {
+      if (!request.isCurrent() || isAbortError(err)) return;
       setCohortsError(getErrorMessage(err));
     } finally {
-      setCohortsLoading(false);
+      if (request.isCurrent()) {
+        setCohortsLoading(false);
+      }
     }
-  }, [retentionWindow, periodType, isLocked]);
+  }, [retentionWindow, periodType, isLocked, startCohortsDataRequest]);
 
   useEffect(() => {
     if (viewMode === "directory") {

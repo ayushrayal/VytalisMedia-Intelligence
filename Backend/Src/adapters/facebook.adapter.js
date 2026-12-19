@@ -291,15 +291,19 @@ const getCreativeRowKey = (row) => String(row?.creative_id || row?.ad_id || row?
  * restores it onto the remaining rows, so every existing consumer sees the same structure as before.
  */
 const dedupeCreativeMetadata = (rows) => {
-  const seen = new Set();
+  // creative key -> serialized spec of its first row. A later row's spec is dropped only when it is identical,
+  // so a creative whose spec changed during the range keeps every distinct value.
+  const firstSpec = new Map();
   return rows.map((row) => {
     if (!row || typeof row !== "object" || row.object_story_spec === undefined) return row;
     const key = getCreativeRowKey(row);
     if (!key) return row;
-    if (!seen.has(key)) {
-      seen.add(key);
+    const serialized = JSON.stringify(row.object_story_spec);
+    if (!firstSpec.has(key)) {
+      firstSpec.set(key, serialized);
       return row;
     }
+    if (firstSpec.get(key) !== serialized) return row;
     const { object_story_spec, ...rest } = row; // eslint-disable-line no-unused-vars
     return rest;
   });
@@ -569,11 +573,13 @@ const buildCampaignDetails = ({ campaignId, campaignsList, adsetsList, creatives
   const specByCreative = new Map();
   for (const row of creativesList || []) {
     const key = getCreativeRowKey(row);
-    if (key && row.object_story_spec !== undefined && row.object_story_spec !== null && !specByCreative.has(key)) {
+    if (key && row.object_story_spec !== undefined && !specByCreative.has(key)) {
       specByCreative.set(key, row.object_story_spec);
     }
   }
-  const specOf = (row) => row.object_story_spec ?? specByCreative.get(getCreativeRowKey(row)) ?? null;
+  // A row without the field had a spec identical to its creative's first row (see dedupeCreativeMetadata).
+  const specOf = (row) =>
+    (row.object_story_spec !== undefined ? row.object_story_spec : specByCreative.get(getCreativeRowKey(row))) ?? null;
 
   const targetCampaign = (campaignsList || []).find(
     (c) => String(c.campaign_id || c.id) === String(campaignId) || String(c.campaign) === String(campaignId)

@@ -40,6 +40,8 @@ import {
   SlidersHorizontal,
   CheckCircle2,
 } from "lucide-react";
+import { useLatestRequest } from "../../../hooks/useLatestRequest.js";
+import { isAbortError } from "../../../lib/query-client.js";
 
 /**
  * DEFAULT META METRICS FALLBACK (Top 5)
@@ -192,17 +194,20 @@ export const DashboardOverview = ({ user }) => {
   /**
    * Parallel Fetching for active Meta and Shopify datasets
    */
+  const startOverviewDataRequest = useLatestRequest(["meta", "shopify"]);
   const fetchOverviewData = useCallback(async () => {
+    const request = startOverviewDataRequest();
     try {
-      setLoading(true);
+      if (request.needsLoader) setLoading(true);
       setError(null);
 
       const [metaRes, shopifyBundleRes] = await Promise.allSettled([
-        getMetaOverview(dateParams),
+        getMetaOverview(dateParams, { signal: request.signal }),
         isShopifyEnabled
-          ? getShopifyOverviewBundle(dateParams)
+          ? getShopifyOverviewBundle(dateParams, { signal: request.signal })
           : Promise.resolve({ overviewData: [], ordersData: [], customersData: [] }),
       ]);
+      if (!request.isCurrent()) return;
 
       if (metaRes.status === "fulfilled" && metaRes.value?.data) {
         setMetaData(Array.isArray(metaRes.value.data) ? metaRes.value.data : []);
@@ -215,12 +220,16 @@ export const DashboardOverview = ({ user }) => {
       } else {
         setShopifyBundle({ overviewData: [], ordersData: [], customersData: [] });
       }
+      request.markLoaded();
     } catch (err) {
+      if (!request.isCurrent() || isAbortError(err)) return;
       setError(err.message || "Failed to load overview analytics");
     } finally {
-      setLoading(false);
+      if (request.isCurrent()) {
+        setLoading(false);
+      }
     }
-  }, [dateParams, isShopifyEnabled]);
+  }, [dateParams, isShopifyEnabled, startOverviewDataRequest]);
 
   useEffect(() => {
     fetchOverviewData();
