@@ -1,0 +1,1 @@
+var e=(e,t=2,n=!1)=>{if(e==null||isNaN(Number(e)))return`-`;let r=Number(e);return`${(n?r*100:r).toFixed(t)}%`};export{e as t};

@@ -1,0 +1,1 @@
+import{n as e,t}from"./jsx-runtime-Cltr0gcK.js";e();var n=t(),r=({width:e=`100%`,height:t=`20px`,borderRadius:r=`10px`,style:i={}})=>(0,n.jsx)(`div`,{style:{width:e,height:t,borderRadius:r,backgroundColor:`var(--color-border, #E8EAED)`,opacity:.6,animation:`pulse 1.5s infinite ease-in-out`,...i}});export{r as t};
