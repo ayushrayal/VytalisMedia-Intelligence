@@ -1,6 +1,9 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { getMetaAccounts, setActiveMetaAccount as apiSetActiveMetaAccount } from "../features/meta/services/meta.api.js";
-import { http } from "../lib/http.js";
+import { http, invalidateAccountScopedRequests } from "../lib/http.js";
+
+// Minimum time between background re-validations of the server-side active accounts (tab focus).
+const REVALIDATE_INTERVAL_MS = 30 * 1000;
 import { getErrorMessage } from "../utils/error.js";
 
 const AccountContext = createContext(null);
@@ -69,6 +72,73 @@ export const AccountProvider = ({ children, user }) => {
     }
   }, [user?._id, fetchAllAccounts]);
 
+  // Phase 1 - P0.6: the active account is stored server-side for the whole organisation, so another member,
+  // admin or browser tab can change it. Re-validate silently when this tab regains focus; if the server's
+  // active account differs, update the switchers (which make their page refetch) and re-scope in-flight requests.
+  const activeMetaRef = useRef(activeMetaAccount);
+  const activeShopifyRef = useRef(activeShopifyAccount);
+  const lastValidatedAtRef = useRef(0);
+  useEffect(() => {
+    activeMetaRef.current = activeMetaAccount;
+  }, [activeMetaAccount]);
+  useEffect(() => {
+    activeShopifyRef.current = activeShopifyAccount;
+  }, [activeShopifyAccount]);
+
+  const revalidateActiveAccounts = useCallback(async () => {
+    const now = Date.now();
+    if (now - lastValidatedAtRef.current < REVALIDATE_INTERVAL_MS) return;
+    lastValidatedAtRef.current = now;
+
+    const [metaRes, shopifyRes] = await Promise.allSettled([
+      getMetaAccounts(),
+      http.get("/shopify/accounts"),
+    ]);
+
+    let changed = false;
+
+    if (metaRes.status === "fulfilled" && metaRes.value?.data) {
+      const serverActive = metaRes.value.data.activeMetaAccount || null;
+      setMetaAccounts(metaRes.value.data.accounts || []);
+      if (serverActive !== activeMetaRef.current) {
+        changed = true;
+        setActiveMetaAccount(serverActive);
+      }
+    }
+
+    if (shopifyRes.status === "fulfilled" && shopifyRes.value?.data) {
+      const accList = shopifyRes.value.data.accounts || [];
+      const serverActive = shopifyRes.value.data.activeShopifyAccount || (accList.length > 0 ? accList[0].accountName : "");
+      setShopifyAccounts(accList);
+      if (serverActive !== activeShopifyRef.current) {
+        changed = true;
+        setActiveShopifyAccount(serverActive);
+      }
+    }
+
+    if (changed) {
+      invalidateAccountScopedRequests();
+    }
+  }, []);
+
+  const currentUserId = user?._id;
+  useEffect(() => {
+    if (!currentUserId || typeof window === "undefined") return undefined;
+    lastValidatedAtRef.current = Date.now(); // the initial fetch counts as a validation
+
+    const handleVisible = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      revalidateActiveAccounts().catch(() => {});
+    };
+
+    window.addEventListener("focus", handleVisible);
+    document.addEventListener("visibilitychange", handleVisible);
+    return () => {
+      window.removeEventListener("focus", handleVisible);
+      document.removeEventListener("visibilitychange", handleVisible);
+    };
+  }, [currentUserId, revalidateActiveAccounts]);
+
   // Switch Active Meta Account
   const switchMetaAccount = useCallback(async (targetAccountId) => {
     if (!targetAccountId || targetAccountId === activeMetaAccount) return activeMetaAccount;
@@ -77,6 +147,9 @@ export const AccountProvider = ({ children, user }) => {
       const res = await apiSetActiveMetaAccount(targetAccountId);
       if (res.data) {
         const newActive = res.data.activeMetaAccount;
+        // Requests still in flight were started for the previous account: re-scope them before updating state.
+        invalidateAccountScopedRequests();
+        lastValidatedAtRef.current = Date.now();
         setActiveMetaAccount(newActive);
         return newActive;
       }
@@ -93,6 +166,9 @@ export const AccountProvider = ({ children, user }) => {
     try {
       setSwitchingShopify(true);
       await http.patch("/shopify/accounts/active", { accountName: selectedDomain });
+      // Requests still in flight were started for the previous store: re-scope them before updating state.
+      invalidateAccountScopedRequests();
+      lastValidatedAtRef.current = Date.now();
       setActiveShopifyAccount(selectedDomain);
       return selectedDomain;
     } catch (err) {

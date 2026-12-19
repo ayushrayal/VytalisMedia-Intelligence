@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { useAccount } from "../../../context/AccountContext.jsx";
 import { getErrorMessage } from "../../../utils/error.js";
 import { ChevronDown } from "lucide-react";
@@ -23,16 +23,34 @@ export const ShopifyAccountSwitcher = ({ onAccountChanged, onAccountsLoaded }) =
     }
   }, [loading, accounts, activeAccount, onAccountsLoaded]);
 
+  // Phase 1 - P0.6: refetch the page when the active store changes outside this switcher
+  // (another tab or another member of the organisation, detected by AccountContext on tab focus).
+  const previousActiveRef = useRef(activeAccount);
+  const localSwitchRef = useRef(false);
+  useEffect(() => {
+    const previous = previousActiveRef.current;
+    previousActiveRef.current = activeAccount;
+    if (localSwitchRef.current) {
+      localSwitchRef.current = false; // this switcher's own change: the page is refetched below
+      return;
+    }
+    if (previous && activeAccount && previous !== activeAccount && onAccountChanged) {
+      onAccountChanged(activeAccount);
+    }
+  }, [activeAccount, onAccountChanged]);
+
   const handleSelectChange = async (e) => {
     const selectedDomain = e.target.value;
     if (!selectedDomain || selectedDomain === activeAccount) return;
 
     try {
+      localSwitchRef.current = true;
       const newActive = await switchShopifyAccount(selectedDomain);
       if (onAccountChanged && newActive) {
         onAccountChanged(newActive);
       }
     } catch (err) {
+      localSwitchRef.current = false;
       alert(`Failed to switch active Shopify store: ${getErrorMessage(err)}`);
     }
   };

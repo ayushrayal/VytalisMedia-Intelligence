@@ -1,6 +1,6 @@
-const User = require("../models/user.model");
 const { sendSuccess, sendError } = require("../utils/api-response.util");
 const logger = require("../utils/logger.util");
+const { logAuditEvent } = require("../utils/audit-logger.util");
 
 /**
  * GET /api/profile
@@ -19,38 +19,35 @@ const getProfile = async (req, res, next) => {
 
 /**
  * POST /api/profile/upgrade-role
- * Upgrade the authenticated client user to admin role using ADMIN_UPGRADE_KEY
+ * Self-service role upgrades are permanently disabled (Phase 1 - P0.4).
+ *
+ * Previously any authenticated user who knew a shared ADMIN_UPGRADE_KEY could promote themselves to
+ * admin (or root admin). Role changes are now only possible through:
+ * - PATCH /api/admin/users/:userId/role and POST /api/admin/admins (Root Administrator only), or
+ * - the operator-run bootstrap script `node scripts/bootstrap-root-admin.js` (only when no Root Administrator exists).
+ *
+ * The route is kept so attempts get a clear 403 envelope, are rate limited and are audit logged.
+ * The request body (which may contain a guessed key) is never logged or stored.
  */
 const upgradeRole = async (req, res, next) => {
   try {
-    const { key } = req.body || {};
-    const expectedKey = process.env.ADMIN_UPGRADE_KEY;
+    logger.warn(`Blocked self-service role upgrade attempt by user ${req.user._id} (role: ${req.user.role})`);
 
-    if (!expectedKey) {
-      logger.error("ADMIN_UPGRADE_KEY is not defined in environment variables");
-      return sendError(res, 500, "Server environment configuration error");
-    }
-
-    if (!key || typeof key !== "string" || key.trim() !== expectedKey.trim()) {
-      logger.warn(`Invalid admin upgrade key attempt for user ${req.user._id}`);
-      return sendError(res, 401, "Invalid administrator access key.");
-    }
-
-    const hasExistingRootAdmin = await User.exists({ isRootAdmin: true });
-
-    req.user.role = "admin";
-    if (!hasExistingRootAdmin) {
-      req.user.isRootAdmin = true;
-      logger.info(`User ${req.user._id} (${req.user.email}) designated as Root Administrator`);
-    }
-
-    await req.user.save();
-
-    logger.info(`User ${req.user._id} (${req.user.email}) successfully upgraded to admin role`);
-
-    return sendSuccess(res, 200, "Account role successfully upgraded to Administrator", {
-      user: req.user.toJSON(),
+    await logAuditEvent({
+      actorId: req.user._id,
+      targetUserId: req.user._id,
+      organizationId: req.user.organizationId || null,
+      action: "ROLE_UPGRADE_BLOCKED",
+      oldValue: { role: req.user.role },
+      newValue: null,
+      metadata: { endpoint: "POST /api/profile/upgrade-role" },
     });
+
+    return sendError(
+      res,
+      403,
+      "Self-service role upgrades are disabled. Please ask the Root Administrator to change your role."
+    );
   } catch (error) {
     next(error);
   }

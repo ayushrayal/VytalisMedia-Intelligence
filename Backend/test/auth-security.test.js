@@ -65,11 +65,18 @@ const makeRequest = (method, path, body = null, headers = {}) => {
 
 describe("Phase 0 Security Hardening Tests (P0.2 & P0.3)", () => {
   before(async () => {
-    // Attempt DB and Redis connection
+    // Attempt DB and Redis connection.
+    // Isolation guard (Phase 1): these tests create and delete users, so they only ever connect to an
+    // explicitly provided TEST_MONGODB_URI that differs from the application's MONGODB_URI.
+    // Without one, DB-dependent tests are skipped instead of touching a development/production database.
     try {
-      if (process.env.MONGODB_URI) {
+      const testDbUri = process.env.TEST_MONGODB_URI;
+      if (testDbUri && testDbUri !== process.env.MONGODB_URI) {
+        process.env.MONGODB_URI = testDbUri;
         await connectDB();
         isDbConnected = true;
+      } else if (process.env.MONGODB_URI) {
+        console.warn("auth-security.test: MONGODB_URI is set but TEST_MONGODB_URI is not (or is identical). Refusing to use it; DB tests will be skipped.");
       }
     } catch (e) {
       isDbConnected = false;
@@ -342,8 +349,11 @@ describe("Phase 0 Security Hardening Tests (P0.2 & P0.3)", () => {
       }
     });
 
-    test("Redis is authoritative in production mode (fails secure if Redis is down)", async () => {
-      const { createRateLimiter } = require("../Src/middleware/rate-limit.middleware");
+    test("Redis outage in production keeps limits enforced (in-memory fallback) instead of failing every request with 500", async () => {
+      // Policy changed in Phase 1 (P0.2): the previous behaviour returned HTTP 500 for every API request
+      // while Redis was unavailable (and permanently after the client stopped reconnecting).
+      const { createRateLimiter, resetMemoryFallback } = require("../Src/middleware/rate-limit.middleware");
+      resetMemoryFallback();
       const prodLimiter = createRateLimiter({
         windowMs: 60000,
         maxRequests: 5,
@@ -354,29 +364,29 @@ describe("Phase 0 Security Hardening Tests (P0.2 & P0.3)", () => {
       process.env.NODE_ENV = "production";
 
       const origIncr = cacheUtil.incrWithTtl;
-      cacheUtil.incrWithTtl = async () => null;
+      cacheUtil.incrWithTtl = async () => null; // Redis unavailable
 
-      let responseStatusCode = 200;
-      let responseBody = null;
-
-      const mockRes = {
+      const statuses = [];
+      const makeRes = () => ({
         setHeader: () => {},
         status: (code) => {
-          responseStatusCode = code;
-          return {
-            json: (payload) => { responseBody = payload; return payload; }
-          };
-        }
-      };
+          statuses.push(code);
+          return { json: (payload) => payload };
+        },
+      });
 
       try {
-        await prodLimiter({ ip: "127.0.0.1" }, mockRes, () => {});
-        assert.strictEqual(responseStatusCode, 500, "Production must fail secure on Redis rate limit failure");
-        assert.strictEqual(responseBody.success, false);
-        assert.ok(responseBody.message.includes("Security configuration error"));
+        let passed = 0;
+        for (let i = 0; i < 7; i++) {
+          await prodLimiter({ ip: "127.0.0.1", headers: {} }, makeRes(), () => { passed += 1; });
+        }
+        assert.strictEqual(passed, 5, "requests within the limit are served during the outage");
+        assert.deepStrictEqual(statuses, [429, 429], "requests over the limit are still rejected");
+        assert.ok(!statuses.includes(500), "no 500 responses during a Redis outage");
       } finally {
         process.env.NODE_ENV = origEnv;
         cacheUtil.incrWithTtl = origIncr;
+        resetMemoryFallback();
       }
     });
   });

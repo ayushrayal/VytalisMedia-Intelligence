@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const path = require("path");
+const mongoose = require("mongoose");
 
 const authRoutes = require("./routes/auth.routes");
 const metaRoutes = require("./routes/meta.routes");
@@ -15,23 +16,15 @@ const dashboardRoutes = require("./routes/dashboard.routes");
 const errorHandler = require("./middleware/error.middleware");
 const { apiRateLimiter } = require("./middleware/rate-limit.middleware");
 const { sendSuccess } = require("./utils/api-response.util");
+const cacheUtil = require("./utils/cache.util");
+const { resolveTrustProxySetting } = require("./config/proxy.config");
 
 const app = express();
 
 
-// Set Trust Proxy safely based on environment configuration.
-// Defaults to 1 (trust 1 proxy hop e.g. Render / Cloud reverse proxy) in production.
-if (process.env.TRUST_PROXY !== undefined) {
-  const trustProxyVal = process.env.TRUST_PROXY;
-  if (trustProxyVal === "true") app.set("trust proxy", true);
-  else if (trustProxyVal === "false") app.set("trust proxy", false);
-  else if (!isNaN(Number(trustProxyVal))) app.set("trust proxy", Number(trustProxyVal));
-  else app.set("trust proxy", trustProxyVal);
-} else {
-  // Production default: Trust 1 proxy hop (Render reverse proxy)
-  const isProd = process.env.NODE_ENV === "production" || Boolean(process.env.RENDER);
-  app.set("trust proxy", isProd ? 1 : false);
-}
+// Set Trust Proxy from the deployment's real proxy chain (see config/proxy.config.js).
+// Default: 1 hop (Render's load balancer) in production; never "trust every hop".
+app.set("trust proxy", resolveTrustProxySetting());
 
 // ==========================================
 // MIDDLEWARES
@@ -93,10 +86,18 @@ app.use(express.urlencoded({ extended: true }));
 // HEALTH CHECK (Excluded from Rate Limiting)
 // ==========================================
 
+// Liveness check: always 200 while the process serves HTTP, so a Redis or MongoDB outage does not make the
+// platform restart a process that recovers on its own. Dependency state is reported for monitoring.
 app.get("/api/health", (req, res) => {
+  const redis = cacheUtil.getStatus();
   return sendSuccess(res, 200, "Vytalis Intelligence API Healthy", {
     status: "healthy",
     timestamp: new Date().toISOString(),
+    dependencies: {
+      mongodb: mongoose.connection.readyState === 1 ? "up" : "down",
+      redis: redis.ready ? "up" : "down",
+      redisOutageSince: redis.outageSince,
+    },
   });
 });
 

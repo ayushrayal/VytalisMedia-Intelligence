@@ -348,16 +348,24 @@ const setActiveMetaAccount = async (userOrId, accountId) => {
     throw err;
   }
 
-  if (targetUser.preferences?.activeMetaAccount === cleanAccountId) {
-    return {
-      activeMetaAccount: cleanAccountId,
-      account,
-    };
+  // Atomic write (Phase 1 - P0.6): never save() the shared cached document here. A concurrent save of the
+  // same document (lastActiveAt, another tab's switch) raised ParallelSaveError and the switch failed.
+  // The filter also guarantees the account still belongs to this organisation at write time.
+  // Always written (idempotent) so a stale in-memory copy can never skip persisting the selection.
+  const updateResult = await User.updateOne(
+    { _id: targetUser._id, "integrations.meta.accountId": cleanAccountId },
+    { $set: { "preferences.activeMetaAccount": cleanAccountId } }
+  );
+  if (!updateResult || updateResult.matchedCount === 0) {
+    logger.warn(`Set active Meta account failed: Account ${cleanAccountId} no longer connected for user ${targetUser._id}`);
+    const err = new Error("Meta account not found");
+    err.statusCode = 404;
+    throw err;
   }
 
+  // Keep in-memory copies used by in-flight requests consistent, then drop cached user/context entries.
   if (!targetUser.preferences) targetUser.preferences = {};
   targetUser.preferences.activeMetaAccount = cleanAccountId;
-  await targetUser.save();
   invalidateUserCache(targetUser._id);
   if (user._id && String(user._id) !== String(targetUser._id)) invalidateUserCache(user._id);
 

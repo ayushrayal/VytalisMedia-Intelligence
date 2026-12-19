@@ -37,6 +37,7 @@ const auditLogSchema = new mongoose.Schema(
         "ORGANIZATION_CREATED",
         "ORGANIZATION_DISABLED",
         "MEMBER_CREATED",
+        "ROLE_UPGRADE_BLOCKED",
       ],
     },
     permissionKey: {

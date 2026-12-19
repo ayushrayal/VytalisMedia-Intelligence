@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { useAccount } from "../../../context/AccountContext.jsx";
 import { getErrorMessage } from "../../../utils/error.js";
@@ -24,16 +24,35 @@ export const AccountSwitcher = ({ onAccountSwitched }) => {
     switchMetaAccount,
   } = useAccount();
 
+  // Phase 1 - P0.6: if the active account changes outside this switcher (another tab or another member of the
+  // organisation, detected by AccountContext on tab focus), let the page refetch so it never shows the
+  // previous account's data under the new account's name.
+  const previousActiveRef = useRef(activeAccount);
+  const localSwitchRef = useRef(false);
+  useEffect(() => {
+    const previous = previousActiveRef.current;
+    previousActiveRef.current = activeAccount;
+    if (localSwitchRef.current) {
+      localSwitchRef.current = false; // this switcher's own change: the page is refetched below
+      return;
+    }
+    if (previous && activeAccount && previous !== activeAccount && onAccountSwitched) {
+      onAccountSwitched(activeAccount);
+    }
+  }, [activeAccount, onAccountSwitched]);
+
   const handleSelectAccount = async (e) => {
     const targetAccountId = e.target.value;
     if (!targetAccountId || targetAccountId === activeAccount) return;
 
     try {
+      localSwitchRef.current = true;
       const newActive = await switchMetaAccount(targetAccountId);
       if (onAccountSwitched && newActive) {
         onAccountSwitched(newActive);
       }
     } catch (err) {
+      localSwitchRef.current = false;
       alert(`Account switch failed: ${getErrorMessage(err)}`);
     }
   };

@@ -11,6 +11,19 @@ const logger = require("../utils/logger.util");
 const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
 /**
+ * Error raised while the Redis session store is unreachable (Phase 1 - P0.2).
+ * Policy: sign-in and token refresh fail closed with HTTP 503 (sessions are never issued or accepted
+ * without the store), but existing sessions are NOT revoked and cookies are NOT cleared, so users stay
+ * signed in and recover automatically once Redis reconnects.
+ */
+const sessionStoreUnavailableError = () => {
+  const err = new Error("Sign-in service is temporarily unavailable. Please try again in a moment.");
+  err.statusCode = 503;
+  err.code = "SESSION_STORE_UNAVAILABLE";
+  return err;
+};
+
+/**
  * Creates and stores a refresh session in Redis.
  * Structure: refresh_session:<sessionId> -> { userId, createdAt, expiresAt, revokedAt: null }
  *
@@ -29,7 +42,12 @@ const createRefreshSession = async (userId) => {
   };
 
   const redisKey = `refresh_session:${sessionId}`;
-  await cacheUtil.set(redisKey, sessionData, REFRESH_TOKEN_TTL_SECONDS);
+  const stored = await cacheUtil.set(redisKey, sessionData, REFRESH_TOKEN_TTL_SECONDS);
+
+  // Session store unavailable: refuse to issue a refresh token that could never be redeemed.
+  if (!stored) {
+    throw sessionStoreUnavailableError();
+  }
 
   return { sessionId, refreshToken };
 };
@@ -55,6 +73,11 @@ const signupUser = async ({ name, email, password, accessCode }) => {
     const err = new Error("Invalid access code");
     err.statusCode = 400;
     throw err;
+  }
+
+  // Do not create an account that cannot be signed in to while the session store is down.
+  if (!cacheUtil.isReady()) {
+    throw sessionStoreUnavailableError();
   }
 
   const normalizedEmail = email.trim().toLowerCase();
@@ -161,8 +184,19 @@ const refreshAccessToken = async ({ refreshToken }) => {
 
   // RACE-SAFE ATOMIC CONSUMPTION:
   // Atomically get and delete the session from Redis so concurrent requests fail.
+  // Session store unreachable: the session cannot be verified either way. Answer 503 (retryable)
+  // instead of 401 so the client keeps the user signed in rather than logging them out.
+  if (!cacheUtil.isReady()) {
+    throw sessionStoreUnavailableError();
+  }
+
   const redisKey = `refresh_session:${sessionId}`;
   const existingSession = await cacheUtil.getDel(redisKey);
+
+  if (!existingSession && !cacheUtil.isReady()) {
+    // Redis dropped during the lookup: treat as unavailable, not as an invalid session.
+    throw sessionStoreUnavailableError();
+  }
 
   if (!existingSession) {
     logger.warn(`Refresh session reuse attempt or missing session for ID: ${sessionId}`);

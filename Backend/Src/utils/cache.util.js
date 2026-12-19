@@ -5,74 +5,137 @@
  */
 
 const { createClient } = require("redis");
-const { REDIS_CONFIG } = require("../config/cache.config");
+const { REDIS_CONFIG, getRedisReconnectDelay } = require("../config/cache.config");
 const logger = require("./logger.util");
 
+/*
+ * Redis availability policy (Phase 1 - P0.2):
+ * - The client reconnects forever with capped exponential backoff; the process never needs a restart
+ *   to recover from a Redis outage.
+ * - Commands fail fast while Redis is unavailable (offline queue disabled) instead of waiting on a
+ *   dead socket. Every helper below therefore returns its "miss" value (null / false / []) during an outage:
+ *     - response cache  -> cache miss, data is fetched live from the provider (degraded speed, correct data)
+ *     - locks           -> not acquired, callers fall back to in-process single-flight
+ *     - rate limiting   -> handled by rate-limit.middleware.js (in-memory fallback, limits stay enforced)
+ *     - refresh sessions-> handled by auth.service.js (HTTP 503, users are NOT logged out)
+ * - Readiness is read from the client itself (client.isReady), never from cached event flags.
+ */
+
 let client = null;
-let isConnected = false;
+let connectPromise = null;
+let outageSince = null;
+let lastErrorLogAt = 0;
+const ERROR_LOG_INTERVAL_MS = 30 * 1000;
+
+const markUnavailable = () => {
+  if (!outageSince) outageSince = Date.now();
+};
 
 /**
- * Initializes and connects the Redis client singleton.
+ * Checks whether the Redis client is connected and ready to execute commands.
  */
-const connect = async () => {
-  if (client && isConnected) {
-    return client;
-  }
+const isReady = () => Boolean(client && client.isReady);
 
-  try {
+/**
+ * Returns a snapshot of Redis availability for health reporting.
+ */
+const getStatus = () => ({
+  ready: isReady(),
+  outageSince: outageSince ? new Date(outageSince).toISOString() : null,
+});
+
+/**
+ * Creates the Redis client singleton (once) and starts connecting.
+ * Waits at most `waitMs` for the first connection so a Redis outage at boot does not block the server;
+ * the client keeps reconnecting in the background and becomes usable as soon as Redis is reachable.
+ *
+ * @param {Object} [options]
+ * @param {number} [options.waitMs] - Max time to wait for the initial connection (default REDIS_CONFIG.startupWaitMs)
+ * @returns {Promise<Object>} Redis client (may not be ready yet)
+ */
+const connect = async ({ waitMs = REDIS_CONFIG.startupWaitMs } = {}) => {
+  if (!client) {
     client = createClient({
       url: REDIS_CONFIG.url,
+      // Fail fast instead of queueing commands while disconnected (prevents requests hanging on Redis).
+      disableOfflineQueue: true,
       socket: {
-        reconnectStrategy: (retries) => {
-          if (retries > 2) {
-            return false; // Stop retrying after 3 failed connection attempts
-          }
-          return Math.min(retries * 50, 200);
-        },
+        connectTimeout: REDIS_CONFIG.connectTimeoutMs,
+        // Never give up: returning a number keeps the client reconnecting indefinitely.
+        reconnectStrategy: (retries) => getRedisReconnectDelay(retries),
       },
     });
 
+    // An "error" listener is mandatory: without it node-redis errors would crash the process.
     client.on("error", (err) => {
-      logger.error("Redis Client Error:", err.message);
+      markUnavailable();
+      const now = Date.now();
+      if (now - lastErrorLogAt >= ERROR_LOG_INTERVAL_MS) {
+        lastErrorLogAt = now;
+        logger.error(`Redis unavailable (reconnecting in background): ${err.message}`);
+      }
+    });
+
+    client.on("reconnecting", () => {
+      markUnavailable();
     });
 
     client.on("ready", () => {
-      isConnected = true;
+      if (outageSince) {
+        logger.info(`Redis connection restored after ${Math.round((Date.now() - outageSince) / 1000)}s`);
+      } else {
+        logger.info("Redis connection ready");
+      }
+      outageSince = null;
+      lastErrorLogAt = 0;
     });
 
-    client.on("end", () => {
-      isConnected = false;
+    markUnavailable(); // until the first "ready" event
+    connectPromise = client.connect().catch((err) => {
+      // Only reached if the client is closed intentionally (disconnect) while connecting.
+      logger.warn(`Redis connect loop stopped: ${err.message}`);
     });
-
-    await client.connect();
-    return client;
-  } catch (error) {
-    logger.error("Failed to connect to Redis server:", error.message);
-    client = null;
-    isConnected = false;
   }
+
+  if (!isReady() && waitMs > 0) {
+    let timer;
+    await Promise.race([
+      connectPromise,
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, waitMs);
+        if (typeof timer.unref === "function") timer.unref();
+      }),
+    ]);
+    clearTimeout(timer);
+  }
+
+  if (!isReady()) {
+    logger.warn("Redis is not reachable yet. Continuing in degraded mode; the client keeps reconnecting in the background.");
+  }
+
+  return client;
 };
 
 /**
- * Cleanly disconnects the Redis client.
+ * Cleanly disconnects the Redis client (used by tests and graceful shutdown).
  */
 const disconnect = async () => {
   if (client) {
+    const current = client;
+    client = null;
+    connectPromise = null;
+    outageSince = null;
     try {
-      await client.disconnect();
+      if (typeof current.destroy === "function") {
+        current.destroy();
+      } else {
+        await current.disconnect();
+      }
     } catch (error) {
       // Suppress disconnect errors during cleanup
-    } finally {
-      client = null;
-      isConnected = false;
     }
   }
 };
-
-/**
- * Checks whether the Redis client is connected and ready.
- */
-const isReady = () => isConnected && client !== null;
 
 /**
  * Fetches and parses a cached JSON object from Redis.
@@ -81,7 +144,7 @@ const isReady = () => isConnected && client !== null;
  * @returns {Promise<Object|null>} Cached object or null if cache MISS/error
  */
 const get = async (key) => {
-  if (!client || !isConnected) {
+  if (!isReady()) {
     logger.warn("Redis client not connected. Skipping cache lookup for key:", key);
     return null;
   }
@@ -108,7 +171,7 @@ const get = async (key) => {
  * @returns {Promise<boolean>} True if set successfully
  */
 const set = async (key, value, ttlSeconds) => {
-  if (!client || !isConnected) {
+  if (!isReady()) {
     logger.warn("Redis client not connected. Skipping cache set for key:", key);
     return false;
   }
@@ -134,7 +197,7 @@ const set = async (key, value, ttlSeconds) => {
  * @returns {Promise<boolean>} True if deleted
  */
 const del = async (key) => {
-  if (!client || !isConnected) {
+  if (!isReady()) {
     return false;
   }
 
@@ -155,7 +218,7 @@ const del = async (key) => {
  * @returns {Promise<Object|null>} Stored object or null if not found/already consumed
  */
 const getDel = async (key) => {
-  if (!client || !isConnected) {
+  if (!isReady()) {
     return null;
   }
 
@@ -189,7 +252,7 @@ const getDel = async (key) => {
  * @returns {Promise<{ current: number, ttl: number }|null>} Incremented counter info
  */
 const incrWithTtl = async (key, ttlSeconds) => {
-  if (!client || !isConnected) {
+  if (!isReady()) {
     return null;
   }
 
@@ -217,7 +280,7 @@ const incrWithTtl = async (key, ttlSeconds) => {
  * @returns {Promise<Array<Object|null>>} Array of parsed objects or nulls
  */
 const mget = async (keys) => {
-  if (!client || !isConnected || !Array.isArray(keys) || keys.length === 0) {
+  if (!isReady() || !Array.isArray(keys) || keys.length === 0) {
     return Array.isArray(keys) ? keys.map(() => null) : [];
   }
 
@@ -245,7 +308,7 @@ const mget = async (keys) => {
  * @returns {Promise<boolean>} True if set successfully
  */
 const mset = async (keyValueMap, ttlSeconds = 600) => {
-  if (!client || !isConnected || !keyValueMap || typeof keyValueMap !== "object") {
+  if (!isReady() || !keyValueMap || typeof keyValueMap !== "object") {
     return false;
   }
 
@@ -271,7 +334,7 @@ const mset = async (keyValueMap, ttlSeconds = 600) => {
 };
 
 const keys = async (pattern) => {
-  if (!client || !isConnected) {
+  if (!isReady()) {
     return [];
   }
   try {
@@ -291,7 +354,7 @@ const keys = async (pattern) => {
  * @returns {Promise<boolean>} True if lock acquired successfully
  */
 const acquireLock = async (lockKey, token, ttlSeconds = 10) => {
-  if (!client || !isConnected) {
+  if (!isReady()) {
     return false;
   }
   try {
@@ -311,7 +374,7 @@ const acquireLock = async (lockKey, token, ttlSeconds = 10) => {
  * @returns {Promise<boolean>} True if lock released
  */
 const releaseLock = async (lockKey, token) => {
-  if (!client || !isConnected) {
+  if (!isReady()) {
     return false;
   }
   try {
@@ -334,6 +397,7 @@ module.exports = {
   connect,
   disconnect,
   isReady,
+  getStatus,
   get,
   set,
   mget,
