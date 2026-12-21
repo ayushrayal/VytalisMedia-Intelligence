@@ -272,7 +272,7 @@ export const ShopifyCustomers = () => {
         <>
           {isCustomersDisplayLoading ? (
             <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-              <ContextualLoader isLoading={customersLoading} onComplete={handleCustomersComplete} section="shopify-customers" minHeight="auto" />
+              <ContextualLoader isLoading={customersLoading} failed={Boolean(customersError)} onComplete={handleCustomersComplete} section="shopify-customers" minHeight="auto" />
               <div className="vi-grid vi-grid--kpi">
                 <Skeleton height="132px" />
                 <Skeleton height="132px" />
@@ -612,7 +612,7 @@ export const ShopifyCustomers = () => {
 
           {isCohortsDisplayLoading ? (
             <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-              <ContextualLoader isLoading={cohortsLoading} onComplete={handleCohortsComplete} section="shopify-cohorts" minHeight="auto" />
+              <ContextualLoader isLoading={cohortsLoading} failed={Boolean(cohortsError)} onComplete={handleCohortsComplete} section="shopify-cohorts" minHeight="auto" />
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px" }}>
                 <Skeleton height="100px" />
                 <Skeleton height="100px" />

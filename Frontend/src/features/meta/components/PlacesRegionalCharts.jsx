@@ -4,11 +4,35 @@ import { formatCurrency } from "../../../utils/formatCurrency.js";
 import { formatNumber } from "../../../utils/formatNumber.js";
 import { formatPercentage } from "../../../utils/formatPercentage.js";
 
+const PERF_METRICS = [
+  { id: "ctr", label: "CTR" },
+  { id: "cpc", label: "CPC" },
+  { id: "clicks", label: "Clicks" },
+  { id: "reach", label: "Reach" },
+];
+
+/** One ranked row: rank, region, value, and a bar scaled to the largest value in the list. */
+const BarRow = ({ rank, region, country, value, fill, title }) => (
+  <li className="vi-geo-bar" title={title}>
+    <div className="vi-geo-bar__line">
+      <span className="vi-geo-bar__rank">{rank}</span>
+      <span className="vi-geo-bar__name">
+        {region || "Unknown"}
+        {country && <span className="vi-geo-bar__country">{country}</span>}
+      </span>
+      <span className="vi-geo-bar__value">{value}</span>
+    </div>
+    <div className="vi-geo-bar__track" aria-hidden="true">
+      <span style={{ width: `${fill}%` }} />
+    </div>
+  </li>
+);
+
 /**
  * PlacesRegionalCharts Component.
- * Contains:
- * 1. Regional Spend Chart (Horizontal Bar Chart with proper Frontend Pagination)
- * 2. Regional Performance Chart (Metric selector: CTR, CPC, Clicks, Reach)
+ * 1. Regional spend: every region ranked by spend, paginated (10 per page).
+ * 2. Regional performance: high-spend regions ranked by CTR, CPC (lowest first), clicks or reach.
+ * Ranking, pools and pagination are unchanged; only the presentation was refined.
  */
 export const PlacesRegionalCharts = ({
   regionsData = [],
@@ -19,7 +43,7 @@ export const PlacesRegionalCharts = ({
   const [spendPage, setSpendPage] = useState(1);
   const spendPageSize = 10;
 
-  const [spendSegment, setSpendSegment] = useState("high"); // "high" | "low"
+  const [spendSegment] = useState("high"); // "high" | "low" (performance pool; unchanged default)
   const [perfMetric, setPerfMetric] = useState("ctr"); // "ctr" | "cpc" | "clicks" | "reach"
 
   // Reset pagination to page 1 whenever underlying dataset changes
@@ -27,36 +51,27 @@ export const PlacesRegionalCharts = ({
     setSpendPage(1);
   }, [regionsData]);
 
-  // 1. Regional Spend Dataset (Sorted globally by spend)
-  const sortedSpendRegions = useMemo(() => {
-    return [...regionsData].sort((a, b) => (b.spend || 0) - (a.spend || 0));
-  }, [regionsData]);
+  const sortedSpendRegions = useMemo(() => [...regionsData].sort((a, b) => (b.spend || 0) - (a.spend || 0)), [regionsData]);
 
-  // Maximum spend across full dataset for consistent relative bar fill width
-  const maxSpend = useMemo(() => {
-    return Math.max(...sortedSpendRegions.map((r) => r.spend || 0), 1);
-  }, [sortedSpendRegions]);
+  // Maximum spend across the full dataset, so bars are comparable across pages.
+  const maxSpend = useMemo(() => Math.max(...sortedSpendRegions.map((r) => r.spend || 0), 1), [sortedSpendRegions]);
 
-  // Sliced page data for rendering
   const paginatedSpendRegions = useMemo(() => {
     const startIndex = (spendPage - 1) * spendPageSize;
     return sortedSpendRegions.slice(startIndex, startIndex + spendPageSize);
   }, [sortedSpendRegions, spendPage, spendPageSize]);
 
-  // Determine active performance pool based on High Spend vs Low Spend selection
   const activePool = useMemo(() => {
     if (spendSegment === "high") {
       if (highSpendRegions && highSpendRegions.length > 0) return highSpendRegions;
       const sorted = [...regionsData].sort((a, b) => (b.spend || 0) - (a.spend || 0));
       return sorted.slice(0, Math.ceil(sorted.length / 2));
-    } else {
-      if (lowSpendRegions && lowSpendRegions.length > 0) return lowSpendRegions;
-      const sorted = [...regionsData].sort((a, b) => (b.spend || 0) - (a.spend || 0));
-      return sorted.slice(Math.ceil(sorted.length / 2));
     }
+    if (lowSpendRegions && lowSpendRegions.length > 0) return lowSpendRegions;
+    const sorted = [...regionsData].sort((a, b) => (b.spend || 0) - (a.spend || 0));
+    return sorted.slice(Math.ceil(sorted.length / 2));
   }, [spendSegment, highSpendRegions, lowSpendRegions, regionsData]);
 
-  // 2. Regional Performance Dataset (Operates ONLY on active segment pool: High Spend vs Low Spend)
   const sortedPerfRegions = useMemo(() => {
     return [...activePool]
       .sort((a, b) => {
@@ -73,9 +88,7 @@ export const PlacesRegionalCharts = ({
       .slice(0, 10);
   }, [activePool, perfMetric]);
 
-  const maxPerfVal = useMemo(() => {
-    return Math.max(...sortedPerfRegions.map((r) => r[perfMetric] || 0), 1);
-  }, [sortedPerfRegions, perfMetric]);
+  const maxPerfVal = useMemo(() => Math.max(...sortedPerfRegions.map((r) => r[perfMetric] || 0), 1), [sortedPerfRegions, perfMetric]);
 
   const getFormattedValue = (val, metricKey) => {
     if (metricKey === "spend" || metricKey === "cpc") return formatCurrency(val, currency);
@@ -86,87 +99,29 @@ export const PlacesRegionalCharts = ({
   const spendTotalPages = Math.ceil(sortedSpendRegions.length / spendPageSize) || 1;
 
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
-        gap: "20px",
-      }}
-    >
-      {/* 1. REGIONAL SPEND CHART WITH PAGINATION */}
-      <div
-        style={{
-          backgroundColor: "var(--vi-surface)",
-          borderRadius: "var(--vi-r-lg)",
-          border: "1px solid var(--color-border, var(--vi-border))",
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column",
-          boxShadow: "var(--vi-shadow-card)",
-        }}
-      >
-        <div style={{ padding: "18px 20px 14px 20px", borderBottom: "1px solid var(--color-border, var(--vi-border))" }}>
-          <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--color-text-primary, var(--vi-text))" }}>
-            Regional Spend
-          </h4>
-          <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, var(--vi-text-2))" }}>
-            Regional ad spend ranked by total spend ({sortedSpendRegions.length} regions)
-          </span>
+    <div className="vi-grid vi-grid--2">
+      <section className="vi-card vi-card--flush vi-geo-card">
+        <div className="vi-card__head vi-geo-card__head">
+          <div>
+            <h2 className="vi-card__title">Regional spend</h2>
+            <p className="vi-card__subtitle">{sortedSpendRegions.length} regions ranked by spend</p>
+          </div>
         </div>
-
-        <div style={{ padding: "18px 20px", flex: 1, display: "flex", flexDirection: "column", gap: "12px" }}>
-          {paginatedSpendRegions.length === 0 ? (
-            <div style={{ padding: "20px", textAlign: "center", color: "var(--color-text-muted, var(--vi-text-3))", fontSize: "0.85rem" }}>
-              No spend data available.
-            </div>
-          ) : (
-            paginatedSpendRegions.map((r, idx) => {
-              const globalRank = (spendPage - 1) * spendPageSize + idx + 1;
-              const pctFill = Math.min(100, Math.max(4, ((r.spend || 0) / maxSpend) * 100));
-
-              return (
-                <div key={r.region || idx} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "0.85rem" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px", overflow: "hidden", maxWidth: "230px" }}>
-                      <span style={{ fontSize: "0.75rem", fontWeight: "700", color: "var(--color-text-muted, var(--vi-text-3))", minWidth: "20px" }}>
-                        #{globalRank}
-                      </span>
-                      <span style={{ fontWeight: "600", color: "var(--color-text-primary, var(--vi-text))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {r.region || "Unknown"}
-                      </span>
-                    </div>
-                    <strong style={{ color: "var(--color-text-primary, var(--vi-text))" }}>
-                      {formatCurrency(r.spend, currency)}
-                    </strong>
-                  </div>
-
-                  <div
-                    style={{
-                      height: "8px",
-                      width: "100%",
-                      backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))",
-                      borderRadius: "999px",
-                      overflow: "hidden",
-                      border: "1px solid var(--color-border, var(--vi-border))",
-                    }}
-                  >
-                    <div
-                      style={{
-                        height: "100%",
-                        width: `${pctFill}%`,
-                        backgroundColor: "var(--vi-positive)",
-                        borderRadius: "999px",
-                        transition: "width 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        {/* Regional Spend Pagination Component */}
+        {paginatedSpendRegions.length === 0 ? (
+          <div className="vi-empty-inline">No spend data available.</div>
+        ) : (
+          <ol className="vi-geo-bars">
+            {paginatedSpendRegions.map((r, idx) => (
+              <BarRow
+                key={`${r.country || ""}-${r.region || idx}`}
+                rank={(spendPage - 1) * spendPageSize + idx + 1}
+                region={r.region}
+                value={formatCurrency(r.spend, currency)}
+                fill={Math.min(100, Math.max(2, ((r.spend || 0) / maxSpend) * 100))}
+              />
+            ))}
+          </ol>
+        )}
         <Pagination
           currentPage={spendPage}
           totalPages={spendTotalPages}
@@ -174,115 +129,44 @@ export const PlacesRegionalCharts = ({
           totalItems={sortedSpendRegions.length}
           onPageChange={setSpendPage}
         />
-      </div>
+      </section>
 
-      {/* 2. REGIONAL PERFORMANCE CHART */}
-      <div
-        style={{
-          backgroundColor: "var(--vi-surface)",
-          borderRadius: "var(--vi-r-lg)",
-          border: "1px solid var(--color-border, var(--vi-border))",
-          padding: "18px 20px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "16px",
-          boxShadow: "var(--vi-shadow-card)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px" }}>
+      <section className="vi-card vi-card--flush vi-geo-card">
+        <div className="vi-card__head vi-card__head--wrap vi-geo-card__head">
           <div>
-            <h4 style={{ margin: 0, fontSize: "1rem", fontWeight: "700", color: "var(--color-text-primary, var(--vi-text))" }}>
-              Regional Performance
-            </h4>
-            <span style={{ fontSize: "0.78rem", color: "var(--color-text-secondary, var(--vi-text-2))" }}>
-              High-spend regions ranked by selected metric
-            </span>
+            <h2 className="vi-card__title">Regional performance</h2>
+            <p className="vi-card__subtitle">
+              High-spend regions by {perfMetric === "cpc" ? "CPC (lowest first)" : PERF_METRICS.find((m) => m.id === perfMetric)?.label}
+            </p>
           </div>
-
-          {/* Metric Selector Pills */}
-          <div style={{ display: "flex", backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))", borderRadius: "6px", padding: "2px", border: "1px solid var(--color-border, var(--vi-border))", gap: "2px" }}>
-              {[
-                { id: "ctr", label: "CTR" },
-                { id: "cpc", label: "CPC" },
-                { id: "clicks", label: "Clicks" },
-                { id: "reach", label: "Reach" },
-              ].map((m) => {
-                const active = perfMetric === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    onClick={() => setPerfMetric(m.id)}
-                    style={{
-                      padding: "4px 10px",
-                      border: "none",
-                      borderRadius: "4px",
-                      backgroundColor: active ? "#FFFFFF" : "transparent",
-                      color: active ? "#0A84FF" : "var(--vi-text-2)",
-                      fontWeight: active ? "700" : "500",
-                      fontSize: "0.75rem",
-                      cursor: "pointer",
-                      boxShadow: active ? "var(--vi-shadow-card)" : "none",
-                      transition: "all 0.15s ease",
-                    }}
-                  >
-                    {m.label}
-                  </button>
-                );
-              })}
-            </div>
+          <div className="vi-segmented" role="tablist" aria-label="Performance metric">
+            {PERF_METRICS.map((m) => (
+              <button key={m.id} type="button" role="tab" aria-selected={perfMetric === m.id} className="vi-segmented__item" onClick={() => setPerfMetric(m.id)}>
+                {m.label}
+              </button>
+            ))}
           </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginTop: "4px" }}>
-          {sortedPerfRegions.length === 0 ? (
-            <div style={{ padding: "20px", textAlign: "center", color: "var(--color-text-muted, var(--vi-text-3))", fontSize: "0.85rem" }}>
-              No performance data available for this segment.
-            </div>
-          ) : (
-            sortedPerfRegions.map((r, idx) => {
-              const rawVal = r[perfMetric] || 0;
-              const pctFill = Math.min(100, Math.max(4, (rawVal / maxPerfVal) * 100));
-
-              return (
-                <div
-                  key={r.region || idx}
-                  style={{ display: "flex", flexDirection: "column", gap: "4px" }}
-                  title={`${r.region}: ${getFormattedValue(rawVal, perfMetric)} | Spend: ${formatCurrency(r.spend, currency)} | Reach: ${formatNumber(r.reach)} | Clicks: ${formatNumber(r.clicks)}`}
-                >
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "0.85rem" }}>
-                    <span style={{ fontWeight: "600", color: "var(--color-text-primary, var(--vi-text))", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "200px" }}>
-                      {r.region || "Unknown"}
-                    </span>
-                    <strong style={{ color: perfMetric === "ctr" ? "#0A84FF" : "var(--vi-text)" }}>
-                      {getFormattedValue(rawVal, perfMetric)}
-                    </strong>
-                  </div>
-
-                  <div
-                    style={{
-                      height: "8px",
-                      width: "100%",
-                      backgroundColor: "var(--color-surface-subtle, var(--vi-surface-muted))",
-                      borderRadius: "999px",
-                      overflow: "hidden",
-                      border: "1px solid var(--color-border, var(--vi-border))",
-                    }}
-                  >
-                    <div
-                      style={{
-                        height: "100%",
-                        width: `${pctFill}%`,
-                        backgroundColor: perfMetric === "ctr" ? "#0A84FF" : perfMetric === "cpc" ? "#8B5CF6" : "#EC4899",
-                        borderRadius: "999px",
-                        transition: "width 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })
-          )}
         </div>
-      </div>
+        {sortedPerfRegions.length === 0 ? (
+          <div className="vi-empty-inline">No performance data available for this segment.</div>
+        ) : (
+          <ol className="vi-geo-bars">
+            {sortedPerfRegions.map((r, idx) => {
+              const rawVal = r[perfMetric] || 0;
+              return (
+                <BarRow
+                  key={`${r.country || ""}-${r.region || idx}`}
+                  rank={idx + 1}
+                  region={r.region}
+                  value={getFormattedValue(rawVal, perfMetric)}
+                  fill={Math.min(100, Math.max(2, (rawVal / maxPerfVal) * 100))}
+                  title={`${r.region}: ${getFormattedValue(rawVal, perfMetric)} · Spend ${formatCurrency(r.spend, currency)} · Reach ${formatNumber(r.reach)} · Clicks ${formatNumber(r.clicks)}`}
+                />
+              );
+            })}
+          </ol>
+        )}
+      </section>
     </div>
   );
 };

@@ -78,6 +78,7 @@ export const MetaOverview = () => {
   // Current period vs the equal-length previous period (same comparison the Shopify Overview uses)
   const [compareMetrics, setCompareMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadSteps, setLoadSteps] = useState({ done: 0, total: 0 });
   const { isDisplayLoading, handleComplete } = usePageLoading(loading);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
@@ -111,13 +112,16 @@ export const MetaOverview = () => {
         else if (request.needsLoader) setLoading(true);
         setError(null);
 
-        const [overviewRes, campaignsRes, adsetsRes, placesRes, compareRes] = await Promise.allSettled([
-          getMetaOverview(dateParams, { signal: request.signal, fresh: isManualRefresh }),
-          getCampaigns(dateParams, { signal: request.signal, fresh: isManualRefresh }),
-          getAdsets(dateParams, { signal: request.signal, fresh: isManualRefresh }),
-          getPlaces(dateParams, { signal: request.signal, fresh: isManualRefresh }),
-          getMetaCompare(dateParams, { signal: request.signal, fresh: isManualRefresh }),
-        ]);
+        // Settled requests (success or failure) drive the loader's phase-based progress.
+        const requests = [getMetaOverview, getCampaigns, getAdsets, getPlaces, getMetaCompare];
+        setLoadSteps({ done: 0, total: requests.length });
+        const track = (promise) =>
+          promise.finally(() => {
+            if (request.isCurrent()) setLoadSteps((prev) => ({ ...prev, done: Math.min(prev.done + 1, prev.total) }));
+          });
+        const [overviewRes, campaignsRes, adsetsRes, placesRes, compareRes] = await Promise.allSettled(
+          requests.map((fetcher) => track(fetcher(dateParams, { signal: request.signal, fresh: isManualRefresh })))
+        );
         if (!request.isCurrent()) return;
 
         // A failed comparison only hides the "vs prev period" badges (partial failure).
@@ -348,7 +352,7 @@ export const MetaOverview = () => {
 
       {isDisplayLoading ? (
         <div className="vi-stack vi-stack--lg">
-          <ContextualLoader isLoading={loading} onComplete={handleComplete} section="meta-overview" minHeight="auto" />
+          <ContextualLoader isLoading={loading} failed={Boolean(error)} steps={loadSteps} onComplete={handleComplete} section="meta-overview" minHeight="auto" />
           <div className="vi-grid vi-grid--kpi">
             <Skeleton height="132px" />
             <Skeleton height="132px" />

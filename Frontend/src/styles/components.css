@@ -467,6 +467,7 @@ button.vi-select-field.is-invalid {
 
 /* ---------- Tabs ---------- */
 .vi-tabs {
+  position: relative;
   display: flex;
   align-items: center;
   overflow-x: auto;
@@ -1618,13 +1619,73 @@ button.vi-select-field.is-invalid {
 .vi-page-head .vi-page-header__actions .vi-btn {
   height: 36px;
 }
+/*
+ * Page toolbar.
+ * Desktop / tablet: header row (title left; status chip + actions right) and one aligned filter row underneath.
+ * Every control is 36 px high with the same radius, padding and chevron; filter selects share a minimum width so
+ * the row reads as one designed bar rather than text-sized boxes.
+ * Phones (<= 640 px): row 1 = status (left) + actions (right); row 2 = date range | account (equal columns);
+ * row 3+ = contextual filters (spend, status, country...) in the same two-column grid. No horizontal overflow.
+ */
+.vi-filterbar button.vi-select {
+  min-width: 150px;
+}
+.vi-filterbar > .vi-toolbar {
+  flex-wrap: nowrap;
+}
 @media (max-width: 640px) {
+  .vi-page-head {
+    gap: 12px;
+  }
+  .vi-page-header {
+    gap: 12px;
+  }
+  .vi-page-header__actions {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .vi-page-header__actions > .vi-chip-note {
+    margin-right: auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vi-filterbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-items: center;
+  }
+  .vi-filterbar > * {
+    min-width: 0;
+  }
+  .vi-filterbar > .vi-toolbar {
+    gap: 8px;
+  }
+  .vi-filterbar button.vi-select,
+  .vi-filterbar .vi-toolbar > button.vi-select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    flex: 1 1 0;
+  }
+  /* A lone filter, an expanded custom date range and the end slot take the full width. */
+  .vi-filterbar > :only-child,
+  .vi-filterbar > .vi-filter-date.is-expanded,
+  .vi-filterbar__end {
+    grid-column: 1 / -1;
+  }
   .vi-filterbar__end {
     margin-left: 0;
+    justify-content: flex-end;
   }
-  .vi-filterbar > .vi-select,
-  .vi-filterbar > .vi-toolbar {
-    max-width: 100%;
+  .vi-filterbar > .vi-filter-date.is-expanded > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .vi-hide-sm {
+    display: none !important;
   }
 }
 
@@ -2223,4 +2284,844 @@ button.vi-link {
   color: var(--vi-warning);
   background: var(--vi-warning-soft);
   box-shadow: none;
+}
+
+/* ---------- Detail drawers on phones (campaign / ad set details) ---------- */
+.vi-breakdown-list {
+  display: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (max-width: 640px) {
+  /* Header: the full title wraps naturally; the id stays in the desktop drawer only. */
+  .vi-drawer__title {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+    font-size: 17px;
+    line-height: 1.35;
+  }
+  .vi-drawer__meta-item--id {
+    display: none;
+  }
+  .vi-drawer__head {
+    gap: 12px;
+  }
+  /* Tabs scroll edge to edge; the active tab is kept in view (tabs.jsx). */
+  .vi-drawer__tabs {
+    padding: 0 0 12px;
+  }
+  .vi-drawer__tabs > .vi-tabs {
+    max-width: none;
+    width: auto;
+    margin: 0 16px;
+    scroll-padding-inline: 16px;
+  }
+  /* Ad set picker banner: text on top, full-width selector underneath. */
+  .vi-banner--select {
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    padding: 14px;
+  }
+  .vi-banner--select .vi-banner__icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .vi-banner--select .vi-banner__select {
+    flex: 1 0 100%;
+    width: 100%;
+    max-width: none;
+  }
+  /* Breakdowns: stacked cards instead of a horizontally scrolling table. */
+  .vi-breakdown-table {
+    display: none;
+  }
+  .vi-breakdown-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .vi-breakdown-item {
+    padding: 12px 14px;
+    border-radius: var(--vi-r-md);
+    background: var(--vi-surface);
+    box-shadow: var(--vi-shadow-card);
+  }
+  .vi-breakdown-item__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .vi-breakdown-item__label {
+    font-size: var(--vi-fs-sm);
+    font-weight: 600;
+    color: var(--vi-text);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .vi-breakdown-item__spend {
+    font-size: var(--vi-fs-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .vi-breakdown-item .vi-minibar {
+    max-width: none;
+    margin: 8px 0 10px;
+  }
+  .vi-breakdown-item__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+  }
+  .vi-breakdown-item__stats dt {
+    font-size: 11px;
+    color: var(--vi-text-3);
+    font-weight: 500;
+  }
+  .vi-breakdown-item__stats dd {
+    margin: 2px 0 0;
+    font-size: var(--vi-fs-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--vi-text);
+  }
+}
+
+/* ---------- Places (geographic analytics) ---------- */
+.vi-card__head--wrap {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.vi-geo-card {
+  display: flex;
+  flex-direction: column;
+}
+.vi-geo-card__head {
+  padding: var(--vi-s5) var(--vi-s5) 0;
+  margin-bottom: var(--vi-s3);
+}
+/* Top regions: rank | region | four aligned metric columns */
+.vi-geo-rank {
+  display: flex;
+  flex-direction: column;
+}
+.vi-geo-rank__row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1.6fr) repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 4px;
+  border-top: 1px solid var(--vi-border);
+  font-variant-numeric: tabular-nums;
+}
+.vi-geo-rank__row--head {
+  min-height: 32px;
+  border-top: 0;
+  font-size: var(--vi-fs-xs);
+  font-weight: 550;
+  color: var(--vi-text-3);
+}
+.vi-geo-rank__rank {
+  font-size: var(--vi-fs-xs);
+  font-weight: 600;
+  color: var(--vi-text-3);
+  text-align: center;
+}
+.vi-geo-rank__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.vi-geo-rank__region {
+  font-size: var(--vi-fs-sm);
+  font-weight: 600;
+  color: var(--vi-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vi-geo-rank__country {
+  font-size: var(--vi-fs-xs);
+  color: var(--vi-text-3);
+}
+.vi-geo-rank__metric {
+  font-size: var(--vi-fs-sm);
+  color: var(--vi-text-2);
+  white-space: nowrap;
+}
+.vi-geo-rank__row:not(.vi-geo-rank__row--head) .vi-geo-rank__metric.is-key {
+  color: var(--vi-text);
+  font-weight: 650;
+}
+.vi-geo-rank__row--head .vi-geo-rank__metric.is-key {
+  color: var(--vi-blue);
+}
+/* Ranked bars (regional spend / performance) */
+.vi-geo-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--vi-s5) var(--vi-s4);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+.vi-geo-bar__line {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--vi-fs-sm);
+}
+.vi-geo-bar__rank {
+  font-size: var(--vi-fs-xs);
+  font-weight: 600;
+  color: var(--vi-text-3);
+  font-variant-numeric: tabular-nums;
+}
+.vi-geo-bar__name {
+  font-weight: 550;
+  color: var(--vi-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vi-geo-bar__country {
+  margin-left: 6px;
+  font-size: var(--vi-fs-xs);
+  font-weight: 400;
+  color: var(--vi-text-3);
+}
+.vi-geo-bar__value {
+  font-weight: 600;
+  color: var(--vi-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+.vi-geo-bar__track {
+  height: 6px;
+  margin: 6px 0 0 32px;
+  border-radius: var(--vi-r-pill);
+  background: var(--vi-surface-muted);
+  overflow: hidden;
+}
+.vi-geo-bar__track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--vi-blue);
+  transition: width 240ms var(--vi-ease);
+}
+/* Best / most efficient region */
+.vi-geo-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vi-geo-summary__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vi-geo-summary__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--vi-fs-xs);
+  font-weight: 600;
+  color: var(--vi-text-2);
+}
+.vi-geo-summary__eyebrow svg {
+  color: var(--vi-blue);
+}
+.vi-geo-summary__name {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--vi-text);
+  line-height: 1.25;
+}
+.vi-geo-summary__country {
+  margin-left: 8px;
+  font-size: var(--vi-fs-xs);
+  font-weight: 500;
+  color: var(--vi-text-3);
+  letter-spacing: 0;
+}
+.vi-geo-summary__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--vi-border);
+}
+.vi-geo-summary__stats dt,
+.vi-geo-list__sub {
+  font-size: 11.5px;
+  color: var(--vi-text-3);
+}
+.vi-geo-summary__stats dd {
+  margin: 2px 0 0;
+  font-size: var(--vi-fs-sm);
+  font-weight: 600;
+  color: var(--vi-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.vi-geo-summary__stats .is-key dd {
+  color: var(--vi-blue);
+}
+/* Insights row */
+.vi-geo-insights {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 1100px) {
+  .vi-geo-insights {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.vi-geo-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.vi-geo-title__icon.is-accent {
+  color: var(--vi-blue);
+}
+.vi-geo-title__icon.is-positive {
+  color: var(--vi-positive);
+}
+.vi-geo-title__icon.is-warning {
+  color: var(--vi-warning);
+}
+.vi-geo-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vi-geo-notes li {
+  position: relative;
+  padding-left: 14px;
+  font-size: var(--vi-fs-sm);
+  line-height: 1.45;
+  color: var(--vi-text);
+}
+.vi-geo-notes li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.6em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--vi-blue);
+}
+.vi-geo-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.vi-geo-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--vi-border);
+}
+.vi-geo-list__row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.vi-geo-list__main,
+.vi-geo-list__side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.vi-geo-list__side {
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+.vi-geo-list__name {
+  font-size: var(--vi-fs-sm);
+  font-weight: 600;
+  color: var(--vi-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vi-geo-list__value {
+  font-size: var(--vi-fs-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.vi-geo-list__value.is-positive {
+  color: var(--vi-positive);
+}
+.vi-geo-list__value.is-warning {
+  color: var(--vi-negative);
+}
+/* Sortable table headers */
+.vi-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vi-sort.is-active {
+  color: var(--vi-text);
+}
+.vi-sort__icon {
+  opacity: 0.45;
+}
+.vi-sort__icon.is-on {
+  opacity: 1;
+  color: var(--vi-blue);
+}
+.vi-geo-table {
+  min-width: 720px;
+}
+.vi-geo-table__country {
+  display: none;
+  font-size: var(--vi-fs-xs);
+  color: var(--vi-text-3);
+}
+@media (max-width: 640px) {
+  .vi-card__head--wrap {
+    align-items: flex-start;
+  }
+  .vi-card__head > .vi-btn {
+    align-self: flex-start;
+  }
+  .vi-grid--kpi-balanced > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .vi-geo-card__head {
+    padding: 16px 16px 0;
+  }
+  .vi-geo-bars {
+    padding: 0 16px 14px;
+  }
+  /* Top regions: region + key metric on the first line, the other metrics as a caption grid. */
+  .vi-geo-rank__row--head {
+    display: none;
+  }
+  .vi-geo-rank__row {
+    grid-template-columns: 22px repeat(2, minmax(0, 1fr));
+    row-gap: 4px;
+    column-gap: 10px;
+    padding: 10px 0;
+  }
+  .vi-geo-rank__row--head + .vi-geo-rank__row {
+    border-top: 0;
+  }
+  .vi-geo-rank__rank {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .vi-geo-rank__name {
+    grid-row: 1;
+    grid-column: 2 / -1;
+  }
+  .vi-geo-rank__metric {
+    text-align: left;
+    font-size: var(--vi-fs-xs);
+  }
+  .vi-geo-rank__row > .vi-geo-rank__metric:nth-child(odd) {
+    grid-column: 2;
+  }
+  .vi-geo-rank__row > .vi-geo-rank__metric:nth-child(even) {
+    grid-column: 3;
+  }
+  .vi-geo-rank__metric::before {
+    content: attr(data-label) "  ";
+    color: var(--vi-text-3);
+    font-weight: 400;
+  }
+  .vi-geo-summary__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 10px;
+  }
+  .vi-geo-summary__name {
+    font-size: 17px;
+  }
+  .vi-geo-table {
+    min-width: 560px;
+  }
+  .vi-geo-table__country {
+    display: block;
+  }
+}
+
+/* ---------- Compare (Meta / Shopify) ---------- */
+.vi-grid--2 > :only-child {
+  grid-column: 1 / -1;
+}
+.vi-cmp-loading {
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vi-cmp-heading {
+  margin: 4px 0 -8px;
+}
+.vi-cmp-section-head {
+  padding: var(--vi-s5) var(--vi-s5) 0;
+  margin-bottom: var(--vi-s3);
+}
+/* Summary */
+.vi-cmp-summary {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.vi-cmp-summary__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--vi-r-sm);
+  background: var(--vi-blue-soft);
+  color: var(--vi-blue);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.vi-cmp-summary__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vi-cmp-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vi-cmp-period-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--vi-r-pill);
+  background: var(--vi-surface-muted);
+  font-size: var(--vi-fs-xs);
+  font-weight: 550;
+  color: var(--vi-text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.vi-cmp-summary__text {
+  margin: 0;
+  font-size: var(--vi-fs-sm);
+  line-height: 1.6;
+  color: var(--vi-text);
+}
+/* Filters */
+.vi-cmp-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+.vi-cmp-filters__search {
+  width: 220px;
+  max-width: 100%;
+}
+.vi-cmp-filters__search input {
+  padding-right: 32px;
+}
+.vi-cmp-filters__clear-input {
+  position: absolute;
+  right: 8px;
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--vi-text-3);
+  cursor: pointer;
+}
+.vi-cmp-filters__count {
+  margin-left: auto;
+  font-size: var(--vi-fs-xs);
+  color: var(--vi-text-3);
+  font-variant-numeric: tabular-nums;
+}
+/* Tone colours shared by cards, chips, bars, table and notes */
+.vi-cmp-card.is-positive,
+.vi-cmp-bar.is-positive,
+.vi-cmp-table tr.is-positive,
+.vi-cmp-note.is-positive {
+  --cmp-tone: var(--vi-positive);
+  --cmp-tone-soft: var(--vi-positive-soft);
+}
+.vi-cmp-card.is-negative,
+.vi-cmp-bar.is-negative,
+.vi-cmp-table tr.is-negative,
+.vi-cmp-note.is-negative {
+  --cmp-tone: var(--vi-negative);
+  --cmp-tone-soft: var(--vi-negative-soft);
+}
+.vi-cmp-card.is-neutral,
+.vi-cmp-bar.is-neutral,
+.vi-cmp-table tr.is-neutral,
+.vi-cmp-note.is-neutral {
+  --cmp-tone: #64748b; /* brand slate: a contextual change (e.g. spend) is neither good nor bad */
+  --cmp-tone-soft: var(--vi-surface-muted);
+}
+.vi-cmp-card.is-muted,
+.vi-cmp-bar.is-muted,
+.vi-cmp-table tr.is-muted {
+  --cmp-tone: var(--vi-text-3);
+  --cmp-tone-soft: var(--vi-surface-muted);
+}
+/* Metric cards */
+.vi-cmp-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 1280px) {
+  .vi-cmp-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .vi-cmp-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.vi-cmp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: var(--vi-r-md);
+  background: var(--vi-surface);
+  box-shadow: var(--vi-shadow-card);
+}
+.vi-cmp-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vi-cmp-card__label {
+  font-size: var(--vi-fs-xs);
+  font-weight: 550;
+  color: var(--vi-text-2);
+  line-height: 1.35;
+  min-width: 0;
+}
+.vi-cmp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--cmp-tone-soft);
+  color: var(--cmp-tone);
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.vi-cmp-card__value {
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--vi-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vi-cmp-card__foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--vi-border);
+  font-size: var(--vi-fs-xs);
+}
+.vi-cmp-card__prev {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--vi-text-2);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vi-cmp-card__prev-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--vi-text-3);
+}
+.vi-cmp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--vi-fs-xs);
+  font-weight: 600;
+  color: var(--cmp-tone);
+  white-space: nowrap;
+}
+.vi-cmp-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+/* Percentage change bars */
+.vi-cmp-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vi-cmp-bar {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: 14px;
+}
+.vi-cmp-bar__label {
+  font-size: var(--vi-fs-sm);
+  font-weight: 550;
+  color: var(--vi-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vi-cmp-bar__track {
+  height: 8px;
+  border-radius: var(--vi-r-pill);
+  background: var(--vi-surface-muted);
+  overflow: hidden;
+}
+.vi-cmp-bar__track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cmp-tone);
+  transition: width 300ms var(--vi-ease);
+}
+.vi-cmp-bar__value {
+  text-align: right;
+  font-size: var(--vi-fs-sm);
+  font-weight: 650;
+  color: var(--cmp-tone);
+  font-variant-numeric: tabular-nums;
+}
+/* Table */
+.vi-cmp-table-wrap {
+  max-height: 600px;
+}
+.vi-cmp-table {
+  min-width: 560px;
+}
+.vi-cmp-change {
+  font-weight: 600;
+  color: var(--cmp-tone);
+}
+/* Key changes */
+.vi-cmp-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.vi-cmp-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--vi-border);
+  font-size: var(--vi-fs-sm);
+  line-height: 1.45;
+  color: var(--vi-text);
+}
+.vi-cmp-note:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.vi-cmp-note__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--cmp-tone);
+}
+@media (max-width: 640px) {
+  .vi-cmp-grid {
+    gap: 10px;
+  }
+  .vi-cmp-card {
+    padding: 12px;
+  }
+  .vi-cmp-card__value {
+    font-size: 18px;
+  }
+  .vi-cmp-card__foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .vi-cmp-bar {
+    grid-template-columns: minmax(0, 1fr) 64px;
+    row-gap: 6px;
+  }
+  .vi-cmp-bar__track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .vi-cmp-filters__seg {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .vi-cmp-filters__search {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+  .vi-cmp-filters__count {
+    margin-left: 0;
+  }
+  .vi-cmp-section-head {
+    padding: 16px 16px 0;
+  }
+  .vi-cmp-summary {
+    flex-direction: column;
+    gap: 10px;
+  }
 }

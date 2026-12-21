@@ -201,7 +201,7 @@ export const CampaignDetailsDrawer = ({
                 {formatObjective(campaign.objective)}
               </span>
             )}
-            <span className="vi-drawer__meta-item">
+            <span className="vi-drawer__meta-item vi-drawer__meta-item--id">
               <Hash size={13} />
               <CopyText value={String(campaign.id || campaignId || "")} label="Campaign ID" />
             </span>
@@ -212,7 +212,7 @@ export const CampaignDetailsDrawer = ({
     >
       {isDisplayLoading ? (
         <>
-          <ContextualLoader isLoading={loading} onComplete={handleComplete} label="Loading campaign" minHeight="auto" />
+          <ContextualLoader isLoading={loading} failed={Boolean(error)} onComplete={handleComplete} label="Loading campaign" minHeight="auto" />
           <Skeleton height="100px" />
           <Skeleton height="180px" />
         </>
@@ -298,7 +298,7 @@ export const CampaignDetailsDrawer = ({
           {activeTab === "breakdowns" && (
             <>
               {adSets.length > 0 && (
-                <div className="vi-banner" style={{ padding: "12px 14px" }}>
+                <div className="vi-banner vi-banner--select">
                   <span className="vi-banner__icon" style={{ width: 34, height: 34, borderRadius: 10 }}>
                     <Layers size={16} />
                   </span>
@@ -311,11 +311,12 @@ export const CampaignDetailsDrawer = ({
                     onChange={(v) => setSelectedAdSetId(v)}
                     options={adSets.map((adset) => {
                       const id = adset.id || adset.adset_id;
-                      return { value: id, label: adset.name || adset.adset_name || `Ad set (${id})` };
+                      return { value: id, label: adset.name || adset.adset_name || "Unnamed ad set" };
                     })}
                     ariaLabel="Ad set"
                     align="end"
                     menuMinWidth={280}
+                    className="vi-banner__select"
                   />
                 </div>
               )}

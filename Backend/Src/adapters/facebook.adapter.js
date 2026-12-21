@@ -19,6 +19,59 @@ const buildAccountFilter = (activeMetaAccount) => {
 };
 
 /**
+ * Purchase fields for the demographic / placement queries (Audience page, campaign / ad set / ad breakdowns).
+ *
+ * Phase 3 (P3.2) made these queries request the omni AND the plain pixel purchase fields in the same Windsor request.
+ * They were the only Meta queries combining both definitions, and all of them then failed in production with
+ * "Windsor Provider API failed with status 400: BAD REQUEST", while every query requesting the omni fields alone
+ * (Overview, Campaigns, Ad sets, Creatives) kept working, and the pre-Phase-3 plain-only version of these same
+ * queries had worked.
+ *
+ * Fix: request the omni definition alone (the purchase definition used by every other Meta view). If Windsor still
+ * refuses the query, retry ONCE with the plain pixel fields these queries used successfully before Phase 3.
+ * Both field sets go through the same normalisers (omni ?? pixel), so the response shape is unchanged; the
+ * definition actually used is reported as `purchase_definition` ("omni" | "pixel").
+ * scripts/diagnose-windsor-breakdown-fields.js shows which combination Windsor rejects for a given account.
+ */
+const PURCHASE_FIELDS_OMNI = ["actions_omni_purchase", "action_values_omni_purchase"];
+const PURCHASE_FIELDS_PIXEL = ["actions_purchase", "action_values_purchase"];
+
+const isProviderRejection = (error) => Boolean(error) && error.code === "PROVIDER_REJECTED_QUERY";
+
+/**
+ * Runs a Windsor query with the omni purchase fields, falling back to the pixel purchase fields when Windsor rejects
+ * the query. When both are rejected, throws a 422 with `unavailableMessage` (written for the user) instead of the
+ * raw provider message. Network / 5xx errors are rethrown unchanged (they are not a field problem).
+ *
+ * @returns {Promise<{ rows: Array<Object>, purchaseDefinition: "omni"|"pixel" }>}
+ */
+const fetchWithPurchaseFieldFallback = async ({ baseFields, query, label, unavailableMessage }) => {
+  try {
+    const rows = await windsorProvider.fetchData({ ...query, fields: [...baseFields, ...PURCHASE_FIELDS_OMNI] });
+    return { rows: rows || [], purchaseDefinition: "omni" };
+  } catch (error) {
+    if (!isProviderRejection(error)) throw error;
+    logger.event("warn", "windsor rejected query with omni purchase fields; retrying with pixel purchase fields", {
+      query: label,
+      errorMessage: error.message,
+    });
+  }
+
+  try {
+    const rows = await windsorProvider.fetchData({ ...query, fields: [...baseFields, ...PURCHASE_FIELDS_PIXEL] });
+    return { rows: rows || [], purchaseDefinition: "pixel" };
+  } catch (error) {
+    if (!isProviderRejection(error)) throw error;
+    logger.event("warn", "windsor rejected query with pixel purchase fields too", { query: label, errorMessage: error.message });
+    const unavailable = new Error(unavailableMessage);
+    unavailable.statusCode = 422;
+    unavailable.code = "PROVIDER_REJECTED_QUERY";
+    unavailable.expose = true;
+    throw unavailable;
+  }
+};
+
+/**
  * Safely extracts a numeric value or returns null/fallback.
  */
 const getNumericOrNull = (val) => {
@@ -444,7 +497,7 @@ const dedupeCreativeMetadata = (rows) => {
  * Fetches Facebook Audience demographics metrics from Windsor.
  */
 const fetchAudience = async ({ activeMetaAccount, datePreset, dateFrom, dateTo }) => {
-  const fields = [
+  const baseFields = [
     "age",
     "gender",
     "spend",
@@ -458,24 +511,22 @@ const fetchAudience = async ({ activeMetaAccount, datePreset, dateFrom, dateTo }
     "currency",
     "actions_add_to_cart",
     "actions_initiate_checkout",
-    // Phase 3 - P3.2: same purchase definition as Overview / Campaigns / Ad sets / Creatives (omni purchase).
-    // The plain pixel fields stay as a fallback for rows where Meta returns no omni value.
-    "actions_omni_purchase",
-    "action_values_omni_purchase",
-    "actions_purchase",
-    "action_values_purchase",
   ];
 
-  const rawData = await windsorProvider.fetchData({
-    connector: WINDSOR_CONSTANTS.CONNECTOR_FACEBOOK,
-    fields,
-    datePreset,
-    dateFrom,
-    dateTo,
-    filters: buildAccountFilter(activeMetaAccount),
+  const { rows, purchaseDefinition } = await fetchWithPurchaseFieldFallback({
+    baseFields,
+    query: {
+      connector: WINDSOR_CONSTANTS.CONNECTOR_FACEBOOK,
+      datePreset,
+      dateFrom,
+      dateTo,
+      filters: buildAccountFilter(activeMetaAccount),
+    },
+    label: "audience",
+    unavailableMessage: "Meta didn't return age and gender data for this account and period. Try a different date range.",
   });
 
-  return (rawData || []).map(normalizeRowMetrics);
+  return rows.map((row) => ({ ...normalizeRowMetrics(row), purchase_definition: purchaseDefinition }));
 };
 
 /**
@@ -914,219 +965,64 @@ const formatAgeLabel = (rawAge) => {
 };
 
 /**
- * Fetches campaign-scoped breakdown data (age, gender, placement) from Windsor.
+ * Breakdown dimensions (without purchase fields, which are added by fetchWithPurchaseFieldFallback).
  */
-const fetchCampaignBreakdowns = async ({
-  activeMetaAccount,
-  campaignId,
-  breakdown = "age",
-  datePreset,
-  dateFrom,
-  dateTo,
-}) => {
-  const fieldsMap = {
-    age: [
-      "age",
-      "spend",
-      "impressions",
-      "reach",
-      "clicks",
-      "currency",
-      "actions_omni_purchase",
-      "action_values_omni_purchase",
-      "actions_purchase",
-      "action_values_purchase",
-    ],
-    gender: [
-      "gender",
-      "spend",
-      "impressions",
-      "reach",
-      "clicks",
-      "currency",
-      "actions_omni_purchase",
-      "action_values_omni_purchase",
-      "actions_purchase",
-      "action_values_purchase",
-    ],
-    placement: [
-      "publisher_platform",
-      "platform_position",
-      "spend",
-      "impressions",
-      "reach",
-      "clicks",
-      "currency",
-      "actions_omni_purchase",
-      "action_values_omni_purchase",
-      "actions_purchase",
-      "action_values_purchase",
-    ],
-  };
+const BREAKDOWN_BASE_FIELDS = {
+  age: ["age", "spend", "impressions", "reach", "clicks", "currency"],
+  gender: ["gender", "spend", "impressions", "reach", "clicks", "currency"],
+  placement: ["publisher_platform", "platform_position", "spend", "impressions", "reach", "clicks", "currency"],
+};
 
+const BREAKDOWN_LABELS = { age: "age", gender: "gender", placement: "placement" };
+
+/**
+ * Shared implementation for campaign / ad set / ad breakdowns (age, gender, placement), filtered by the active
+ * account AND the entity id at the data-provider level.
+ */
+const fetchScopedBreakdown = async ({ activeMetaAccount, scopeField, scopeId, scopeLabel, breakdown, datePreset, dateFrom, dateTo }) => {
   const cleanBreakdown = (breakdown || "age").toLowerCase().trim();
-  const fields = fieldsMap[cleanBreakdown] || fieldsMap.age;
+  const dimension = BREAKDOWN_BASE_FIELDS[cleanBreakdown] ? cleanBreakdown : "age";
 
   const filters = buildAccountFilter(activeMetaAccount);
-  if (campaignId) {
-    filters.push(["campaign_id", "eq", campaignId]);
+  if (scopeId) {
+    filters.push([scopeField, "eq", scopeId]);
   }
 
-  const rawData = await windsorProvider.fetchData({
-    connector: WINDSOR_CONSTANTS.CONNECTOR_FACEBOOK,
-    fields,
-    datePreset,
-    dateFrom,
-    dateTo,
-    filters,
+  const { rows, purchaseDefinition } = await fetchWithPurchaseFieldFallback({
+    baseFields: BREAKDOWN_BASE_FIELDS[dimension],
+    query: {
+      connector: WINDSOR_CONSTANTS.CONNECTOR_FACEBOOK,
+      datePreset,
+      dateFrom,
+      dateTo,
+      filters,
+    },
+    label: `${scopeLabel}_breakdown_${dimension}`,
+    unavailableMessage: `Meta doesn't provide the ${BREAKDOWN_LABELS[dimension]} breakdown for this ${scopeLabel} and period.`,
   });
 
-  return normalizeAndAggregateBreakdowns(rawData, cleanBreakdown);
+  return normalizeAndAggregateBreakdowns(rows, cleanBreakdown).map((row) => ({ ...row, purchaseDefinition }));
 };
+
+/**
+ * Fetches campaign-scoped breakdown data (age, gender, placement) from Windsor.
+ */
+const fetchCampaignBreakdowns = ({ activeMetaAccount, campaignId, breakdown = "age", datePreset, dateFrom, dateTo }) =>
+  fetchScopedBreakdown({ activeMetaAccount, scopeField: "campaign_id", scopeId: campaignId, scopeLabel: "campaign", breakdown, datePreset, dateFrom, dateTo });
 
 /**
  * Fetches adset-scoped breakdown data (age, gender, placement) from Windsor.
  * Scoped directly to adset_id at the data-provider level.
  */
-const fetchAdSetBreakdowns = async ({
-  activeMetaAccount,
-  adSetId,
-  breakdown = "age",
-  datePreset,
-  dateFrom,
-  dateTo,
-}) => {
-  const fieldsMap = {
-    age: [
-      "age",
-      "spend",
-      "impressions",
-      "reach",
-      "clicks",
-      "currency",
-      "actions_omni_purchase",
-      "action_values_omni_purchase",
-      "actions_purchase",
-      "action_values_purchase",
-    ],
-    gender: [
-      "gender",
-      "spend",
-      "impressions",
-      "reach",
-      "clicks",
-      "currency",
-      "actions_omni_purchase",
-      "action_values_omni_purchase",
-      "actions_purchase",
-      "action_values_purchase",
-    ],
-    placement: [
-      "publisher_platform",
-      "platform_position",
-      "spend",
-      "impressions",
-      "reach",
-      "clicks",
-      "currency",
-      "actions_omni_purchase",
-      "action_values_omni_purchase",
-      "actions_purchase",
-      "action_values_purchase",
-    ],
-  };
-
-  const cleanBreakdown = (breakdown || "age").toLowerCase().trim();
-  const fields = fieldsMap[cleanBreakdown] || fieldsMap.age;
-
-  const filters = buildAccountFilter(activeMetaAccount);
-  if (adSetId) {
-    filters.push(["adset_id", "eq", adSetId]);
-  }
-
-  const rawData = await windsorProvider.fetchData({
-    connector: WINDSOR_CONSTANTS.CONNECTOR_FACEBOOK,
-    fields,
-    datePreset,
-    dateFrom,
-    dateTo,
-    filters,
-  });
-
-  return normalizeAndAggregateBreakdowns(rawData, cleanBreakdown);
-};
+const fetchAdSetBreakdowns = ({ activeMetaAccount, adSetId, breakdown = "age", datePreset, dateFrom, dateTo }) =>
+  fetchScopedBreakdown({ activeMetaAccount, scopeField: "adset_id", scopeId: adSetId, scopeLabel: "ad set", breakdown, datePreset, dateFrom, dateTo });
 
 /**
  * Fetches ad-scoped breakdown data (age, gender, placement) from Windsor.
  * Scoped directly to ad_id at the data-provider level.
  */
-const fetchAdBreakdowns = async ({
-  activeMetaAccount,
-  adId,
-  breakdown = "age",
-  datePreset,
-  dateFrom,
-  dateTo,
-}) => {
-  const fieldsMap = {
-    age: [
-      "age",
-      "spend",
-      "impressions",
-      "reach",
-      "clicks",
-      "currency",
-      "actions_omni_purchase",
-      "action_values_omni_purchase",
-      "actions_purchase",
-      "action_values_purchase",
-    ],
-    gender: [
-      "gender",
-      "spend",
-      "impressions",
-      "reach",
-      "clicks",
-      "currency",
-      "actions_omni_purchase",
-      "action_values_omni_purchase",
-      "actions_purchase",
-      "action_values_purchase",
-    ],
-    placement: [
-      "publisher_platform",
-      "platform_position",
-      "spend",
-      "impressions",
-      "reach",
-      "clicks",
-      "currency",
-      "actions_omni_purchase",
-      "action_values_omni_purchase",
-      "actions_purchase",
-      "action_values_purchase",
-    ],
-  };
-
-  const cleanBreakdown = (breakdown || "age").toLowerCase().trim();
-  const fields = fieldsMap[cleanBreakdown] || fieldsMap.age;
-
-  const filters = buildAccountFilter(activeMetaAccount);
-  if (adId) {
-    filters.push(["ad_id", "eq", adId]);
-  }
-
-  const rawData = await windsorProvider.fetchData({
-    connector: WINDSOR_CONSTANTS.CONNECTOR_FACEBOOK,
-    fields,
-    datePreset,
-    dateFrom,
-    dateTo,
-    filters,
-  });
-
-  return normalizeAndAggregateBreakdowns(rawData, cleanBreakdown);
-};
+const fetchAdBreakdowns = ({ activeMetaAccount, adId, breakdown = "age", datePreset, dateFrom, dateTo }) =>
+  fetchScopedBreakdown({ activeMetaAccount, scopeField: "ad_id", scopeId: adId, scopeLabel: "ad", breakdown, datePreset, dateFrom, dateTo });
 
 const normalizeAndAggregateBreakdowns = (rawData, breakdown) => {
   if (!Array.isArray(rawData) || rawData.length === 0) return [];

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { getCompareStatus } from "./compare-format.js";
 
 /**
  * Channel Priority Metric Ordering Lists
@@ -72,111 +73,36 @@ export const CompareChart = ({ metrics = [], isFiltered = false }) => {
   );
 
   return (
-    <div
-      style={{
-        backgroundColor: "var(--vi-surface)",
-        borderRadius: "var(--vi-r-lg)",
-        border: "1px solid var(--color-border, var(--vi-border))",
-        padding: "20px 24px",
-        marginBottom: "28px",
-        boxShadow: "var(--vi-shadow-card)",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "4px" }}>
-        <h3 style={{ margin: 0, fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
-          Percentage Change Overview
-        </h3>
+    <section className="vi-card">
+      <div className="vi-card__head">
+        <div>
+          <h2 className="vi-card__title">Percentage change</h2>
+          <p className="vi-card__subtitle">Bar length is the size of the change; colour shows whether it is good for that metric.</p>
+        </div>
         {hasMore && (
-          <button
-            type="button"
-            onClick={() => setShowAll((prev) => !prev)}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-              background: "none",
-              border: "none",
-              color: "var(--vi-blue)",
-              fontSize: "12.5px",
-              fontWeight: "600",
-              cursor: "pointer",
-            }}
-          >
-            <span>{showAll ? "Show less" : "Show all metrics"}</span>
+          <button type="button" className="vi-btn vi-btn--ghost vi-btn--sm" onClick={() => setShowAll((prev) => !prev)}>
+            {showAll ? "Show less" : "Show all"}
             {showAll ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
         )}
       </div>
-      <p style={{ margin: "0 0 20px 0", fontSize: "12.5px", color: "var(--vi-text-2)" }}>
-        Visual comparison of percentage growth and decline across key performance indicators.
-      </p>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+      <ul className="vi-cmp-bars">
         {displayMetrics.map((m) => {
           const pct = m.percentageChange ?? 0;
-          const absPct = Math.abs(pct);
-          const barWidthPct = Math.min((absPct / maxAbsPct) * 100, 100);
-
-          const numA = Number(m.valueA) || 0;
-          const numB = Number(m.valueB) || 0;
-
-          // Color classification based strictly on raw numerical movement
-          let barColor = "#64748B"; // Gray default for No Change
-          if (numA > numB || m.performance === "New") {
-            barColor = "#16A34A"; // Positive movement (Green)
-          } else if (numA < numB) {
-            barColor = "#DC2626"; // Negative movement (Red)
-          } else {
-            barColor = "#64748B"; // No Change (Gray)
-          }
-
+          const barWidthPct = Math.min((Math.abs(pct) / maxAbsPct) * 100, 100);
+          const status = getCompareStatus(m);
           return (
-            <div key={m.metricKey || m.label} style={{ display: "grid", gridTemplateColumns: "180px 1fr 90px", alignItems: "center", gap: "14px" }}>
-              {/* Metric Label */}
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--vi-text-2)", textOverflow: "ellipsis", overflow: "hidden", whiteSpace: "nowrap" }}>
-                {m.label}
+            <li key={m.metricKey || m.label} className={`vi-cmp-bar is-${status.tone}`} title={status.label}>
+              <span className="vi-cmp-bar__label">{m.label}</span>
+              <span className="vi-cmp-bar__track" aria-hidden="true">
+                <span style={{ width: `${barWidthPct}%` }} />
               </span>
-
-              {/* Bar Container */}
-              <div
-                style={{
-                  height: "22px",
-                  backgroundColor: "var(--color-background, var(--vi-surface-muted))",
-                  borderRadius: "6px",
-                  overflow: "hidden",
-                  position: "relative",
-                  display: "flex",
-                  alignItems: "center",
-                }}
-              >
-                <div
-                  style={{
-                    height: "100%",
-                    width: `${barWidthPct}%`,
-                    backgroundColor: barColor,
-                    borderRadius: "6px",
-                    transition: "width 0.4s ease-out",
-                  }}
-                />
-              </div>
-
-              {/* Percentage & Status Badge */}
-              <div style={{ textAlign: "right" }}>
-                <span
-                  style={{
-                    fontSize: "12.5px",
-                    fontWeight: "700",
-                    color: barColor,
-                  }}
-                >
-                  {m.performance === "New" ? "New" : `${pct > 0 ? "+" : ""}${pct}%`}
-                </span>
-              </div>
-            </div>
+              <span className="vi-cmp-bar__value">{m.performance === "New" ? "New" : `${pct > 0 ? "+" : ""}${pct}%`}</span>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 };
 

@@ -794,13 +794,36 @@ textarea {
   padding: 28px 20px 18px;
   user-select: none;
 }
+.vi-loader__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(260px, 76%);
+}
 .vi-loader__label {
   font-size: var(--vi-fs-sm);
   font-weight: 500;
   color: var(--vi-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.vi-loader__pct {
+  flex-shrink: 0;
+  font-size: var(--vi-fs-xs);
+  font-weight: 600;
+  color: var(--vi-text);
+  font-variant-numeric: tabular-nums;
+  min-width: 4ch;
+  text-align: right;
+}
+.vi-loader__bar.is-failed {
+  background: var(--vi-text-3);
 }
 .vi-loader__track {
-  width: min(240px, 70%);
+  width: min(260px, 76%);
   height: 4px;
   border-radius: var(--vi-r-pill);
   background: #e6edf6;
@@ -1503,6 +1526,20 @@ textarea {
   background: var(--vi-ink) !important;
   color: #fff;
   top: 7px !important;
+}
+
+/* Single-colour provider logo (Meta / Shopify) painted in the current text colour (brand-icons.jsx) */
+.vi-brand-mark {
+  display: inline-block;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  vertical-align: middle;
 }
 
 /* Mobile shell (< 1024 px) */

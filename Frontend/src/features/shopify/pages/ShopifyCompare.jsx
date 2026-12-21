@@ -120,8 +120,8 @@ export const ShopifyCompare = () => {
   };
 
   return (
-    <div>
-      <div style={{ marginBottom: 20 }}>
+    <div className="vi-page">
+      <div>
         <PageHeader title="Compare" subtitle="See how store sales, orders and payment mix changed between two equal-length periods." filters={<ShopifyAccountSwitcher onAccountChanged={handleAccountChanged} onAccountsLoaded={handleAccountsLoaded} />} />
       </div>
 
@@ -138,9 +138,10 @@ export const ShopifyCompare = () => {
 
           {/* Contextual Progress Loader */}
           {isDisplayLoading ? (
-            <div style={{ minHeight: "240px", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "24px" }}>
+            <div className="vi-cmp-loading">
               <ContextualLoader
                 isLoading={loading}
+                failed={Boolean(error)}
                 onComplete={handleComplete}
                 label="Comparing Shopify performance..."
                 section="shopify-compare"
@@ -148,7 +149,7 @@ export const ShopifyCompare = () => {
               />
             </div>
           ) : error ? (
-            <div style={{ marginBottom: "20px" }}>
+            <div>
               <ErrorState message={error} onRetry={() => fetchCompareData(dateParams)} />
             </div>
           ) : !hasData ? (
@@ -177,24 +178,14 @@ export const ShopifyCompare = () => {
               />
 
               {/* Key Changes & Insights */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px", marginBottom: "24px" }}>
+              <div className="vi-grid vi-grid--2">
                 <KeyChangesList keyChanges={compareData.keyChanges} />
                 <InsightsSection insights={compareData.insights} />
               </div>
 
               {filteredMetrics.length === 0 ? (
-                <div
-                  style={{
-                    backgroundColor: "var(--vi-surface)",
-                    borderRadius: "var(--vi-r-lg)",
-                    border: "1px solid var(--color-border, var(--vi-border))",
-                    padding: "36px 24px",
-                    textAlign: "center",
-                    color: "var(--vi-text-2)",
-                    marginBottom: "28px",
-                  }}
-                >
-                  <p style={{ margin: "0 0 12px 0", fontSize: "14px", fontWeight: "600" }}>
+                <div className="vi-card vi-empty-inline">
+                  <p style={{ margin: "0 0 12px", fontWeight: 600, color: "var(--vi-text-2)" }}>
                     No metrics match your current filters.
                   </p>
                   <Button type="button" variant="secondary" size="sm" onClick={handleClearFilters}>
@@ -207,9 +198,9 @@ export const ShopifyCompare = () => {
                   <CompareChart metrics={filteredMetrics} isFiltered={isFiltered} />
 
                   {/* Metric Comparison Cards Grid */}
-                  <h3 style={{ margin: "0 0 14px 0", fontSize: "16px", fontWeight: "700", color: "var(--vi-text)" }}>
-                    Metric Comparison Cards
-                  </h3>
+                  <h2 className="vi-h2 vi-cmp-heading">
+                    Metric comparison
+                  </h2>
                   <MetricCompareGrid metrics={filteredMetrics} currency={compareData?.currency} />
 
                   {/* Detailed Comparison Table */}

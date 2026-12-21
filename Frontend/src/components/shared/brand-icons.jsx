@@ -2,9 +2,36 @@ import React from "react";
 import metaLogoImg from "../../assets/mobile.png";
 import shopifyLogoImg from "../../assets/shopify.png";
 
-/** Provider marks used in navigation, filters and section headings. */
-export const MetaIcon = ({ size = 18 }) => <img src={metaLogoImg} alt="" width={size} height={size} />;
-export const ShopifyIcon = ({ size = 18 }) => <img src={shopifyLogoImg} alt="" width={size} height={size} />;
+/**
+ * Provider marks used in navigation, filters and section headings.
+ *
+ * The Meta and Shopify assets are single-colour (black on transparent) PNGs. They are painted through a CSS mask
+ * filled with `currentColor`, so the original logo shape is kept exactly (no filter, no redraw) while the colour
+ * follows the surrounding text: dark when inactive, white on the active (dark) tab, blue in the active sidebar item.
+ * Pass `color` to force a colour (e.g. "#000" for the original black mark).
+ */
+const BrandMark = ({ src, size, color, className = "", title }) => (
+  <span
+    className={`vi-brand-mark ${className}`.trim()}
+    role={title ? "img" : undefined}
+    aria-label={title}
+    aria-hidden={title ? undefined : true}
+    style={{
+      width: size,
+      height: size,
+      color,
+      WebkitMaskImage: `url("${src}")`,
+      maskImage: `url("${src}")`,
+    }}
+  />
+);
+
+export const MetaIcon = ({ size = 18, color, className, title }) => (
+  <BrandMark src={metaLogoImg} size={size} color={color} className={className} title={title} />
+);
+export const ShopifyIcon = ({ size = 18, color, className, title }) => (
+  <BrandMark src={shopifyLogoImg} size={size} color={color} className={className} title={title} />
+);
 export const GoogleIcon = ({ size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.19 3.31v2.77h3.55c2.08-1.92 3.28-4.74 3.28-8.09Z" fill="#4285F4" />

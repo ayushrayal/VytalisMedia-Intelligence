@@ -171,7 +171,7 @@ export const WinningCreatives = () => {
 
       {isDisplayLoading ? (
         <div className="vi-stack vi-stack--lg">
-          <ContextualLoader isLoading={loading} onComplete={handleComplete} section="meta-winning" minHeight="auto" />
+          <ContextualLoader isLoading={loading} failed={Boolean(error)} onComplete={handleComplete} section="meta-winning" minHeight="auto" />
           <div className="vi-grid vi-grid--creatives">
             {Array.from({ length: 8 }, (_, i) => (
               <Skeleton key={i} height="372px" />

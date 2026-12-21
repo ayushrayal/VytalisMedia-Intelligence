@@ -221,7 +221,7 @@ export const ClientTeamManagement = ({ currentUser }) => {
       {/* Table Content */}
       {isDisplayLoading ? (
         <div className="vi-stack vi-stack--sm">
-          <ContextualLoader isLoading={loading} onComplete={handleComplete} section="user-management" minHeight="auto" />
+          <ContextualLoader isLoading={loading} failed={Boolean(error)} onComplete={handleComplete} section="user-management" minHeight="auto" />
           <Skeleton height="60px" />
           <Skeleton height="60px" />
         </div>

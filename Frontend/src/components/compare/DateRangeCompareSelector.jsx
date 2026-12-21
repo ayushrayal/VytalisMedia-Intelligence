@@ -119,7 +119,7 @@ export const DateRangeCompareSelector = ({ onCompare, loading = false, initialPr
   const daysB = calculateDays(dateFromB, dateToB);
 
   return (
-    <div className="vi-card" style={{ marginBottom: 24 }}>
+    <div className="vi-card">
       <div className="vi-compare-bar">
         <Tabs
           size="sm"

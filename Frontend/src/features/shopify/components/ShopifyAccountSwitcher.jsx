@@ -3,6 +3,7 @@ import { useAccount } from "../../../context/AccountContext.jsx";
 import { getErrorMessage } from "../../../utils/error.js";
 import { RefreshCw } from "lucide-react";
 import ViSelect from "../../../components/ui/vi-select.jsx";
+import { buildAccountOptions } from "../../../utils/account-options.js";
 import shopifyLogoImg from "../../../assets/shopify.png";
 
 /**
@@ -81,7 +82,12 @@ export const ShopifyAccountSwitcher = ({ onAccountChanged, onAccountsLoaded }) =
       value={activeAccount}
       onChange={handleSelectChange}
       busy={switching}
-      options={accounts.map((acc) => ({ value: acc.accountName, label: acc.shopName || acc.accountName, hint: acc.accountName }))}
+      options={buildAccountOptions(accounts, {
+        getValue: (acc) => acc.accountName,
+        getLabel: (acc) => acc.shopName || acc.accountName,
+        // Only when two stores share a name: the store address is what the merchant recognises.
+        getDisambiguation: (acc) => (acc.shopName ? acc.accountName : undefined),
+      })}
       lead={<img src={shopifyLogoImg} alt="" />}
       ariaLabel="Shopify store"
       title="Shopify store"

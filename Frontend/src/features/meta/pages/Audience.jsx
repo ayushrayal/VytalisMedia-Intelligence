@@ -375,7 +375,7 @@ export const Audience = () => {
 
       {isDisplayLoading ? (
         <div className="vi-stack vi-stack--lg">
-          <ContextualLoader isLoading={loading} onComplete={handleComplete} section="meta-audience" minHeight="auto" />
+          <ContextualLoader isLoading={loading} failed={Boolean(error)} onComplete={handleComplete} section="meta-audience" minHeight="auto" />
           <div className="vi-grid vi-grid--kpi">
             {Array.from({ length: 5 }, (_, i) => (
               <Skeleton key={i} height="132px" />
@@ -391,7 +391,7 @@ export const Audience = () => {
           <Skeleton height="320px" />
         </div>
       ) : error ? (
-        <ErrorState message="Unable to load audience data" onRetry={fetchData} />
+        <ErrorState message={error || "Unable to load audience data."} onRetry={fetchData} />
       ) : data.length === 0 ? (
         <EmptyState title="No Audience Demographics Found" description="No demographic data was returned for the selected date range." />
       ) : filteredData.length === 0 ? (

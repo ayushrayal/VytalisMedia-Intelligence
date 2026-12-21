@@ -4,6 +4,7 @@ import { useAccount } from "../../../context/AccountContext.jsx";
 import { getErrorMessage } from "../../../utils/error.js";
 import { Link2, RefreshCw } from "lucide-react";
 import ViSelect from "../../../components/ui/vi-select.jsx";
+import { buildAccountOptions, metaAccountEnding } from "../../../utils/account-options.js";
 import metaLogoImg from "../../../assets/mobile.png";
 
 /**
@@ -101,7 +102,11 @@ export const AccountSwitcher = ({ onAccountSwitched }) => {
         value={activeAccount || ""}
         onChange={handleSelectAccount}
         busy={switching}
-        options={accounts.map((acc) => ({ value: acc.accountId, label: acc.accountName, hint: acc.accountId }))}
+        options={buildAccountOptions(accounts, {
+          getValue: (acc) => acc.accountId,
+          getLabel: (acc) => acc.accountName || "Meta ad account",
+          getDisambiguation: (acc) => metaAccountEnding(acc.accountId),
+        })}
         lead={<img src={metaLogoImg} alt="" />}
         ariaLabel="Meta ad account"
         title="Meta ad account"
@@ -109,7 +114,7 @@ export const AccountSwitcher = ({ onAccountSwitched }) => {
         menuMinWidth={240}
       />
       {switching && (
-        <span className="vi-control-note" style={{ color: "var(--vi-blue)" }}>
+        <span className="vi-control-note vi-hide-sm" style={{ color: "var(--vi-blue)" }}>
           <span className="vi-spinner" style={{ width: 12, height: 12 }} aria-hidden="true" /> Switching…
         </span>
       )}

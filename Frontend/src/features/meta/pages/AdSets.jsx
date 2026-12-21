@@ -290,7 +290,7 @@ export const AdSets = () => {
 
       {isDisplayLoading ? (
         <div className="vi-stack vi-stack--lg">
-          <ContextualLoader isLoading={loading} onComplete={handleComplete} section="meta-adsets" minHeight="auto" />
+          <ContextualLoader isLoading={loading} failed={Boolean(error)} onComplete={handleComplete} section="meta-adsets" minHeight="auto" />
           <Skeleton height="360px" />
         </div>
       ) : error ? (

@@ -357,7 +357,7 @@ export const DashboardOverview = ({ user }) => {
         <>
           {/* Meta Ads KPIs */}
           <section className="vi-section" aria-labelledby="ov-meta">
-            <SectionHead icon={<MetaIcon size={16} />} title={<span id="ov-meta">Meta Ads</span>} to="/meta/overview" linkLabel="Meta overview" />
+            <SectionHead icon={<MetaIcon size={16} color="var(--vi-ink)" />} title={<span id="ov-meta">Meta Ads</span>} to="/meta/overview" linkLabel="Meta overview" />
             {loading ? (
               <div className="vi-grid vi-grid--kpi">{kpiSkeletons}</div>
             ) : metaSelectedMetricIds.length === 0 ? (
@@ -387,7 +387,7 @@ export const DashboardOverview = ({ user }) => {
           {/* Shopify KPIs */}
           {isShopifyEnabled && (
             <section className="vi-section" aria-labelledby="ov-shopify">
-              <SectionHead icon={<ShopifyIcon size={16} />} title={<span id="ov-shopify">Shopify</span>} to="/shopify/overview" linkLabel="Shopify overview" />
+              <SectionHead icon={<ShopifyIcon size={16} color="var(--vi-ink)" />} title={<span id="ov-shopify">Shopify</span>} to="/shopify/overview" linkLabel="Shopify overview" />
               {loading ? (
                 <div className="vi-grid vi-grid--kpi">{kpiSkeletons}</div>
               ) : shopifySelectedCards.length === 0 ? (

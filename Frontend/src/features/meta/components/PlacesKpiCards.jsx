@@ -62,7 +62,7 @@ export const PlacesKpiCards = ({
   ];
 
   return (
-    <div className="vi-grid vi-grid--kpi">
+    <div className="vi-grid vi-grid--kpi vi-grid--kpi-balanced">
       {cards.map((card) => (
         <MetricCard key={card.title} title={card.title} value={card.value} subtitle={card.subtitle} icon={card.icon} />
       ))}

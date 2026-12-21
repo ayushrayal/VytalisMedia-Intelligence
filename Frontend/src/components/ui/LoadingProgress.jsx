@@ -74,17 +74,37 @@ export const usePageLoading = (isLoading) => {
   };
 };
 
+// Progress model (no byte-level progress is available from the API, so nothing here claims network completion):
+// - Without `steps`: one phase, 1% -> at most 90%, easing towards the cap (fast at first, then slower, never stalled
+//   at a fixed value and never reaching the cap on time alone).
+// - With `steps` ({ done, total } = requests settled / started): each settled request moves the floor up by its share
+//   of 5..90%, and the bar eases inside the current request's share, so it moves with real completion.
+// - Only `isLoading === false` without `failed` takes the bar to 100%. With `failed` the bar stops where it is and
+//   hands over to the page's error state immediately.
+const START = 1;
+const PHASE_MIN = 5;
+const PHASE_MAX = 90;
+const TICK_MS = 120;
+const EASE_PER_TICK = 0.045; // share of the remaining distance to the phase cap covered per tick
+
+const phaseBounds = (steps) => {
+  const total = Number(steps?.total) || 0;
+  if (total <= 0) return { floor: START, cap: PHASE_MAX };
+  const done = Math.max(0, Math.min(Number(steps?.done) || 0, total));
+  const share = (PHASE_MAX - PHASE_MIN) / total;
+  if (done >= total) return { floor: PHASE_MAX, cap: PHASE_MAX + 4 }; // all settled, waiting for the page to commit
+  return { floor: PHASE_MIN + done * share, cap: PHASE_MIN + (done + 1) * share - 1 };
+};
+
 /**
  * LoadingProgress Component.
- * Refined Vytalis blue estimated progress-bar loader.
+ * Vytalis blue progress bar with a 1-100% readout, driven by the real loading lifecycle.
  *
- * Rules:
- * - Connected directly to the real API loading state (`isLoading`).
- * - Never reaches 100% while API is fetching (caps at 95%).
- * - Progress speed slows down as it approaches 95%.
- * - When API finishes (isLoading becomes false), animates cleanly to 100%, holds 180ms, then calls onComplete.
- * - Visual bar & percentage number stay synchronized.
- * - Redesign: quiet label + slim bar on the page background (the percentage is announced to screen readers only).
+ * Props:
+ * - isLoading  real loading state of the page / section
+ * - steps      optional { done, total }: how many of the page's requests have settled
+ * - failed     optional: the load ended with an error. The bar stops (never shows 100%) and onComplete runs at once
+ * - onComplete called after the bar has shown 100% (success) or immediately (failure)
  */
 export const LoadingProgress = ({
   isLoading = true,
@@ -93,62 +113,83 @@ export const LoadingProgress = ({
   section,
   page,
   minHeight = "auto",
+  steps,
+  failed = false,
 }) => {
   const resolvedLabel = label || SECTION_LABELS[section || page] || "Loading Performance Data";
-  const [progress, setProgress] = useState(1);
+  const [progress, setProgress] = useState(START);
+  const valueRef = useRef(START);
+  const timerRef = useRef(null);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
+  const stepsDone = steps?.done;
+  const stepsTotal = steps?.total;
 
   useEffect(() => {
-    let timerId;
+    const clear = () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = null;
+    };
+    const commit = (value) => {
+      valueRef.current = value;
+      setProgress(value);
+    };
+
+    clear();
 
     if (isLoading) {
-      const startTime = Date.now();
-
-      const updateProgress = () => {
-        const elapsed = Date.now() - startTime;
-        // Map elapsed time (0 -> 15,000ms) smoothly to progress percentage (1% -> 99%)
-        const calculatedProgress = Math.min(Math.floor(1 + (elapsed / 15000) * 98), 99);
-        
-        setProgress(calculatedProgress);
-
-        if (elapsed < 15000) {
-          timerId = setTimeout(updateProgress, 50);
+      const { floor, cap } = phaseBounds({ done: stepsDone, total: stepsTotal });
+      // A settled request moves the bar to at least its floor; it never moves backwards.
+      if (valueRef.current < floor) commit(floor);
+      const tick = () => {
+        const current = valueRef.current;
+        if (current < cap - 0.05) {
+          commit(Math.min(cap, current + Math.max((cap - current) * EASE_PER_TICK, 0.05)));
         }
+        timerRef.current = setTimeout(tick, TICK_MS);
       };
-
-      updateProgress();
-    } else {
-      // Real API request completed or failed (isLoading becomes false): animate smoothly to 100%
-      const finishProgress = () => {
-        setProgress((prev) => {
-          if (prev < 100) {
-            const step = Math.max(Math.ceil((100 - prev) / 3), 3);
-            const nextVal = Math.min(prev + step, 100);
-            if (nextVal < 100) {
-              timerId = setTimeout(finishProgress, 18);
-            } else {
-              timerId = setTimeout(() => {
-                if (onComplete) onComplete();
-              }, 180);
-            }
-            return nextVal;
-          }
-          return 100;
-        });
-      };
-
-      finishProgress();
+      timerRef.current = setTimeout(tick, TICK_MS);
+      return clear;
     }
 
-    return () => {
-      if (timerId) clearTimeout(timerId);
+    if (failed) {
+      // Error: stop here and let the page show its error / retry state.
+      timerRef.current = setTimeout(() => onCompleteRef.current?.(), 0);
+      return clear;
+    }
+
+    // Loaded successfully: finish quickly to 100%, hold briefly, then hand over.
+    const finish = () => {
+      const current = valueRef.current;
+      if (current < 100) {
+        commit(Math.min(100, current + Math.max((100 - current) / 3, 3)));
+        timerRef.current = setTimeout(finish, 18);
+      } else {
+        timerRef.current = setTimeout(() => onCompleteRef.current?.(), 180);
+      }
     };
-  }, [isLoading, onComplete]);
+    finish();
+    return clear;
+  }, [isLoading, failed, stepsDone, stepsTotal]);
+
+  const shown = Math.max(START, Math.min(100, Math.floor(progress)));
 
   return (
-    <div className="vi-loader" style={{ minHeight }} role="status" aria-label={resolvedLabel || "Loading"}>
-      {resolvedLabel && <div className="vi-loader__label">{resolvedLabel}</div>}
-      <div className="vi-loader__track" aria-hidden="true">
-        <div className="vi-loader__bar" style={{ width: `${progress}%` }} />
+    <div className="vi-loader" style={{ minHeight }} role="status" aria-live="polite">
+      <div className="vi-loader__head">
+        {resolvedLabel && <span className="vi-loader__label">{resolvedLabel}</span>}
+        <span className="vi-loader__pct" aria-hidden="true">{shown}%</span>
+      </div>
+      <div
+        className="vi-loader__track"
+        role="progressbar"
+        aria-label={resolvedLabel || "Loading"}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={shown}
+      >
+        <div className={`vi-loader__bar${failed && !isLoading ? " is-failed" : ""}`} style={{ width: `${shown}%` }} />
       </div>
     </div>
   );

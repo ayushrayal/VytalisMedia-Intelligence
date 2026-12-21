@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 
 /**
  * Segmented tab bar. tabs: [{ id, label, icon?, count? }]. Arrow keys move between tabs.
@@ -6,6 +6,21 @@ import React, { useRef } from "react";
  */
 export function Tabs({ tabs = [], value, onChange, ariaLabel = "Sections", variant = "pill", className = "", size }) {
   const ref = useRef(null);
+
+  // When the tab bar scrolls horizontally (phones, drawers), keep the active tab fully in view. Only the tab bar
+  // scrolls: the page / drawer never jumps vertically.
+  useEffect(() => {
+    const bar = ref.current;
+    if (!bar || bar.scrollWidth <= bar.clientWidth) return;
+    const active = bar.querySelector('[role="tab"][aria-selected="true"]');
+    if (!active) return;
+    const pad = 12;
+    const left = active.offsetLeft - pad;
+    const right = active.offsetLeft + active.offsetWidth + pad;
+    if (left < bar.scrollLeft) bar.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+    else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollTo({ left: right - bar.clientWidth, behavior: "smooth" });
+  }, [value]);
+
   const onKeyDown = (e) => {
     const idx = tabs.findIndex((t) => t.id === value);
     let next = -1;

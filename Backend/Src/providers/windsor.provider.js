@@ -92,6 +92,10 @@ const fetchData = async ({
       if (status >= 400 && status < 500) {
         const providerError = new Error(`Windsor Provider API failed with status ${status}: ${errorMsg}`);
         providerError.statusCode = 400;
+        // Windsor refused the query itself (e.g. a field combination it cannot serve). Adapters use this code to
+        // retry with a different field set or to replace the message with one written for the user.
+        providerError.code = "PROVIDER_REJECTED_QUERY";
+        providerError.providerStatus = status;
         throw providerError;
       }
       // Upstream 5xx: the detail is logged above; users get a safe, actionable message.

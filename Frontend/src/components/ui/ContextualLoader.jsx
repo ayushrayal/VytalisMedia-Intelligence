@@ -14,6 +14,8 @@ export const ContextualLoader = ({
   section,
   page,
   minHeight = "auto",
+  steps,
+  failed,
 }) => {
   return (
     <LoadingProgress
@@ -23,6 +25,8 @@ export const ContextualLoader = ({
       section={section}
       page={page}
       minHeight={minHeight}
+      steps={steps}
+      failed={failed}
     />
   );
 };

@@ -84,6 +84,8 @@ export const ShopifyOverview = () => {
 
   const [meta, setMeta] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Requests settled / started for the current load: drives the loader's phase-based progress.
+  const [loadSteps, setLoadSteps] = useState({ done: 0, total: 0 });
   const { isDisplayLoading, handleComplete } = usePageLoading(loading);
   const [error, setError] = useState(null);
   const [dateParams, setDateParams] = useState({ datePreset: "last_7d" });
@@ -152,15 +154,17 @@ export const ShopifyOverview = () => {
       if (request.needsLoader) setLoading(true);
       setError(null);
 
+      // Every request counts as settled whether it succeeded or failed, so one failing request can never hold the
+      // progress below 100%; results of a superseded request (filter / account change) are not counted.
+      const requests = [getShopifyOverview, getShopifyOrders, getShopifyProducts, getShopifyCustomers, getShopifyLocation, getShopifyCompare];
+      setLoadSteps({ done: 0, total: requests.length });
+      const track = (promise) =>
+        promise.finally(() => {
+          if (request.isCurrent()) setLoadSteps((prev) => ({ ...prev, done: Math.min(prev.done + 1, prev.total) }));
+        });
+
       const [overviewRes, ordersRes, productsRes, customersRes, locationRes, compareRes] =
-        await Promise.allSettled([
-          getShopifyOverview(dateParams, { signal: request.signal }),
-          getShopifyOrders(dateParams, { signal: request.signal }),
-          getShopifyProducts(dateParams, { signal: request.signal }),
-          getShopifyCustomers(dateParams, { signal: request.signal }),
-          getShopifyLocation(dateParams, { signal: request.signal }),
-          getShopifyCompare(dateParams, { signal: request.signal }),
-        ]);
+        await Promise.allSettled(requests.map((fetcher) => track(fetcher(dateParams, { signal: request.signal }))));
         if (!request.isCurrent()) return;
 
       if (overviewRes.status === "fulfilled" && overviewRes.value?.data) {
@@ -401,7 +405,7 @@ export const ShopifyOverview = () => {
 
       {isDisplayLoading ? (
         <div className="vi-stack vi-stack--lg">
-          <ContextualLoader isLoading={loading} onComplete={handleComplete} section="shopify-overview" minHeight="auto" />
+          <ContextualLoader isLoading={loading} failed={Boolean(error)} steps={loadSteps} onComplete={handleComplete} section="shopify-overview" minHeight="auto" />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
             <Skeleton height="110px" />
             <Skeleton height="110px" />

@@ -56,7 +56,7 @@ export const DateFilter = ({ onChange, initialPreset = "last_7d" }) => {
   };
 
   return (
-    <span className="vi-toolbar" style={{ gap: 6 }}>
+    <span className={`vi-toolbar vi-filter-date${isCustom ? " is-expanded" : ""}`} style={{ gap: 6 }}>
       <ViSelect
         value={selectedPreset}
         onChange={(v) => handlePresetChange({ target: { value: v } })}

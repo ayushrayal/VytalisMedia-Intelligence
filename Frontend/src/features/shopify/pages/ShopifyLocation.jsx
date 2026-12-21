@@ -135,7 +135,7 @@ export const ShopifyLocation = () => {
 
       {isDisplayLoading ? (
         <div className="vi-stack vi-stack--lg">
-          <ContextualLoader isLoading={loading} onComplete={handleComplete} section="shopify-location" minHeight="auto" />
+          <ContextualLoader isLoading={loading} failed={Boolean(error)} onComplete={handleComplete} section="shopify-location" minHeight="auto" />
           <div className="vi-grid vi-grid--kpi">
             <Skeleton height="132px" />
             <Skeleton height="132px" />

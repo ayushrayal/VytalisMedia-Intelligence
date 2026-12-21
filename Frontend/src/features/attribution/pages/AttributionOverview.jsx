@@ -197,7 +197,7 @@ export const AttributionOverview = () => {
         <ErrorState message={overviewError} onRetry={fetchOverview} />
       ) : isOverviewDisplayLoading ? (
         <div style={{ display: "flex", flexDirection: "column", gap: "24px", marginBottom: "32px" }}>
-          <ContextualLoader isLoading={overviewLoading} onComplete={handleOverviewComplete} label="Loading Attribution Data" minHeight="auto" />
+          <ContextualLoader isLoading={overviewLoading} failed={Boolean(overviewError)} onComplete={handleOverviewComplete} label="Loading Attribution Data" minHeight="auto" />
           <Skeleton height="100px" />
           <Skeleton height="200px" />
           <Skeleton height="300px" />
@@ -249,7 +249,7 @@ export const AttributionOverview = () => {
           <ErrorState message={ordersError} onRetry={fetchOrders} />
         ) : isOrdersDisplayLoading ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-            <ContextualLoader isLoading={ordersLoading} onComplete={handleOrdersComplete} label="Loading Attribution Orders" minHeight="auto" />
+            <ContextualLoader isLoading={ordersLoading} failed={Boolean(ordersError)} onComplete={handleOrdersComplete} label="Loading Attribution Orders" minHeight="auto" />
             <Skeleton height="320px" />
           </div>
         ) : (

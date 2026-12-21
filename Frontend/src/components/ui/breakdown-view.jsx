@@ -30,13 +30,14 @@ export function BreakdownView({ title = "Breakdowns", categories, activeCategory
           <Skeleton height="44px" />
         </div>
       ) : error ? (
-        <ErrorState message={`Couldn't load the ${activeCategory} breakdown.`} onRetry={onRetry} />
+        <ErrorState message={typeof error === "string" && error ? error : `Couldn't load the ${activeCategory} breakdown.`} onRetry={onRetry} />
       ) : rows.length === 0 ? (
         <div className="vi-card vi-empty-inline">
           No {activeCategory} breakdown for this {entityLabel} in the selected period.
         </div>
       ) : (
-        <div className="vi-table-wrap">
+        <>
+        <div className="vi-table-wrap vi-breakdown-table">
           <table className="vi-table" style={{ minWidth: 520 }}>
             <thead>
               <tr>
@@ -70,6 +71,39 @@ export function BreakdownView({ title = "Breakdowns", categories, activeCategory
             </tbody>
           </table>
         </div>
+        {/* Phones: the same rows as stacked cards (no horizontal scrolling inside the drawer). */}
+        <ul className="vi-breakdown-list">
+          {rows.map((row, idx) => {
+            const share = maxSpend > 0 ? Math.round(((Number(row.spend) || 0) / maxSpend) * 100) : 0;
+            const roasPositive = row.roas !== null && row.roas > 0;
+            return (
+              <li key={`${row.label}-${idx}`} className="vi-breakdown-item">
+                <div className="vi-breakdown-item__head">
+                  <span className="vi-breakdown-item__label">{row.label}</span>
+                  <span className="vi-breakdown-item__spend">{renderMetricValue(row.spend, "currency", currency)}</span>
+                </div>
+                <div className="vi-minibar" aria-hidden="true">
+                  <span style={{ width: `${share}%` }} />
+                </div>
+                <dl className="vi-breakdown-item__stats">
+                  <div>
+                    <dt>Purchases</dt>
+                    <dd>{renderMetricValue(row.purchases, "number")}</dd>
+                  </div>
+                  <div>
+                    <dt>Purchase value</dt>
+                    <dd>{renderMetricValue(row.purchaseValue, "currency", currency)}</dd>
+                  </div>
+                  <div>
+                    <dt>ROAS</dt>
+                    <dd style={{ color: roasPositive ? "var(--vi-positive)" : "var(--vi-text-3)" }}>{renderMetricValue(row.roas, "roas")}</dd>
+                  </div>
+                </dl>
+              </li>
+            );
+          })}
+        </ul>
+        </>
       )}
     </section>
   );

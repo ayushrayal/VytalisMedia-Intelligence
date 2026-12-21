@@ -149,7 +149,7 @@ export const MetaAccounts = () => {
 
       {isDisplayLoading ? (
         <div className="vi-stack vi-stack--lg">
-          <ContextualLoader isLoading={loading} onComplete={handleComplete} section="meta-accounts" minHeight="auto" />
+          <ContextualLoader isLoading={loading} failed={Boolean(error)} onComplete={handleComplete} section="meta-accounts" minHeight="auto" />
           <div className="vi-grid vi-grid--cards">
             <Skeleton height="210px" />
             <Skeleton height="210px" />

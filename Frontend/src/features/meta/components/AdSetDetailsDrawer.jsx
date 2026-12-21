@@ -191,7 +191,7 @@ export const AdSetDetailsDrawer = ({
             <span className="vi-truncate">{campaignName}</span>
           </span>
           {targetAdSetId && (
-            <span className="vi-drawer__meta-item">
+            <span className="vi-drawer__meta-item vi-drawer__meta-item--id">
               <Hash size={13} />
               <CopyText value={targetAdSetId} label="Ad set ID" />
             </span>
@@ -202,7 +202,7 @@ export const AdSetDetailsDrawer = ({
     >
       {isDisplayLoading ? (
         <>
-          <ContextualLoader isLoading={loading} onComplete={handleComplete} label="Loading ad set" minHeight="auto" />
+          <ContextualLoader isLoading={loading} failed={Boolean(error)} onComplete={handleComplete} label="Loading ad set" minHeight="auto" />
           <div className="vi-grid vi-grid--creatives">
             <Skeleton height="340px" />
             <Skeleton height="340px" />

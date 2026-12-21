@@ -8,7 +8,7 @@ import SpendFilter from "../components/SpendFilter.jsx";
 import PlacesKpiCards from "../components/PlacesKpiCards.jsx";
 import PlacesTopRegionsOverview from "../components/PlacesTopRegionsOverview.jsx";
 import PlacesRegionalCharts from "../components/PlacesRegionalCharts.jsx";
-import PlacesInsightsAndHighlights from "../components/PlacesInsightsAndHighlights.jsx";
+import { PlacesHighlights, PlacesInsights } from "../components/PlacesInsightsAndHighlights.jsx";
 import PlacesDetailedTable from "../components/PlacesDetailedTable.jsx";
 import Skeleton from "../../../components/ui/Skeleton.jsx";
 import ContextualLoader, { usePageLoading } from "../../../components/ui/ContextualLoader.jsx";
@@ -280,7 +280,7 @@ export const Places = () => {
   }, [aggregatedRegions, highSpendRegions, lowSpendRegions, bestRegion, totalSpend]);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+    <div className="vi-page">
       <PageHeader
         title="Places"
         subtitle="Where your ads were delivered and how each region performed in the selected period."
@@ -305,7 +305,7 @@ export const Places = () => {
 
       {isDisplayLoading ? (
         <div className="vi-stack vi-stack--lg">
-          <ContextualLoader isLoading={loading} onComplete={handleComplete} section="meta-places" minHeight="auto" />
+          <ContextualLoader isLoading={loading} failed={Boolean(error)} onComplete={handleComplete} section="meta-places" minHeight="auto" />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px" }}>
             <Skeleton height="110px" />
             <Skeleton height="110px" />
@@ -327,7 +327,7 @@ export const Places = () => {
           <Skeleton height="320px" />
         </div>
       ) : error ? (
-        <ErrorState message="Unable to load geographic data" onRetry={fetchData} />
+        <ErrorState message={error || "Unable to load geographic data."} onRetry={fetchData} />
       ) : data.length === 0 ? (
         <EmptyState title="No Geographic Data Found" description="No location metrics were returned for the selected date range." />
       ) : filteredData.length === 0 ? (
@@ -348,7 +348,7 @@ export const Places = () => {
         />
       ) : (
         <>
-          {/* 1. GEOGRAPHIC SUMMARY KPI CARDS */}
+          {/* 1. Summary: KPI cards, then the two headline regions */}
           <PlacesKpiCards
             totalSpend={totalSpend}
             totalReach={totalReach}
@@ -356,14 +356,10 @@ export const Places = () => {
             totalClicks={totalClicks}
             currency={currency}
           />
+          <PlacesHighlights bestRegion={bestRegion} efficientRegion={efficientRegion} currency={currency} />
 
-          {/* 2. TOP 5 REGIONS OVERVIEW */}
-          <PlacesTopRegionsOverview
-            regionsData={aggregatedRegions}
-            currency={currency}
-          />
-
-          {/* 3. REGIONAL SPEND & PERFORMANCE CHARTS */}
+          {/* 2. Rankings: top regions, regional spend and regional performance */}
+          <PlacesTopRegionsOverview regionsData={aggregatedRegions} currency={currency} />
           <PlacesRegionalCharts
             regionsData={aggregatedRegions}
             highSpendRegions={highSpendRegions}
@@ -371,21 +367,16 @@ export const Places = () => {
             currency={currency}
           />
 
-          {/* 4. INSIGHTS, BEST REGION & EFFICIENCY HIGHLIGHTS */}
-          <PlacesInsightsAndHighlights
-            bestRegion={bestRegion}
-            efficientRegion={efficientRegion}
+          {/* 3. Insights: notes, top performing and needs attention */}
+          <PlacesInsights
             insights={insights}
             topRegionsList={topRegionsList}
             needsAttentionList={needsAttentionList}
             currency={currency}
           />
 
-          {/* 5. DETAILED GEOGRAPHIC TABLE */}
-          <PlacesDetailedTable
-            data={aggregatedRegions}
-            currency={currency}
-          />
+          {/* 4. Detailed geographic table */}
+          <PlacesDetailedTable data={aggregatedRegions} currency={currency} />
         </>
       )}
     </div>
