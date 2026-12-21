@@ -103,12 +103,13 @@ export const AudienceHeatmapAndInsights = ({
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+        gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))",
         gap: "20px",
       }}
     >
       {/* 1. AGE + GENDER HEATMAP */}
       <div
+        className="vi-grid-span-2"
         style={{
           backgroundColor: "var(--vi-surface)",
           borderRadius: "var(--vi-r-lg)",
@@ -117,7 +118,6 @@ export const AudienceHeatmapAndInsights = ({
           display: "flex",
           flexDirection: "column",
           gap: "16px",
-          gridColumn: "span 2",
           boxShadow: "var(--vi-shadow-card)",
         }}
       >

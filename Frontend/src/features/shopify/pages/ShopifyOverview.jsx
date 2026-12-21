@@ -406,7 +406,7 @@ export const ShopifyOverview = () => {
       {isDisplayLoading ? (
         <div className="vi-stack vi-stack--lg">
           <ContextualLoader isLoading={loading} failed={Boolean(error)} steps={loadSteps} onComplete={handleComplete} section="shopify-overview" minHeight="auto" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: "16px" }}>
             <Skeleton height="110px" />
             <Skeleton height="110px" />
             <Skeleton height="110px" />
@@ -421,7 +421,7 @@ export const ShopifyOverview = () => {
       ) : (
         <>
           {/* Customized KPI Cards */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))", gap: "16px" }}>
             {visibleCards.map((c) => cardRenderers[c.id])}
           </div>
 
@@ -442,7 +442,7 @@ export const ShopifyOverview = () => {
               </h3>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "12px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))", gap: "12px" }}>
               {businessInsights.map((insight) => {
                 const isPositive = insight.type === "positive";
                 const isWarning = insight.type === "warning";
@@ -504,7 +504,7 @@ export const ShopifyOverview = () => {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))",
                 gap: "16px",
                 backgroundColor: "var(--vi-surface-hover)",
                 padding: "16px",
@@ -536,7 +536,7 @@ export const ShopifyOverview = () => {
           </div>
 
           {/* Tables */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: "20px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: "20px" }}>
             {/* Top Products */}
             <div style={{ backgroundColor: "var(--vi-surface)", borderRadius: "var(--vi-r-lg)", border: "1px solid var(--vi-border-strong)", padding: "20px", boxShadow: "0 1px 3px rgba(15,23,42,0.03)" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "16px" }}>

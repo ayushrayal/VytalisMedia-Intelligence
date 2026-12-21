@@ -306,7 +306,7 @@ export const Places = () => {
       {isDisplayLoading ? (
         <div className="vi-stack vi-stack--lg">
           <ContextualLoader isLoading={loading} failed={Boolean(error)} onComplete={handleComplete} section="meta-places" minHeight="auto" />
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(200px, 100%), 1fr))", gap: "16px" }}>
             <Skeleton height="110px" />
             <Skeleton height="110px" />
             <Skeleton height="110px" />
@@ -318,7 +318,7 @@ export const Places = () => {
           <Skeleton height="200px" />
 
           {/* Skeleton Charts */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: "20px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: "20px" }}>
             <Skeleton height="280px" />
             <Skeleton height="280px" />
           </div>

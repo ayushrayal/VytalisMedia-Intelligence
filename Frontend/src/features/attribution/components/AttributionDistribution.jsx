@@ -45,7 +45,7 @@ export const AttributionDistribution = ({ groups = {}, totalOrders = 0 }) => {
         </div>
 
         {/* Legend */}
-        <div style={{ display: "flex", alignItems: "center", gap: "16px", fontSize: "12px" }}>
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "6px 16px", fontSize: "12px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <div style={{ width: "10px", height: "10px", borderRadius: "3px", backgroundColor: GROUP_COLORS.meta.primary }} />
             <span style={{ color: "var(--vi-text)", fontWeight: "600" }}>Meta</span>

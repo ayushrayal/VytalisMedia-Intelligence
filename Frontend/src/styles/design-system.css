@@ -231,7 +231,7 @@ textarea {
   gap: var(--vi-s4);
 }
 .vi-grid--kpi {
-  grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(176px, 100%), 1fr));
 }
 .vi-grid--2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2060,5 +2060,25 @@ h4 {
   }
   .vi-page {
     gap: 20px;
+  }
+}
+
+/*
+ * Touch devices: the sticky header, section tabs and floating tab bar use an opaque surface instead of a live
+ * backdrop blur. On phones the blur is recomputed every frame over whatever scrolls underneath; over the
+ * image-heavy creative galleries this is the most expensive thing on screen during a scroll. The colours match the
+ * blurred versions, so the design is unchanged.
+ */
+@media (max-width: 1023px) and (hover: none) and (pointer: coarse) {
+  .vi-mobile-top,
+  .vi-subnav {
+    background: var(--vi-canvas);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .vi-tabbar {
+    background: var(--vi-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }

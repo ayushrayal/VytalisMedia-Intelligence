@@ -336,11 +336,15 @@ export const DashboardOverview = ({ user }) => {
       <PageHeader
         title="Overview"
         subtitle={`${periodLabel} · Meta Ads and Shopify performance at a glance`}
-        actions={
+        filters={
           <>
             <AccountSwitcher onAccountSwitched={fetchOverviewData} />
             {isShopifyEnabled && <ShopifyAccountSwitcher onAccountChanged={fetchOverviewData} />}
             <DateFilter onChange={(params) => setDateParams(params)} initialPreset="last_7d" />
+          </>
+        }
+        actions={
+          <>
             <button type="button" className="vi-btn vi-btn--secondary vi-icon-btn" onClick={() => setIsCustomizerOpen(true)} title="Choose cards" aria-label="Choose cards" style={{ height: 36, width: 36 }}>
               <SlidersHorizontal size={16} />
             </button>

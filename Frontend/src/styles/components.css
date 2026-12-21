@@ -55,11 +55,11 @@
   gap: var(--vi-s4);
 }
 .vi-grid--cards {
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
   gap: var(--vi-s4);
 }
 .vi-grid--creatives {
-  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(248px, 100%), 1fr));
   gap: var(--vi-s4);
 }
 @media (max-width: 1100px) {
@@ -1642,8 +1642,14 @@ button.vi-select-field.is-invalid {
   }
   .vi-page-header__actions {
     width: 100%;
-    flex-wrap: nowrap;
+    /* Must wrap: a page may put several controls here, and a no-wrap row wider than the phone made the whole
+       document wider than the viewport (e.g. /overview at 320-430 px). */
+    flex-wrap: wrap;
     gap: 8px;
+  }
+  .vi-page-header__actions > * {
+    min-width: 0;
+    max-width: 100%;
   }
   .vi-page-header__actions > .vi-chip-note {
     margin-right: auto;
@@ -3123,5 +3129,73 @@ button.vi-link {
   .vi-cmp-summary {
     flex-direction: column;
     gap: 10px;
+  }
+}
+
+/* ---------- Phones: summary banners and creative cards ---------- */
+@media (max-width: 640px) {
+  /* Banners with a control (ROAS threshold on Winning / Poor performers): text first, control on its own line,
+     instead of squeezing the description into a one-word column. */
+  .vi-banner {
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    padding: 14px;
+  }
+  .vi-banner__text {
+    flex: 1 1 160px;
+  }
+  .vi-banner > .vi-row {
+    flex: 1 0 100%;
+  }
+  .vi-banner > .vi-row > button.vi-select {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+  /* Creative cards: a shorter thumbnail keeps each card compact in the one-column phone layout. */
+  .vi-creative__media {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+/*
+ * Touch devices: creative card overlays without backdrop blur.
+ * Each creative card carried two or three blurred overlays on its photo (media-type chip, status chip, play
+ * button), i.e. dozens to 100+ blur layers on the Creatives / Winning / Poor performers galleries. Every one is a
+ * separate GPU render surface that phones recompute while the page scrolls. The chips are already 86-90% opaque,
+ * so solid backgrounds of the same colours look the same; desktop keeps the blur.
+ */
+@media (hover: none) and (pointer: coarse) {
+  .vi-glass,
+  .vi-creative__play {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .vi-glass {
+    background: rgba(255, 255, 255, 0.94);
+  }
+  .vi-glass--dark {
+    background: rgba(11, 15, 23, 0.72);
+  }
+  .vi-creative__play {
+    background: rgba(255, 255, 255, 0.95);
+  }
+  /* No hover lift on touch: a tap used to leave the card raised and its image scaled. */
+  .vi-creative:hover {
+    transform: none;
+  }
+  .vi-creative:hover .vi-creative__media img,
+  .vi-creative:hover .vi-creative__play {
+    transform: none;
+  }
+}
+
+/* Spans two columns of an auto-fit grid; full width once the grid is down to one column (phones), where
+   "span 2" would create an implicit second column wider than the screen. */
+.vi-grid-span-2 {
+  grid-column: span 2;
+}
+@media (max-width: 720px) {
+  .vi-grid-span-2 {
+    grid-column: 1 / -1;
   }
 }

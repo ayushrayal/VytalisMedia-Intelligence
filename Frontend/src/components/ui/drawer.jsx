@@ -1,6 +1,11 @@
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { lockPageScroll } from "../../utils/scroll-lock.js";
+
+// Open drawers, oldest first. Escape closes only the top-most one (e.g. the creative drawer opened from a campaign
+// drawer), so one key press never closes two layers at once.
+const openDrawers = [];
 
 /**
  * Right-side detail drawer (full-height sheet on phones).
@@ -9,24 +14,34 @@ import { X } from "lucide-react";
 export function Drawer({ open, onClose, ariaLabel, title, eyebrow, meta, actions, tabs, children, bodyRef, width = 680, footer }) {
   const panelRef = useRef(null);
   const lastFocus = useRef(null);
+  // Parents pass inline onClose handlers (a new function every render). Keeping it in a ref means the lock / focus
+  // effect below runs only when the drawer opens or closes, not on every parent re-render (it used to release and
+  // re-take the scroll lock and move focus to the page behind the drawer, which scrolled the page, each time).
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return undefined;
     lastFocus.current = document.activeElement;
+    const token = {};
+    openDrawers.push(token);
     const onKey = (e) => {
-      if (e.key === "Escape") onClose?.();
+      if (e.key === "Escape" && openDrawers[openDrawers.length - 1] === token) onCloseRef.current?.();
     };
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const releaseScroll = lockPageScroll();
     window.addEventListener("keydown", onKey);
-    const t = setTimeout(() => panelRef.current?.focus(), 0);
+    const t = setTimeout(() => panelRef.current?.focus({ preventScroll: true }), 0);
     return () => {
       clearTimeout(t);
-      document.body.style.overflow = prev;
+      const index = openDrawers.indexOf(token);
+      if (index !== -1) openDrawers.splice(index, 1);
+      releaseScroll();
       window.removeEventListener("keydown", onKey);
-      if (lastFocus.current && typeof lastFocus.current.focus === "function") lastFocus.current.focus();
+      // Return focus to the element that opened the drawer without scrolling the page: the user comes back to the
+      // same position in the list.
+      if (lastFocus.current && typeof lastFocus.current.focus === "function") lastFocus.current.focus({ preventScroll: true });
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

@@ -3,6 +3,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { ChevronRight, LayoutGrid, LogOut } from "lucide-react";
 import AppLogo from "../../components/shared/AppLogo.jsx";
 import UserMenu from "./user-menu.jsx";
+import { lockPageScroll } from "../../utils/scroll-lock.js";
 
 /** Compact sticky header for screens below 1024 px. */
 export const MobileTopBar = ({ title, user, onLogout }) => (
@@ -87,11 +88,10 @@ export const MoreSheet = ({ nav, user, open, onClose, onLogout }) => {
     if (!open) return undefined;
     const onKey = (e) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const releaseScroll = lockPageScroll(); // shared counted lock (utils/scroll-lock.js)
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
+      releaseScroll();
     };
   }, [open, onClose]);
 

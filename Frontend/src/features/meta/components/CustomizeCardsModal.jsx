@@ -450,7 +450,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(min(180px, 100%), 1fr))",
                 gap: "10px",
               }}
             >
@@ -536,7 +536,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(min(180px, 100%), 1fr))",
                 gap: "10px",
               }}
             >
@@ -680,7 +680,7 @@ export const CustomizeCardsModal = ({ isOpen, onClose, currentPreferences, onSav
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(min(220px, 100%), 1fr))",
                 gap: "10px",
               }}
             >
